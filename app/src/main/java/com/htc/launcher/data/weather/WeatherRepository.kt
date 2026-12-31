@@ -16,6 +16,7 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -130,15 +131,23 @@ class WeatherRepository(private val context: Context) {
     suspend fun fetchByDeviceLocation(fallbackCity: String = "San Francisco"): WeatherState = withContext(Dispatchers.IO) {
         try {
             val fused = LocationServices.getFusedLocationProviderClient(context)
-            val loc = getCurrentLocation(fused)
-            if (loc != null) {
-                val city = reverseGeocode(loc.latitude, loc.longitude) ?: fallbackCity
-                return@withContext fetchForecast(loc.latitude, loc.longitude, city)
+            val loc = withTimeoutOrNull(4000L) { getCurrentLocation(fused) }
+            val resolvedLoc = loc ?: withTimeoutOrNull(2000L) {
+                // try last known as quick fallback
+                suspendCancellableCoroutine<android.location.Location?> { cont ->
+                    fused.lastLocation
+                        .addOnSuccessListener { cont.resume(it) }
+                        .addOnFailureListener { cont.resume(null) }
+                        .addOnCanceledListener { cont.resume(null) }
+                }
+            }
+            if (resolvedLoc != null) {
+                val city = withTimeoutOrNull(2000L) { reverseGeocode(resolvedLoc.latitude, resolvedLoc.longitude) } ?: fallbackCity
+                return@withContext fetchForecast(resolvedLoc.latitude, resolvedLoc.longitude, city)
             }
             // fallback to manual/default city
             fetchByManualCity(fallbackCity)
         } catch (e: Exception) {
-            // permission denied or no GMS - fallback to manual city
             try { fetchByManualCity(fallbackCity) } catch (_: Exception) {
                 WeatherState(city = fallbackCity, condition = "Unavailable", error = e.message)
             }

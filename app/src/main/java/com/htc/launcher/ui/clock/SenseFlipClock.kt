@@ -168,11 +168,11 @@ fun SenseFlipClock(
     ) {
         // City / date row above clock
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 2.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            Column {
+            Column(modifier = Modifier.padding(bottom = 2.dp)) {
                 Text(
                     text = weather.city.ifBlank { "My Location" },
                     color = Color(0xFFF2F2F2),
@@ -182,11 +182,13 @@ fun SenseFlipClock(
                         shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(1f, 1f), 3f)
                     )
                 )
+                Spacer(Modifier.height(2.dp))
                 Text(
                     text = dayOfWeek,
                     color = Color(0xDDE8E8E8),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Normal,
+                    maxLines = 1,
                     style = androidx.compose.ui.text.TextStyle(
                         shadow = Shadow(Color.Black.copy(alpha = 0.8f), Offset(1f, 1f), 2f)
                     )
@@ -213,7 +215,7 @@ fun SenseFlipClock(
             }
         }
 
-        Spacer(Modifier.height(4.dp))
+        Spacer(Modifier.height(8.dp))
 
         // Clock cards + weather graphic
         Box(
