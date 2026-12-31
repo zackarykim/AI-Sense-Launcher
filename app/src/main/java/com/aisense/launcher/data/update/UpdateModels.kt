@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.data.update
+package com.aisense.launcher.data.update
 
 import kotlinx.serialization.Serializable
 

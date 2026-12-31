@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.data.persistence
+package com.aisense.launcher.data.persistence
 
 import androidx.room.Entity
 import androidx.room.PrimaryKey

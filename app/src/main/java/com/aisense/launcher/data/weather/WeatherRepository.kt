@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.data.weather
+package com.aisense.launcher.data.weather
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -57,7 +57,7 @@ data class DailyWeather(
 
 data class WeatherState(
     val city: String = "Loading...",
-    val condition: String = "—",
+    val condition: String = "-",
     val tempF: Int = 0,
     val highF: Int = 0,
     val lowF: Int = 0,

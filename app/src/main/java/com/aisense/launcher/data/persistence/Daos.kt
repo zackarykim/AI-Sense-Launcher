@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.data.persistence
+package com.aisense.launcher.data.persistence
 
 import androidx.room.*
 import kotlinx.coroutines.flow.Flow

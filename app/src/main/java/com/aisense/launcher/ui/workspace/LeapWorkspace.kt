@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.workspace
+package com.aisense.launcher.ui.workspace
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -118,12 +118,12 @@ fun LeapWorkspace(
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
                             )
-                            if (isActive) Text("â—", color = SenseColors.SenseGreen, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
+                            if (isActive) Text("*", color = SenseColors.SenseGreen, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
                         }
                     }
                 }
             }
-            Text("Tap a screen to open â€¢ Long-press and drag to swap", color = Color(0x99FFFFFF), fontSize = 11.sp, textAlign = TextAlign.Center)
+            Text("Tap a screen to open - Long-press and drag to swap", color = Color(0x99FFFFFF), fontSize = 11.sp, textAlign = TextAlign.Center)
         }
     }
 }

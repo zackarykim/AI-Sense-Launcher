@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher
+package com.aisense.launcher
 
 import android.app.Activity
 import android.appwidget.AppWidgetHost

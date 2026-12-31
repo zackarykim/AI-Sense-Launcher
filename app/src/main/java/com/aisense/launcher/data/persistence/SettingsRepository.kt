@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.data.persistence
+package com.aisense.launcher.data.persistence
 
 import android.content.Context
 import androidx.datastore.preferences.core.*

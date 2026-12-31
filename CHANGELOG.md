@@ -1,4 +1,14 @@
-﻿# Changelog
+# Changelog
+
+## v1.3 (2026-12-31) - versionCode 4
+
+- Fixed broken 7-screen horizontal swiping by making the workspace pinch detector consume only two-finger gestures, so single-finger drags reach the home pager.
+- Fixed app drawer long-press drag-and-drop: long-press now lifts the app, dismisses the drawer, shows a floating icon, highlights grid drop targets, supports edge auto-advance, and places the shortcut on the active home screen.
+- Moved hide-app management to Personalize > Settings > Hidden Apps (multi-select list) and removed drawer long-press hiding.
+- Added top remove bar for home-screen icon drags and improved home icon move placement.
+- Rebuilt the Sense flip clock with clearer top spacing, machined split-flap card styling, stronger hinge/brackets, and richer dimensional weather art with readable condition label.
+- Refreshed Crimson Streaks and Sense Grass wallpapers and upgraded skeuomorphic chrome (dock/quick settings/personalize panels).
+- Cleaned corrupted text/encoding artifacts and replaced raw wallpaper keys with readable names.
 
 ## v1.2 (2026-12-31) - versionCode 3
 
@@ -28,7 +38,3 @@
 - Rosie curved dock, 7-page workspace, Leap overview, app drawer.
 - Sense flip clock/weather widget with Open-Meteo weather, unlock weather overlay.
 - Sense widgets, Android AppWidget hosting, Scenes/Personalize, wallpapers.
-
-
-
-

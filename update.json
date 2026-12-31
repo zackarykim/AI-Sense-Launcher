@@ -1,11 +1,9 @@
-﻿{
-  "versionCode": 3,
-  "versionName": "1.2",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.2.apk",
-  "sha256": "8d92ddb66fc24bfb6599a75989705617e976edad18af9bc7313056ccb2fc35be",
+{
+  "versionCode": 4,
+  "versionName": "1.3",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.3.apk",
+  "sha256": "aba1afc0254dcea54a48cf04bed62353e011dc9c0bfcbee9f513b5a67262ebe2",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.2\n\n- Rebrand: Complete rename to AI Sense Launcher (com.aisense.launcher). No legacy brand-name references remain in app source/resources.\n- New: Default Home prompt and Personalize > Settings Default Home App status/one-tap system home picker.\n- Fix: Flip clock spacing/overlap (metadata gap, compact weather graphic, condition label shadow, 16dp bottom margin).\n- Fix: Quick Settings now uses real vector icons with Sense green LED indicators and skeuomorphic depth.\n- Fix: Phone dock icon redrawn as a proper angled handset; dock bevel/lighting polished.\n- Fix: Personalize mojibake/labels fixed (Active bullet, readable wallpaper names, polished header).\n- New: App drawer search, A-Z rail, bottom dock close control, and optional Classic Sense Icon Frames.\n- Refresh: Crimson Streaks and Sense Grass wallpapers upgraded.\n- Note: v1.2 installs as a new app package (com.aisense.launcher). Uninstall the old package and set AI Sense Launcher as default Home."
+  "notes": "AI Sense Launcher v1.3\n\n- Fix: 7-screen home swiping restored (workspace pinch gesture now consumes only two-finger input; single-finger swipes reach the pager).\n- Fix: App drawer long-press now drags an app to the home screen (floating icon, grid highlight, edge auto-advance, drop to place) instead of hiding it.\n- Change: Hidden apps moved to Personalize > Settings > Hidden Apps (multi-select toggle list); drawer long-press no longer hides apps.\n- New: Home-screen icon drag supports placement/move and a top Remove bar with red highlight.\n- Polish: Sense flip clock rebuilt with clearer top spacing, machined split-flap card styling, stronger hinge/brackets, and richer dimensional weather art.\n- Polish: Crimson Streaks and Sense Grass wallpapers refreshed; quick settings/personalize chrome made more skeuomorphic.\n- Cleanup: Corrupted text artifacts fixed and wallpaper names shown as readable labels."
 }
-
-

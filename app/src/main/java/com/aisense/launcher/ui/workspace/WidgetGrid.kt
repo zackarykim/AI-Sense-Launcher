@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.workspace
+package com.aisense.launcher.ui.workspace
 
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -6,9 +6,11 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
-import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -20,7 +22,11 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -32,9 +38,11 @@ import com.aisense.launcher.data.persistence.LauncherSettings
 import com.aisense.launcher.data.persistence.WorkspaceItemEntity
 import com.aisense.launcher.data.weather.WeatherState
 import com.aisense.launcher.ui.clock.SenseFlipClock
+import com.aisense.launcher.ui.theme.SenseColors
 import com.aisense.launcher.ui.widgets.SenseFriendStreamWidget
 import com.aisense.launcher.ui.widgets.SensePeopleWidget
 import com.aisense.launcher.ui.widgets.SenseQuickSettingsWidget
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -54,22 +62,54 @@ fun WidgetGridPage(
     onLongPressEmpty: () -> Unit,
     onPinchIn: () -> Unit,
     onMoveItem: ((WorkspaceItemEntity, Int, Int) -> Unit)? = null,
+    onStartHomeIconDrag: ((WorkspaceItemEntity, Offset) -> Unit)? = null,
+    onHomeDrag: ((Offset) -> Unit)? = null,
+    onHomeDragEnd: (() -> Unit)? = null,
+    onHomeDragCancel: (() -> Unit)? = null,
+    draggingItemId: String? = null,
+    dragTargetCell: Pair<Int, Int>? = null,
     modifier: Modifier = Modifier
 ) {
-    var cumulativeScale by remember { mutableFloatStateOf(1f) }
     var draggingId by remember { mutableStateOf<String?>(null) }
     var dragDy by remember { mutableFloatStateOf(0f) }
+    var pageBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val density = LocalDensity.current
 
     Box(
         modifier = modifier
+            .onGloballyPositioned { pageBounds = it.boundsInRoot() }
+            // Two-finger pinch only: never consume single-finger drags so HorizontalPager can swipe.
             .pointerInput(page) {
-                detectTransformGestures { _, _, zoom, _ ->
-                    cumulativeScale *= zoom
-                    if (cumulativeScale < 0.85f) {
-                        cumulativeScale = 1f
-                        onPinchIn()
-                    }
-                    if (zoom > 1.02f) cumulativeScale = 1f
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    var cumulativeScale = 1f
+                    var pinchTriggered = false
+                    do {
+                        val event = awaitPointerEvent()
+                        val pressed = event.changes.filter { it.pressed }
+                        if (pressed.size >= 2) {
+                            // calculate zoom from the two primary pointers
+                            val p1 = pressed[0]
+                            val p2 = pressed[1]
+                            val prevDx = (p1.previousPosition.x - p2.previousPosition.x)
+                            val prevDy = (p1.previousPosition.y - p2.previousPosition.y)
+                            val dx = (p1.position.x - p2.position.x)
+                            val dy = (p1.position.y - p2.position.y)
+                            val prevDist = kotlin.math.sqrt(prevDx * prevDx + prevDy * prevDy)
+                            val dist = kotlin.math.sqrt(dx * dx + dy * dy)
+                            if (prevDist > 10f && dist > 10f) {
+                                val zoom = dist / prevDist
+                                cumulativeScale *= zoom
+                                if (!pinchTriggered && cumulativeScale < 0.85f) {
+                                    pinchTriggered = true
+                                    onPinchIn()
+                                }
+                                // consume only for multi-finger pinch
+                                pressed.forEach { if (it.positionChange() != Offset.Zero) it.consume() }
+                            }
+                        }
+                        // when only 1 finger is down: do nothing, never consume
+                    } while (event.changes.any { it.pressed })
                 }
             }
             .combinedClickable(
@@ -89,20 +129,26 @@ fun WidgetGridPage(
                     item.spanY == 1 && item.type == "sense_widget" -> 90.dp
                     else -> 96.dp
                 }
-                val isDragging = draggingId == item.id
+                val isDragging = draggingId == item.id || draggingItemId == item.id
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(heightDp)
-                        .offset { if (isDragging) IntOffset(0, dragDy.roundToInt()) else IntOffset.Zero }
-                        .graphicsLayer { if (isDragging) { alpha = 0.9f; shadowElevation = 12f } }
+                        .offset { if (draggingId == item.id) IntOffset(0, dragDy.roundToInt()) else IntOffset.Zero }
+                        .graphicsLayer { if (isDragging) { alpha = 0.85f; shadowElevation = 12f } }
                         .padding(4.dp)
                         .pointerInput(item.id, sorted.size) {
                             detectDragGesturesAfterLongPress(
-                                onDragStart = { draggingId = item.id; dragDy = 0f },
+                                onDragStart = { offset ->
+                                    draggingId = item.id
+                                    dragDy = 0f
+                                    onStartHomeIconDrag?.invoke(item, Offset(pageBounds.left + offset.x, pageBounds.top + offset.y))
+                                },
                                 onDragEnd = {
                                     val dragged = sorted.find { it.id == draggingId }
-                                    if (dragged != null && onMoveItem != null) {
+                                    if (onStartHomeIconDrag != null) {
+                                        onHomeDragEnd?.invoke()
+                                    } else if (dragged != null && onMoveItem != null) {
                                         val threshold = 80f
                                         when {
                                             dragDy < -threshold && index > 0 -> {
@@ -117,12 +163,17 @@ fun WidgetGridPage(
                                             }
                                         }
                                     }
-                                    draggingId = null; dragDy = 0f
+                                    draggingId = null
+                                    dragDy = 0f
                                 },
-                                onDragCancel = { draggingId = null; dragDy = 0f },
+                                onDragCancel = { draggingId = null; dragDy = 0f; onHomeDragCancel?.invoke() },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
                                     dragDy += dragAmount.y
+                                    if (onStartHomeIconDrag != null) {
+                                        val rootPos = pageBounds.topLeft + change.position
+                                        onHomeDrag?.invoke(rootPos)
+                                    }
                                 }
                             )
                         }
@@ -140,6 +191,30 @@ fun WidgetGridPage(
                     Text("Long-press to personalize\nPinch to Leap view", color = Color(0x88FFFFFF), fontSize = 14.sp, textAlign = TextAlign.Center)
                 }
             }
+        }
+
+        // Drop target highlight overlay for drawer drag / home icon drag
+        if (dragTargetCell != null) {
+            val (cols, rows) = settings.gridCols to settings.gridRows
+            val cellW = (pageBounds.width / cols.coerceAtLeast(1)).takeIf { it > 0f } ?: 0f
+            val topPad = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }
+            val gridH = (pageBounds.height - topPad - with(density) { 120.dp.toPx() }).coerceAtLeast(1f)
+            val cellH = gridH / rows.coerceAtLeast(1)
+            val (c, r) = dragTargetCell
+            val left = with(density) { 8.dp.toPx() } + c * cellW
+            val top = topPad + r * cellH
+            Box(
+                Modifier
+                    .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
+                    .size(
+                        width = with(density) { cellW.toDp() },
+                        height = with(density) { cellH.toDp() }
+                    )
+                    .padding(6.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(SenseColors.SenseGreen.copy(alpha = 0.18f))
+                    .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp))
+            )
         }
     }
 }
@@ -190,7 +265,7 @@ private fun AppWidgetHostView(
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun AppShortcut(
+fun AppShortcut(
     item: WorkspaceItemEntity,
     iconSquircle: Boolean,
     onClick: () -> Unit,
@@ -225,4 +300,3 @@ private fun AppShortcut(
             style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
     }
 }
-

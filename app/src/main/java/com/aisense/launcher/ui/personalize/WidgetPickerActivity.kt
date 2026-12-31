@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.personalize
+package com.aisense.launcher.ui.personalize
 
 import android.app.Activity
 import android.appwidget.AppWidgetManager

@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.personalize
+package com.aisense.launcher.ui.personalize
 
 import android.net.Uri
 import androidx.compose.foundation.Canvas
@@ -40,15 +40,15 @@ fun ProceduralWallpaper(name: String, modifier: Modifier = Modifier, systemUri: 
 @Composable
 fun CrimsonStreaksWallpaper(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(Color(0xFF09090B))
+        drawRect(Color(0xFF070709))
         val w = size.width
         val h = size.height
         // Deep obsidian base glow
         drawRect(
             brush = Brush.radialGradient(
-                listOf(Color(0x22D32F2F), Color.Transparent),
+                listOf(Color(0x33E53935), Color(0x11000000), Color.Transparent),
                 center = Offset(w * 0.55f, h * 0.45f),
-                radius = w * 0.9f
+                radius = w * 0.95f
             )
         )
 
@@ -58,17 +58,25 @@ fun CrimsonStreaksWallpaper(modifier: Modifier = Modifier) {
                 cubicTo(w * 0.20f, yBase - amp, w * 0.45f, yBase + amp * 0.85f, w * 0.62f, yBase - amp * 0.35f)
                 cubicTo(w * 0.78f, yBase - amp * 0.95f, w * 0.90f, yBase + amp * 0.25f, w + 40f, yBase - amp * 0.15f)
             }
+            drawPath(path, color.copy(alpha = alpha * 0.35f), style = Stroke(width = thickness * 3.2f, cap = StrokeCap.Round), blendMode = BlendMode.Screen)
             drawPath(path, color.copy(alpha = alpha), style = Stroke(width = thickness, cap = StrokeCap.Round), blendMode = BlendMode.Screen)
-            drawPath(path, color.copy(alpha = alpha * 0.45f), style = Stroke(width = thickness * 2.6f, cap = StrokeCap.Round), blendMode = BlendMode.Screen)
         }
 
-        ribbon(Color(0xFFD32F2F), h * 0.28f, h * 0.10f, 10f, 0.90f)
-        ribbon(Color(0xFFFF5252), h * 0.34f, h * 0.12f, 5f, 0.75f)
-        ribbon(Color(0xFF7F0000), h * 0.46f, h * 0.14f, 14f, 0.85f)
-        ribbon(Color(0xFFD32F2F), h * 0.58f, h * 0.11f, 8f, 0.70f)
-        ribbon(Color(0xFFFF5252), h * 0.66f, h * 0.09f, 4f, 0.65f)
-        ribbon(Color(0xFF7F0000), h * 0.74f, h * 0.13f, 12f, 0.55f)
-        ribbon(Color(0xFFD32F2F), h * 0.18f, h * 0.08f, 6f, 0.45f)
+        // Deep crimson base ribbons
+        ribbon(Color(0xFF8E0000), h * 0.30f, h * 0.10f, 14f, 0.85f)
+        ribbon(Color(0xFF8E0000), h * 0.62f, h * 0.13f, 16f, 0.75f)
+        // Bright ruby mid ribbons
+        ribbon(Color(0xFFE53935), h * 0.38f, h * 0.12f, 8f, 0.80f)
+        ribbon(Color(0xFFE53935), h * 0.54f, h * 0.10f, 7f, 0.72f)
+        ribbon(Color(0xFFE53935), h * 0.20f, h * 0.08f, 6f, 0.50f)
+        // Hot pink / white core highlights
+        ribbon(Color(0xFFFF8A80), h * 0.36f, h * 0.11f, 3.5f, 0.70f)
+        ribbon(Color(0xFFFF8A80), h * 0.56f, h * 0.09f, 3f, 0.60f)
+        ribbon(Color(0xFFFFFFFF), h * 0.35f, h * 0.10f, 1.5f, 0.35f)
+        ribbon(Color(0xFFFFFFFF), h * 0.55f, h * 0.08f, 1.2f, 0.28f)
+        // Extra depth
+        ribbon(Color(0xFF8E0000), h * 0.76f, h * 0.12f, 12f, 0.50f)
+        ribbon(Color(0xFFE53935), h * 0.72f, h * 0.09f, 4f, 0.45f)
     }
 }
 
@@ -109,30 +117,42 @@ fun SenseGrassWallpaper(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
-        // Deep emerald-to-forest vertical sky/meadow gradient
+        // Warm sunlit emerald sky gradient
         drawRect(
             brush = Brush.verticalGradient(
-                listOf(Color(0xFF1B3B1A), Color(0xFF163317), Color(0xFF102913), Color(0xFF0D210E))
+                listOf(Color(0xFF2E5A27), Color(0xFF1E4420), Color(0xFF142E12), Color(0xFF091708))
             )
         )
 
-        // Soft golden-sunlight bokeh near upper third
+        // Soft golden sunbeams / bokeh orbs at top
         val bokeh = listOf(
-            Triple(Offset(w * 0.72f, h * 0.22f), w * 0.16f, 0.18f),
-            Triple(Offset(w * 0.58f, h * 0.28f), w * 0.10f, 0.12f),
-            Triple(Offset(w * 0.82f, h * 0.34f), w * 0.12f, 0.10f),
-            Triple(Offset(w * 0.35f, h * 0.18f), w * 0.08f, 0.08f),
-            Triple(Offset(w * 0.64f, h * 0.16f), w * 0.06f, 0.10f)
+            Triple(Offset(w * 0.72f, h * 0.18f), w * 0.18f, 0.16f),
+            Triple(Offset(w * 0.58f, h * 0.26f), w * 0.11f, 0.12f),
+            Triple(Offset(w * 0.82f, h * 0.32f), w * 0.13f, 0.10f),
+            Triple(Offset(w * 0.35f, h * 0.16f), w * 0.09f, 0.09f),
+            Triple(Offset(w * 0.64f, h * 0.14f), w * 0.07f, 0.10f),
+            Triple(Offset(w * 0.48f, h * 0.10f), w * 0.20f, 0.06f)
         )
         bokeh.forEach { (center, radius, alpha) ->
             drawCircle(
-                brush = Brush.radialGradient(listOf(Color(0xFFFFE082).copy(alpha = alpha), Color.Transparent), center = center, radius = radius),
+                brush = Brush.radialGradient(
+                    listOf(Color(0xFFFFE082).copy(alpha = alpha), Color(0xFFFFD54F).copy(alpha = alpha * 0.35f), Color.Transparent),
+                    center = center, radius = radius
+                ),
                 radius = radius,
                 center = center
             )
         }
+        // subtle sunbeam shafts
+        drawRect(
+            brush = Brush.radialGradient(
+                listOf(Color(0x18FFF8C0), Color.Transparent),
+                center = Offset(w * 0.68f, h * 0.12f),
+                radius = w * 0.55f
+            )
+        )
 
-        // Layered hills/meadow bands
+        // Layered meadow bands
         fun hill(yBase: Float, color: Color, amp: Float) {
             val path = Path().apply {
                 moveTo(0f, yBase)
@@ -146,24 +166,41 @@ fun SenseGrassWallpaper(modifier: Modifier = Modifier) {
         hill(h * 0.66f, Color(0xFF1A3F18), h * 0.07f)
         hill(h * 0.78f, Color(0xFF143315), h * 0.05f)
 
-        // Layered curved grass blades
+        // Layered curved grass blades (150+)
         val rnd = Random(7)
-        val bladeColors = listOf(Color(0xFF6FAF3A), Color(0xFF8BC34A), Color(0xFF4E8F2A), Color(0xFF2E6B1F), Color(0xFFA5D66A))
-        for (layer in 0 until 3) {
-            val count = 90
+        val darkBlades = listOf(Color(0xFF1E4A14), Color(0xFF2A5C1A), Color(0xFF244F18))
+        val midBlades = listOf(Color(0xFF4E8F2A), Color(0xFF5FA334), Color(0xFF6FAF3A))
+        val brightBlades = listOf(Color(0xFF8BC34A), Color(0xFFA5D66A), Color(0xFFC5E87A))
+        val layers = listOf(
+            Triple(0.58f, 0.95f, darkBlades) to 60,
+            Triple(0.64f, 0.98f, midBlades) to 60,
+            Triple(0.72f, 1.02f, brightBlades) to 50
+        )
+        layers.forEachIndexed { layerIndex, (cfg, count) ->
+            val (baseMin, baseMax, colors) = cfg
             for (i in 0 until count) {
                 val x = rnd.nextFloat() * w
-                val baseY = h * (0.62f + layer * 0.10f + rnd.nextFloat() * 0.30f)
-                val bladeH = (h * (0.06f + rnd.nextFloat() * 0.10f)) * (0.7f + layer * 0.2f)
-                val lean = (rnd.nextFloat() - 0.5f) * w * 0.10f
-                val color = bladeColors[(i + layer) % bladeColors.size].copy(alpha = 0.35f + rnd.nextFloat() * 0.35f)
+                val baseY = h * (baseMin + rnd.nextFloat() * (baseMax - baseMin))
+                val bladeH = h * (0.06f + rnd.nextFloat() * 0.11f) * (0.75f + layerIndex * 0.18f)
+                val lean = (rnd.nextFloat() - 0.5f) * w * 0.12f
+                val color = colors[(i + layerIndex) % colors.size].copy(alpha = (0.30f + rnd.nextFloat() * 0.45f).coerceIn(0f, 1f))
                 val path = Path().apply {
-                    moveTo(x - 2f, baseY)
+                    moveTo(x - 2.2f, baseY)
                     quadraticTo(x + lean * 0.45f, baseY - bladeH * 0.55f, x + lean, baseY - bladeH)
-                    quadraticTo(x + lean * 0.55f, baseY - bladeH * 0.55f, x + 2f, baseY)
+                    quadraticTo(x + lean * 0.55f, baseY - bladeH * 0.55f, x + 2.2f, baseY)
                     close()
                 }
                 drawPath(path, color)
+                // specular highlight on foreground blades
+                if (layerIndex == 2 && i % 3 == 0) {
+                    val hl = Path().apply {
+                        moveTo(x - 0.6f, baseY - bladeH * 0.15f)
+                        quadraticTo(x + lean * 0.40f, baseY - bladeH * 0.55f, x + lean * 0.85f, baseY - bladeH * 0.88f)
+                        quadraticTo(x + lean * 0.42f, baseY - bladeH * 0.55f, x + 0.6f, baseY - bladeH * 0.15f)
+                        close()
+                    }
+                    drawPath(hl, Color(0x66E8F5A8))
+                }
             }
         }
     }

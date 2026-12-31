@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui
+package com.aisense.launcher.ui
 
 import android.Manifest
 import android.app.role.RoleManager
@@ -36,6 +36,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.unit.IntOffset
+import kotlin.math.roundToInt
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -84,12 +90,24 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     val hidden by app.database.hiddenAppsDao().observeHidden().collectAsStateWithLifecycle(initialValue = emptyList())
 
     var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
+    var allApps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
     var drawerOpen by remember { mutableStateOf(false) }
     var personalizeOpen by remember { mutableStateOf(false) }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
     var weatherOverlayNonce by remember { mutableLongStateOf(0L) }
+
+    // Drag-and-drop state (drawer app -> home screen, or home icon move/remove)
+    var drawerDragApp by remember { mutableStateOf<AppEntry?>(null) }
+    var drawerDragPos by remember { mutableStateOf(Offset.Zero) }
+    var drawerDragActive by remember { mutableStateOf(false) }
+    var homeDragItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
+    var homeDragPos by remember { mutableStateOf(Offset.Zero) }
+    var homeDragActive by remember { mutableStateOf(false) }
+    var dragTargetCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
+    var dragOverRemove by remember { mutableStateOf(false) }
+    var workspaceBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
 
     val updateRepo = remember { UpdateRepository(context) }
     var updateCheck by remember { mutableStateOf<UpdateCheckResult?>(null) }
@@ -98,6 +116,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var updateStatus by remember { mutableStateOf("") }
 
     val pagerState = rememberPagerState(initialPage = 3, pageCount = { 7 })
+    val density = LocalDensity.current
+    val statusBarTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
 
     var isDefaultHome by remember { mutableStateOf(isDefaultHomeApp(context)) }
     var defaultHomePromptDismissed by remember { mutableStateOf(false) }
@@ -136,7 +156,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
 
     // Load apps
     LaunchedEffect(hidden) {
-        apps = withContext(Dispatchers.IO) { loadLaunchableApps(context, hidden.toSet()) }
+        val loaded = withContext(Dispatchers.IO) { loadLaunchableApps(context, emptySet()) }
+        allApps = loaded
+        apps = loaded.filter { it.componentName !in hidden.toSet() }
     }
 
     // Weather fetch
@@ -234,9 +256,11 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         Box(modifier = Modifier.fillMaxSize()) {
             HorizontalPager(
                 state = pagerState,
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .onGloballyPositioned { workspaceBounds = it.boundsInRoot() },
                 beyondViewportPageCount = 1,
-                userScrollEnabled = !showLeap && !drawerOpen
+                userScrollEnabled = !showLeap && !drawerOpen && !drawerDragActive && !homeDragActive
             ) { page ->
                 val pageItems = workspaceItems.filter { it.page == page }
                 WidgetGridPage(
@@ -269,6 +293,62 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             app.database.workspaceDao().upsert(item.copy(page = newPage, cellY = newCellY))
                         }
                     },
+                    onStartHomeIconDrag = { item, startPos ->
+                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        homeDragItem = item
+                        homeDragPos = startPos
+                        homeDragActive = true
+                        dragTargetCell = null
+                        dragOverRemove = false
+                    },
+                    onHomeDrag = { pos ->
+                        homeDragPos = pos
+                        val b = workspaceBounds
+                        if (b.width > 0f) {
+                            val densityVal = context.resources.displayMetrics.density
+                            val gridTop = b.top + statusBarTopPx + 8f * densityVal
+                            val gridLeft = b.left + 8f * densityVal
+                            val gridW = (b.width - 16f * densityVal).coerceAtLeast(1f)
+                            val gridH = (b.height - (statusBarTopPx + 8f * densityVal) - 120f * densityVal).coerceAtLeast(1f)
+                            val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
+                            val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
+                            dragTargetCell = col to row
+                            val removeBottom = statusBarTopPx + 72f * densityVal
+                            dragOverRemove = pos.y <= removeBottom
+                        }
+                    },
+                    onHomeDragEnd = {
+                        val draggedItem = homeDragItem
+                        val target = dragTargetCell
+                        if (draggedItem != null) {
+                            if (dragOverRemove) {
+                                scope.launch(Dispatchers.IO) {
+                                    if (draggedItem.appWidgetId != null) {
+                                        try { activity.appWidgetHost.deleteAppWidgetId(draggedItem.appWidgetId) } catch (_: Exception) {}
+                                    }
+                                    app.database.workspaceDao().deleteById(draggedItem.id)
+                                }
+                                Toast.makeText(context, "Removed ${draggedItem.title}", Toast.LENGTH_SHORT).show()
+                            } else if (target != null) {
+                                val (col, row) = target
+                                scope.launch(Dispatchers.IO) {
+                                    app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = col, cellY = row))
+                                }
+                            }
+                        }
+                        homeDragItem = null
+                        homeDragActive = false
+                        dragTargetCell = null
+                        dragOverRemove = false
+                    },
+                    onHomeDragCancel = {
+                        homeDragItem = null
+                        homeDragActive = false
+                        dragTargetCell = null
+                        dragOverRemove = false
+                    },
+                    draggingItemId = if (homeDragActive) homeDragItem?.id else null,
+                    dragTargetCell = if ((drawerDragActive || homeDragActive) && page == pagerState.currentPage) dragTargetCell else null,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -279,11 +359,32 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     .fillMaxWidth()
                     .height(80.dp)
                     .background(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(
+                        Brush.verticalGradient(
                             listOf(Color(0x55000000), Color.Transparent)
                         )
                     )
             )
+
+            // Edge-glow indicators while swiping across 7 screens
+            val pageOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction
+            if (pageOffset > 0.01f) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .width(18.dp)
+                        .align(Alignment.CenterStart)
+                        .background(Brush.horizontalGradient(listOf(Color(0x448BC34A), Color.Transparent)))
+                )
+            }
+            if (pageOffset < 5.99f) {
+                Box(
+                    Modifier
+                        .fillMaxHeight()
+                        .width(18.dp)
+                        .align(Alignment.CenterEnd)
+                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x448BC34A))))
+                )
+            }
         }
 
         // Leap overview
@@ -349,9 +450,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             )
         }
 
-        // App drawer overlay
+        // App drawer overlay (kept mounted during active drawer drag so gesture continues)
         AnimatedVisibility(
-            visible = drawerOpen,
+            visible = drawerOpen || (drawerDragActive && drawerDragApp != null),
             enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
             exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
@@ -367,13 +468,64 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     drawerOpen = false
                 },
                 onAppLongPress = { entry ->
-                    scope.launch(Dispatchers.IO) {
-                        app.database.hiddenAppsDao().hide(HiddenAppEntity(entry.componentName))
+                    view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                },
+                onAppDragStart = { entry, startPos ->
+                    drawerDragApp = entry
+                    drawerDragPos = startPos
+                    drawerDragActive = true
+                    dragTargetCell = null
+                    drawerOpen = false // dismissed visually; kept mounted via visibility condition
+                },
+                onAppDrag = { pos ->
+                    drawerDragPos = pos
+                    val b = workspaceBounds
+                    if (b.width > 0f) {
+                        val densityVal = context.resources.displayMetrics.density
+                        val statusTopPx = statusBarTopPx
+                        val gridTop = b.top + statusTopPx + 8f * densityVal
+                        val gridLeft = b.left + 8f * densityVal
+                        val gridW = (b.width - 16f * densityVal).coerceAtLeast(1f)
+                        val gridH = (b.height - (statusTopPx + 8f * densityVal) - 120f * densityVal).coerceAtLeast(1f)
+                        val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
+                        val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
+                        dragTargetCell = col to row
                     }
-                    Toast.makeText(context, "Hidden ${entry.label}", Toast.LENGTH_SHORT).show()
+                },
+                onAppDragEnd = {
+                    val dragged = drawerDragApp
+                    val target = dragTargetCell
+                    if (dragged != null && target != null) {
+                        val (col, row) = target
+                        scope.launch(Dispatchers.IO) {
+                            app.database.workspaceDao().upsert(
+                                WorkspaceItemEntity(
+                                    id = UUID.randomUUID().toString(),
+                                    page = pagerState.currentPage,
+                                    type = "app",
+                                    title = dragged.label,
+                                    packageName = dragged.packageName,
+                                    componentName = dragged.componentName,
+                                    cellX = col,
+                                    cellY = row,
+                                    spanX = 1,
+                                    spanY = 1
+                                )
+                            )
+                        }
+                        Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
+                    }
+                    drawerDragApp = null
+                    drawerDragActive = false
+                    dragTargetCell = null
+                },
+                onAppDragCancel = {
+                    drawerDragApp = null
+                    drawerDragActive = false
+                    dragTargetCell = null
                 },
                 onClose = { drawerOpen = false },
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize().then(if (drawerDragActive) Modifier.graphicsLayer { alpha = 0f } else Modifier)
             )
         }
 
@@ -386,7 +538,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             PersonalizeSheet(
                 settings = settings,
                 scenes = scenes,
-                apps = apps,
+                apps = allApps,
+                hiddenComponentNames = hidden,
                 updateCheck = updateCheck,
                 updateChecking = updateChecking,
                 updateDownloadProgress = updateDownloadProgress,
@@ -470,6 +623,12 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 onToggleIconFrames = { scope.launch { app.settings.set(SettingsKeys.ICON_FRAMES, !settings.iconFrames) } },
                 onRequestDefaultHome = { requestDefaultHome(context, roleRequestLauncher) },
                 isDefaultHome = isDefaultHome,
+                onUnhideApp = { comp ->
+                    scope.launch(Dispatchers.IO) { app.database.hiddenAppsDao().unhide(comp) }
+                },
+                onHideApp = { comp ->
+                    scope.launch(Dispatchers.IO) { app.database.hiddenAppsDao().hide(HiddenAppEntity(comp)) }
+                },
                 onCheckForUpdates = {
                     scope.launch {
                         updateChecking = true
@@ -548,6 +707,116 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                 .clickable { defaultHomePromptDismissed = true }
                                 .padding(horizontal = 18.dp, vertical = 10.dp)
                         ) { Text("Later", color = Color.White) }
+                    }
+                }
+            }
+        }
+
+        // Drag-and-drop overlay (drawer app -> home, or home icon move/remove)
+        if (drawerDragActive || homeDragActive) {
+            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val gridTop = with(density) { (statusTop + 8.dp).toPx() }
+            val gridBottomPad = with(density) { 120.dp.toPx() }
+            val gridLeftPad = with(density) { 8.dp.toPx() }
+            val gridRightPad = with(density) { 8.dp.toPx() }
+
+            fun computeTargetCell(pos: Offset): Pair<Int, Int>? {
+                val bounds = workspaceBounds
+                if (bounds.width <= 0f || bounds.height <= 0f) return null
+                val localX = (pos.x - bounds.left - gridLeftPad).coerceAtLeast(0f)
+                val localY = (pos.y - bounds.top - gridTop).coerceAtLeast(0f)
+                val gridW = (bounds.width - gridLeftPad - gridRightPad).coerceAtLeast(1f)
+                val gridH = (bounds.height - gridTop - gridBottomPad).coerceAtLeast(1f)
+                val col = (localX / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
+                val row = (localY / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
+                return col to row
+            }
+
+            // Edge auto-advance while holding near left/right edge
+            val edgeHoverDir = remember(drawerDragPos, homeDragPos, drawerDragActive, homeDragActive) {
+                val pos = if (drawerDragActive) drawerDragPos else homeDragPos
+                val w = workspaceBounds.width
+                when {
+                    w <= 0f -> 0
+                    pos.x < workspaceBounds.left + with(density) { 36.dp.toPx() } -> -1
+                    pos.x > workspaceBounds.right - with(density) { 36.dp.toPx() } -> 1
+                    else -> 0
+                }
+            }
+            LaunchedEffect(edgeHoverDir, drawerDragActive, homeDragActive, pagerState.currentPage) {
+                if ((drawerDragActive || homeDragActive) && edgeHoverDir != 0) {
+                    kotlinx.coroutines.delay(450)
+                    val pos = if (drawerDragActive) drawerDragPos else homeDragPos
+                    val w = workspaceBounds.width
+                    val stillDir = when {
+                        w <= 0f -> 0
+                        pos.x < workspaceBounds.left + with(density) { 36.dp.toPx() } -> -1
+                        pos.x > workspaceBounds.right - with(density) { 36.dp.toPx() } -> 1
+                        else -> 0
+                    }
+                    if (stillDir == edgeHoverDir) {
+                        val target = (pagerState.currentPage + stillDir).coerceIn(0, 6)
+                        if (target != pagerState.currentPage) pagerState.animateScrollToPage(target)
+                    }
+                }
+            }
+
+            // Remove bar for home icon drag
+            if (homeDragActive) {
+                val removeBoundsTop = 0f
+                val removeHeightPx = with(density) { 72.dp.toPx() }
+                val isOverRemove = homeDragPos.y >= removeBoundsTop && homeDragPos.y <= removeHeightPx + with(density) { statusTop.toPx() + 24.dp.toPx() }
+                // update state for rendering
+                LaunchedEffect(isOverRemove) { dragOverRemove = isOverRemove }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(statusTop + 72.dp)
+                        .align(Alignment.TopCenter)
+                        .background(if (dragOverRemove) Color(0xCCB71C1C) else Color(0xCC2A2D31))
+                        .border(1.dp, if (dragOverRemove) Color(0xFFFF5252) else Color(0x55FFFFFF)),
+                    contentAlignment = Alignment.BottomCenter
+                ) {
+                    Text(
+                        text = if (dragOverRemove) "Release to remove" else "Drag here to remove",
+                        color = Color.White,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(bottom = 14.dp)
+                    )
+                }
+            }
+
+            // Visual-only overlay (drawer drag tracked by drawer gesture; home drag by grid gesture)
+            Box(Modifier.fillMaxSize()) {
+                // Floating icon being dragged
+                val pos = if (drawerDragActive) drawerDragPos else homeDragPos
+                val label = drawerDragApp?.label ?: homeDragItem?.title ?: ""
+                val iconDrawable = remember(drawerDragApp?.componentName, homeDragItem?.componentName) {
+                    val pkg = drawerDragApp?.packageName ?: homeDragItem?.packageName
+                    val comp = drawerDragApp?.componentName ?: homeDragItem?.componentName
+                    try {
+                        if (comp != null) {
+                            val cn = android.content.ComponentName.unflattenFromString(comp)
+                            if (cn != null) context.packageManager.getActivityIcon(cn) else context.packageManager.getApplicationIcon(pkg ?: "")
+                        } else if (pkg != null) context.packageManager.getApplicationIcon(pkg) else null
+                    } catch (_: Exception) { null }
+                }
+                if (pos != Offset.Zero) {
+                    Box(
+                        Modifier
+                            .offset { IntOffset((pos.x - with(density) { 34.dp.toPx() }).roundToInt(), (pos.y - with(density) { 34.dp.toPx() }).roundToInt()) }
+                            .size(68.dp)
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(Color(0x66FFFFFF))
+                            .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(14.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (iconDrawable != null) {
+                            AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(iconDrawable); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(56.dp))
+                        } else {
+                            Text(label.take(1), color = Color.White, fontWeight = FontWeight.Bold)
+                        }
                     }
                 }
             }

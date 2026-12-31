@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.theme
+package com.aisense.launcher.ui.theme
 
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color

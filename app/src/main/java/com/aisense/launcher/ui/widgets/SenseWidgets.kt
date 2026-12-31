@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.widgets
+package com.aisense.launcher.ui.widgets
 
 import android.content.Context
 import android.content.Intent
@@ -90,27 +90,28 @@ private fun QuickToggle(label: String, icon: ImageVector, active: Boolean, onCli
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 2.dp)) {
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(46.dp)
+                .shadow(4.dp, RoundedCornerShape(10.dp), clip = false)
                 .clip(RoundedCornerShape(10.dp))
                 .background(
                     Brush.verticalGradient(
-                        if (active) listOf(Color(0xFF5A5F66), Color(0xFF2E3238))
-                        else listOf(Color(0xFF4A4F56), Color(0xFF262A30))
+                        if (active) listOf(Color(0xFF6A6F76), Color(0xFF3A3F46), Color(0xFF2A2E34))
+                        else listOf(Color(0xFF5A5F66), Color(0xFF34383E), Color(0xFF23272D))
                     )
                 )
-                .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)),
+                .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x11FFFFFF))), RoundedCornerShape(10.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Icon(icon, contentDescription = label, tint = Color(0xFFF2F2F2), modifier = Modifier.size(20.dp))
+            Icon(icon, contentDescription = label, tint = Color(0xFFF6F6F6), modifier = Modifier.size(22.dp))
             // Signature green LED bar
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(bottom = 4.dp)
-                    .size(width = 24.dp, height = 3.5.dp)
+                    .size(width = 26.dp, height = 4.dp)
                     .clip(RoundedCornerShape(2.dp))
                     .background(if (active) Color(0xFF8BC34A) else Color(0xFF2C3035))
-                    .then(if (active) Modifier.shadow(4.dp, RoundedCornerShape(2.dp), ambientColor = Color(0xAA8BC34A), spotColor = Color(0xAA8BC34A)) else Modifier)
+                    .then(if (active) Modifier.shadow(6.dp, RoundedCornerShape(2.dp), ambientColor = Color(0xCC8BC34A), spotColor = Color(0xCC8BC34A)) else Modifier)
             )
         }
         Spacer(Modifier.height(4.dp))

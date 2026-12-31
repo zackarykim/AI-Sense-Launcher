@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.data.update
+package com.aisense.launcher.data.update
 
 import android.content.Context
 import android.content.Intent

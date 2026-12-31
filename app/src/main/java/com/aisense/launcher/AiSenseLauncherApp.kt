@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher
+package com.aisense.launcher
 
 import android.app.Application
 import com.aisense.launcher.data.persistence.LauncherDatabase

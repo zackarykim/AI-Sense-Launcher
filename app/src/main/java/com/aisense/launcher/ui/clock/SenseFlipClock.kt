@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.clock
+package com.aisense.launcher.ui.clock
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -196,7 +196,7 @@ fun SenseFlipClock(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = if (weather.isLoaded) "${weather.tempF}°" else "--°",
+                    text = if (weather.isLoaded) "${weather.tempF}\u00B0" else "--\u00B0",
                     color = Color(0xFFF5F5F5),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Light,
@@ -205,7 +205,7 @@ fun SenseFlipClock(
                     )
                 )
                 Text(
-                    text = if (weather.isLoaded) "H ${weather.highF}°  L ${weather.lowF}°" else "H --°  L --°",
+                    text = if (weather.isLoaded) "H ${weather.highF}\u00B0  L ${weather.lowF}\u00B0" else "H --\u00B0  L --\u00B0",
                     color = Color(0xDDE8E8E8),
                     fontSize = 11.sp,
                     style = androidx.compose.ui.text.TextStyle(
@@ -215,7 +215,7 @@ fun SenseFlipClock(
             }
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(12.dp))
 
         // Clock cards + weather graphic
         Box(
@@ -344,6 +344,9 @@ private fun FlipCard(
             .aspectRatio(1.15f)
             .heightIn(min = 100.dp, max = 126.dp)
             .shadow(10.dp, cardShape, clip = false)
+            .clip(cardShape)
+            .background(Color(0xFFB0B7C0))
+            .padding(1.dp)
     ) {
         // Static base showing the appropriate halves
         FlipCardStatic(
@@ -401,23 +404,22 @@ private fun FlipCard(
         // Hinge line & pins overlay
         Canvas(Modifier.fillMaxSize()) {
             val hingeY = size.height / 2f
-            // dark hinge gap
+            // dark mechanical split line
             drawRect(
-                color = SenseColors.ClockHinge,
-                topLeft = Offset(0f, hingeY - 1.5.dp.toPx()),
-                size = Size(size.width, 3.dp.toPx())
+                color = Color(0xFF2A2D32),
+                topLeft = Offset(0f, hingeY - 1.25.dp.toPx()),
+                size = Size(size.width, 2.5.dp.toPx())
             )
             // subtle highlight below hinge
             drawRect(
-                color = Color(0x22FFFFFF),
-                topLeft = Offset(6.dp.toPx(), hingeY + 1.5.dp.toPx()),
-                size = Size(size.width - 12.dp.toPx(), 1.dp.toPx())
+                color = Color(0x33FFFFFF),
+                topLeft = Offset(8.dp.toPx(), hingeY + 1.25.dp.toPx()),
+                size = Size(size.width - 16.dp.toPx(), 1.dp.toPx())
             )
 
-            // Left hinge pin
-            drawHingePin(Offset(6.dp.toPx(), hingeY))
-            // Right hinge pin
-            drawHingePin(Offset(size.width - 6.dp.toPx(), hingeY))
+            // Left/right metallic hinge brackets
+            drawHingePin(Offset(8.dp.toPx(), hingeY))
+            drawHingePin(Offset(size.width - 8.dp.toPx(), hingeY))
         }
 
         // Center seam shadow line across numerals
@@ -439,7 +441,7 @@ private fun FlipCardStatic(
     bottomText: String,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier.clip(RoundedCornerShape(10.dp))) {
+    Column(modifier = modifier.clip(RoundedCornerShape(9.dp))) {
         FlipHalf(
             text = topText,
             isTop = true,
@@ -462,14 +464,16 @@ private fun FlipHalf(
     darken: Float,
     modifier: Modifier = Modifier
 ) {
-    val shape = if (isTop) RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
-    else RoundedCornerShape(bottomStart = 10.dp, bottomEnd = 10.dp)
+    val shape = if (isTop) RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp)
+    else RoundedCornerShape(bottomStart = 9.dp, bottomEnd = 9.dp)
 
     Box(
         modifier = modifier
             .clip(shape)
-            .background(if (isTop) Brush.verticalGradient(listOf(SenseColors.ClockTopTop, SenseColors.ClockTopBottom))
-                        else Brush.verticalGradient(listOf(SenseColors.ClockBottomTop, SenseColors.ClockBottomBottom)))
+            .background(
+                if (isTop) Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF5F6F8), Color(0xFFECEEF2)))
+                else Brush.verticalGradient(listOf(Color(0xFFEAECEF), Color(0xFFE2E5E9), Color(0xFFD8DCE2)))
+            )
     ) {
         // Numeral - full size, positioned so seam cuts through middle
         val density = LocalDensity.current

@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.drawer
+package com.aisense.launcher.ui.drawer
 
 import android.content.ComponentName
 import android.content.Context
@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,6 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +72,10 @@ fun SenseAppDrawer(
     onToggleLayout: () -> Unit,
     onAppClick: (AppEntry) -> Unit,
     onAppLongPress: (AppEntry) -> Unit,
+    onAppDragStart: ((AppEntry, androidx.compose.ui.geometry.Offset) -> Unit)? = null,
+    onAppDrag: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null,
+    onAppDragEnd: (() -> Unit)? = null,
+    onAppDragCancel: (() -> Unit)? = null,
     onClose: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -134,7 +141,7 @@ fun SenseAppDrawer(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                items(pageApps, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, onAppClick, onAppLongPress) }
+                                items(pageApps, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
                             }
                         }
                         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) {
@@ -153,7 +160,7 @@ fun SenseAppDrawer(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(filtered, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, onAppClick, onAppLongPress) }
+                        items(filtered, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
                     }
                 }
 
@@ -195,7 +202,7 @@ fun SenseAppDrawer(
             ) {
                 Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).background(Color(0x66FFFFFF)))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("▼", color = SenseColors.SenseGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("^", color = SenseColors.SenseGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                     Text("Home", color = Color(0xFFEAEAEA), fontSize = 11.sp)
                 }
             }
@@ -209,11 +216,31 @@ private fun DrawerAppIcon(
     entry: AppEntry,
     showIconFrames: Boolean,
     onClick: (AppEntry) -> Unit,
-    onLongClick: (AppEntry) -> Unit
+    onLongClick: (AppEntry) -> Unit,
+    onDragStart: ((AppEntry, androidx.compose.ui.geometry.Offset) -> Unit)? = null,
+    onDrag: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null,
+    onDragEnd: (() -> Unit)? = null,
+    onDragCancel: (() -> Unit)? = null
 ) {
+    var itemPos by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     Column(
         modifier = Modifier
-            .combinedClickable(onClick = { onClick(entry) }, onLongClick = { onLongClick(entry) })
+            .onGloballyPositioned { itemPos = it.localToRoot(androidx.compose.ui.geometry.Offset.Zero) }
+            .pointerInput(entry.componentName) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { offset ->
+                        onLongClick(entry)
+                        onDragStart?.invoke(entry, itemPos + offset)
+                    },
+                    onDrag = { change, dragAmount ->
+                        change.consume()
+                        onDrag?.invoke(itemPos + change.position)
+                    },
+                    onDragEnd = { onDragEnd?.invoke() },
+                    onDragCancel = { onDragCancel?.invoke() }
+                )
+            }
+            .combinedClickable(onClick = { onClick(entry) }, onLongClick = { /* handled by drag gesture */ })
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

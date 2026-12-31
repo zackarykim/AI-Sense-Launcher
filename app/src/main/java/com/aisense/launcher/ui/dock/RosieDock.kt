@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.dock
+package com.aisense.launcher.ui.dock
 
 import android.content.Intent
 import androidx.compose.animation.core.animateFloatAsState

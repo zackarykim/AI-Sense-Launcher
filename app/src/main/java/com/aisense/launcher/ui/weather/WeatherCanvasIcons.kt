@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.weather
+package com.aisense.launcher.ui.weather
 
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -73,7 +73,7 @@ private fun DrawScope.drawSun(cx: Float, cy: Float, r: Float) {
     // sun body
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0xFFFFF59D), Color(0xFFFFD54F), Color(0xFFFFA726)),
+            listOf(Color(0xFFFFE082), Color(0xFFFFB300), Color(0xFFFF6F00)),
             center = Offset(cx - r * 0.2f, cy - r * 0.2f), radius = r * 1.2f
         ),
         radius = r, center = Offset(cx, cy)
@@ -100,9 +100,9 @@ private fun DrawScope.drawMoon(cx: Float, cy: Float, r: Float) {
 }
 
 private fun DrawScope.drawCloud(cx: Float, cy: Float, r: Float, alpha: Float = 1f, dark: Boolean = false) {
-    val base = if (dark) Color(0xFFB0B8C2) else Color(0xFFF2F5F8)
-    val mid = if (dark) Color(0xFF8A949E) else Color(0xFFDDE3EA)
-    val shadow = if (dark) Color(0xFF6E7882) else Color(0xFFB8C2CC)
+    val base = if (dark) Color(0xFFCFD8DC) else Color(0xFFFFFFFF)
+    val mid = if (dark) Color(0xFF90A4AE) else Color(0xFFCFD8DC)
+    val shadow = if (dark) Color(0xFF607D8B) else Color(0xFF90A4AE)
     fun c(color: Color) = color.copy(alpha = color.alpha * alpha)
 
     // shadow/base

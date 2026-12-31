@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.weather
+package com.aisense.launcher.ui.weather
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing

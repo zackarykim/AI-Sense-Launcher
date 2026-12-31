@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.personalize
+package com.aisense.launcher.ui.personalize
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -34,6 +34,7 @@ fun PersonalizeSheet(
     settings: LauncherSettings,
     scenes: List<SceneEntity>,
     apps: List<AppEntry>,
+    hiddenComponentNames: List<String> = emptyList(),
     updateCheck: UpdateCheckResult?,
     updateChecking: Boolean,
     updateDownloadProgress: Int,
@@ -60,6 +61,8 @@ fun PersonalizeSheet(
     onToggleIconFrames: () -> Unit,
     onRequestDefaultHome: () -> Unit,
     isDefaultHome: Boolean,
+    onUnhideApp: (String) -> Unit = {},
+    onHideApp: (String) -> Unit = {},
     onCheckForUpdates: () -> Unit,
     onDownloadAndInstallUpdate: () -> Unit,
 ) {
@@ -85,7 +88,7 @@ fun PersonalizeSheet(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF2B2F35), Color(0xFF17191C))))
+                    .background(Brush.verticalGradient(listOf(Color(0xFF2D3137), Color(0xFF16181C))))
                     .padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -96,9 +99,10 @@ fun PersonalizeSheet(
                 }
                 TextButton(onClick = onDismiss) { Text("Done", color = SenseColors.SenseGreen) }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF6A6F76).copy(alpha = 0.45f)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x4DFFFFFF)))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF08090A)))
 
-            Row(Modifier.fillMaxWidth().background(Color(0xFF23272C)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF2D3137), Color(0xFF16181C)))).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 tabs.forEachIndexed { i, name ->
                     val selected = tab == i
                     Box(
@@ -123,7 +127,7 @@ fun PersonalizeSheet(
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene)
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, apps)
-                3 -> SettingsTab(settings, isDefaultHome, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation)
+                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp)
                 4 -> UpdatesTab(
                     settings = settings,
                     updateCheck = updateCheck,
@@ -182,7 +186,7 @@ private fun ScenesTab(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(scene.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text(if (scene.isActive) "Active â€¢ ${scene.wallpaperName}" else scene.wallpaperName, color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Text(if (scene.isActive) "Active - ${wallpaperDisplayName(scene.wallpaperName)}" else wallpaperDisplayName(scene.wallpaperName), color = Color(0xFFAAAAAA), fontSize = 11.sp)
                 }
                 TextButton(onClick = { onApply(scene) }) { Text("Apply", color = SenseColors.SenseGreen) }
                 if (!scene.isActive && scene.id !in setOf("scene_classic","scene_work","scene_clean")) {
@@ -217,7 +221,7 @@ private fun WallpaperTab(settings: LauncherSettings, onSet: (String, String, Str
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(label, color = Color.White, modifier = Modifier.weight(1f))
-                if (selected) Text("âœ“", color = SenseColors.SenseGreen, fontWeight = FontWeight.Bold)
+                if (selected) Text("*", color = SenseColors.SenseGreen, fontWeight = FontWeight.Bold)
             }
         }
         item {
@@ -241,7 +245,7 @@ private fun WidgetsTab(
         item { Text("Add to Home", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         item { SectionLabel("AI Sense Widgets") }
         item { WidgetAddRow("Sense Clock & Weather", "Flip clock with weather") { onAddSense("clock_weather", 4, 2) } }
-        item { WidgetAddRow("Quick Settings", "Wiâ€‘Fi, BT, flashlight, brightness") { onAddSense("quick_settings", 4, 1) } }
+        item { WidgetAddRow("Quick Settings", "Wi-Fi, BT, Flashlight, Brightness") { onAddSense("quick_settings", 4, 1) } }
         item { WidgetAddRow("People", "Favorite contacts") { onAddSense("people", 4, 2) } }
         item { WidgetAddRow("Friend Stream", "Social updates placeholder") { onAddSense("friend_stream", 4, 2) } }
         item { SectionLabel("Android Widgets") }
@@ -293,6 +297,8 @@ private fun SectionLabel(text: String) {
 private fun SettingsTab(
     settings: LauncherSettings,
     isDefaultHome: Boolean,
+    hiddenComponentNames: List<String>,
+    allApps: List<AppEntry>,
     onSetGrid: (Int, Int) -> Unit,
     onToggleUnlockWeather: () -> Unit,
     onToggleClockRollback: () -> Unit,
@@ -301,7 +307,9 @@ private fun SettingsTab(
     onToggleIconFrames: () -> Unit,
     onRequestDefaultHome: () -> Unit,
     onManualCity: (String) -> Unit,
-    onUseDeviceLocation: () -> Unit
+    onUseDeviceLocation: () -> Unit,
+    onUnhideApp: (String) -> Unit,
+    onHideApp: (String) -> Unit
 ) {
     var city by remember(settings.manualCity) { mutableStateOf(settings.manualCity) }
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -353,6 +361,25 @@ private fun SettingsTab(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { if (city.isNotBlank()) onManualCity(city.trim()) }, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Use city") }
                 OutlinedButton(onClick = onUseDeviceLocation) { Text("Use device location", color = Color.White) }
+            }
+        }
+        item { SectionLabel("Hidden apps") }
+        item {
+            Text(
+                "Select apps to hide from the app drawer. Tap to toggle.",
+                color = Color(0xFFBBBBBB), fontSize = 12.sp
+            )
+        }
+        items(allApps.take(80), key = { "hide_${it.componentName}" }) { appEntry ->
+            val isHidden = appEntry.componentName in hiddenComponentNames
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34))
+                    .clickable { if (isHidden) onUnhideApp(appEntry.componentName) else onHideApp(appEntry.componentName) }
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(appEntry.label, color = Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
+                Text(if (isHidden) "Hidden" else "Visible", color = if (isHidden) Color(0xFFFFB74D) else SenseColors.SenseGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
