@@ -1,0 +1,487 @@
+﻿package com.aisense.launcher.ui.personalize
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aisense.launcher.data.persistence.LauncherSettings
+import com.aisense.launcher.data.persistence.SceneEntity
+import com.aisense.launcher.data.update.UpdateCheckResult
+import com.aisense.launcher.ui.drawer.AppEntry
+import com.aisense.launcher.ui.theme.SenseColors
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun PersonalizeSheet(
+    settings: LauncherSettings,
+    scenes: List<SceneEntity>,
+    apps: List<AppEntry>,
+    updateCheck: UpdateCheckResult?,
+    updateChecking: Boolean,
+    updateDownloadProgress: Int,
+    updateStatus: String,
+    installedVersionName: String,
+    installedVersionCode: Int,
+    onDismiss: () -> Unit,
+    onApplyScene: (SceneEntity) -> Unit,
+    onSaveScene: (String) -> Unit,
+    onDeleteScene: (SceneEntity) -> Unit,
+    onSetWallpaper: (type: String, name: String, uri: String?) -> Unit,
+    onPickSystemWallpaper: () -> Unit,
+    onAddAppToHome: (AppEntry) -> Unit,
+    onAddSenseWidget: (type: String, spanX: Int, spanY: Int) -> Unit,
+    onAddAndroidWidget: () -> Unit,
+    onSetGrid: (cols: Int, rows: Int) -> Unit,
+    onToggleUnlockWeather: () -> Unit,
+    onToggleClockRollback: () -> Unit,
+    onToggleSquircle: () -> Unit,
+    onToggleHaptics: () -> Unit,
+    onManualCity: (String) -> Unit,
+    onUseDeviceLocation: () -> Unit,
+    onToggleAutoUpdateCheck: () -> Unit,
+    onToggleIconFrames: () -> Unit,
+    onRequestDefaultHome: () -> Unit,
+    isDefaultHome: Boolean,
+    onCheckForUpdates: () -> Unit,
+    onDownloadAndInstallUpdate: () -> Unit,
+) {
+    var tab by remember { mutableIntStateOf(0) }
+    val hasUpdate = updateCheck?.updateAvailable == true
+    val tabs = listOf("Scenes", "Wallpaper", "Widgets", "Settings", "Updates")
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0xAA000000))
+            .clickable(onClick = onDismiss),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.86f)
+                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
+                .background(Color(0xFF1A1D21))
+                .clickable(enabled = false) {}
+        ) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color(0xFF2B2F35), Color(0xFF17191C))))
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text("Personalize", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (hasUpdate) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(SenseColors.SenseGreen))
+                    Spacer(Modifier.width(8.dp))
+                }
+                TextButton(onClick = onDismiss) { Text("Done", color = SenseColors.SenseGreen) }
+            }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF6A6F76).copy(alpha = 0.45f)))
+
+            Row(Modifier.fillMaxWidth().background(Color(0xFF23272C)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                tabs.forEachIndexed { i, name ->
+                    val selected = tab == i
+                    Box(
+                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
+                            .background(if (selected) SenseColors.SenseGreenDark else Color(0xFF3A3F46))
+                            .clickable { tab = i }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                            if (name == "Updates" && hasUpdate) {
+                                Spacer(Modifier.width(4.dp))
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(SenseColors.SenseGreen))
+                            }
+                        }
+                    }
+                }
+            }
+
+            when (tab) {
+                0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene)
+                1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
+                2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, apps)
+                3 -> SettingsTab(settings, isDefaultHome, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation)
+                4 -> UpdatesTab(
+                    settings = settings,
+                    updateCheck = updateCheck,
+                    updateChecking = updateChecking,
+                    updateDownloadProgress = updateDownloadProgress,
+                    updateStatus = updateStatus,
+                    installedVersionName = installedVersionName,
+                    installedVersionCode = installedVersionCode,
+                    onToggleAutoUpdateCheck = onToggleAutoUpdateCheck,
+                    onCheckForUpdates = onCheckForUpdates,
+                    onDownloadAndInstallUpdate = onDownloadAndInstallUpdate
+                )
+            }
+        }
+    }
+}
+@Composable
+private fun ScenesTab(
+    scenes: List<SceneEntity>,
+    onApply: (SceneEntity) -> Unit,
+    onSave: (String) -> Unit,
+    onDelete: (SceneEntity) -> Unit
+) {
+    var newName by remember { mutableStateOf("") }
+    LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item {
+            Text("Scenes", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("Apply a scene to restore its layout and wallpaper.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+            Spacer(Modifier.height(8.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                OutlinedTextField(
+                    value = newName, onValueChange = { newName = it },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("Save current as...") },
+                    singleLine = true,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                        focusedBorderColor = SenseColors.SenseGreen, unfocusedBorderColor = Color(0xFF666666),
+                        focusedLabelColor = SenseColors.SenseGreen, unfocusedLabelColor = Color(0xFFAAAAAA)
+                    )
+                )
+                Spacer(Modifier.width(8.dp))
+                Button(onClick = { if (newName.isNotBlank()) { onSave(newName.trim()); newName = "" } },
+                    colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) {
+                    Text("Save")
+                }
+            }
+        }
+        items(scenes, key = { it.id }) { scene ->
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF2A2E34))
+                    .border(if (scene.isActive) 2.dp else 0.dp, if (scene.isActive) SenseColors.SenseGreen else Color.Transparent, RoundedCornerShape(10.dp))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(scene.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(if (scene.isActive) "Active â€¢ ${scene.wallpaperName}" else scene.wallpaperName, color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                }
+                TextButton(onClick = { onApply(scene) }) { Text("Apply", color = SenseColors.SenseGreen) }
+                if (!scene.isActive && scene.id !in setOf("scene_classic","scene_work","scene_clean")) {
+                    TextButton(onClick = { onDelete(scene) }) { Text("Delete", color = Color(0xFFFF8888)) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WallpaperTab(settings: LauncherSettings, onSet: (String, String, String?) -> Unit, onPickSystem: () -> Unit) {
+    val options = listOf(
+        Triple("procedural", "crimson_streaks", "Crimson Streaks"),
+        Triple("procedural", "carbon_fiber", "Brushed Carbon"),
+        Triple("procedural", "sense_grass", "Sense Grass")
+    )
+    LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text("Wallpaper", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        items(options) { (type, name, label) ->
+            val selected = settings.wallpaperType == type && settings.wallpaperName == name
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF2A2E34))
+                    .border(if (selected) 2.dp else 0.dp, if (selected) SenseColors.SenseGreen else Color.Transparent, RoundedCornerShape(10.dp))
+                    .clickable { onSet(type, name, null) }
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))) {
+                    ProceduralWallpaper(name = name, modifier = Modifier.fillMaxSize())
+                }
+                Spacer(Modifier.width(12.dp))
+                Text(label, color = Color.White, modifier = Modifier.weight(1f))
+                if (selected) Text("âœ“", color = SenseColors.SenseGreen, fontWeight = FontWeight.Bold)
+            }
+        }
+        item {
+            Button(onClick = onPickSystem, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A3F46)), modifier = Modifier.fillMaxWidth()) {
+                Text("Choose from gallery")
+            }
+            Text("Uses the system wallpaper picker.", color = Color(0xFF999999), fontSize = 11.sp)
+        }
+    }
+}
+
+@Composable
+private fun WidgetsTab(
+    onAddSense: (String, Int, Int) -> Unit,
+    onAddAndroid: () -> Unit,
+    onAddApp: (AppEntry) -> Unit,
+    apps: List<AppEntry>
+) {
+    var showApps by remember { mutableStateOf(false) }
+    LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Text("Add to Home", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        item { SectionLabel("AI Sense Widgets") }
+        item { WidgetAddRow("Sense Clock & Weather", "Flip clock with weather") { onAddSense("clock_weather", 4, 2) } }
+        item { WidgetAddRow("Quick Settings", "Wiâ€‘Fi, BT, flashlight, brightness") { onAddSense("quick_settings", 4, 1) } }
+        item { WidgetAddRow("People", "Favorite contacts") { onAddSense("people", 4, 2) } }
+        item { WidgetAddRow("Friend Stream", "Social updates placeholder") { onAddSense("friend_stream", 4, 2) } }
+        item { SectionLabel("Android Widgets") }
+        item {
+            Button(onClick = onAddAndroid, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark), modifier = Modifier.fillMaxWidth()) {
+                Text("Pick Android widget...")
+            }
+        }
+        item { SectionLabel("App Shortcuts") }
+        item {
+            Button(onClick = { showApps = !showApps }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A3F46)), modifier = Modifier.fillMaxWidth()) {
+                Text(if (showApps) "Hide apps" else "Add app shortcut to current page")
+            }
+        }
+        if (showApps) {
+            items(apps.take(60), key = { it.componentName }) { app ->
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onAddApp(app) }.padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(app.label, color = Color.White, modifier = Modifier.weight(1f))
+                    Text("Add", color = SenseColors.SenseGreen)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WidgetAddRow(title: String, subtitle: String, onAdd: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = Color(0xFFAAAAAA), fontSize = 11.sp)
+        }
+        Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Add") }
+    }
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, color = SenseColors.SenseGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+}
+
+@Composable
+private fun SettingsTab(
+    settings: LauncherSettings,
+    isDefaultHome: Boolean,
+    onSetGrid: (Int, Int) -> Unit,
+    onToggleUnlockWeather: () -> Unit,
+    onToggleClockRollback: () -> Unit,
+    onToggleSquircle: () -> Unit,
+    onToggleHaptics: () -> Unit,
+    onToggleIconFrames: () -> Unit,
+    onRequestDefaultHome: () -> Unit,
+    onManualCity: (String) -> Unit,
+    onUseDeviceLocation: () -> Unit
+) {
+    var city by remember(settings.manualCity) { mutableStateOf(settings.manualCity) }
+    LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        item { Text("Settings", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).clickable(onClick = onRequestDefaultHome).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Default Home App", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(if (isDefaultHome) "Active" else "Not Set - Tap to Set", color = if (isDefaultHome) SenseColors.SenseGreen else Color(0xFFFFB74D), fontSize = 12.sp)
+                }
+                Text(if (isDefaultHome) "\u2713" else "Set", color = if (isDefaultHome) SenseColors.SenseGreen else Color.White)
+            }
+        }
+        item { ToggleRow("Unlock weather animation", settings.unlockWeather, onToggleUnlockWeather) }
+        item { ToggleRow("Clock rollback on unlock", settings.clockRollback, onToggleClockRollback) }
+        item { ToggleRow("Squircle icons", settings.iconSquircle, onToggleSquircle) }
+        item { ToggleRow("Classic Sense Icon Frames", settings.iconFrames, onToggleIconFrames) }
+        item { ToggleRow("Haptic feedback", settings.haptics, onToggleHaptics) }
+        item { SectionLabel("Grid size") }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(4 to 5, 4 to 6, 5 to 5).forEach { (c, r) ->
+                    val selected = settings.gridCols == c && settings.gridRows == r
+                    OutlinedButton(onClick = { onSetGrid(c, r) },
+                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) SenseColors.SenseGreenDark else Color.Transparent)) {
+                        Text("${c}x${r}", color = Color.White)
+                    }
+                }
+            }
+        }
+        item { SectionLabel("Weather location") }
+        item {
+            OutlinedTextField(
+                value = city, onValueChange = { city = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Manual city") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                    focusedBorderColor = SenseColors.SenseGreen, unfocusedBorderColor = Color(0xFF666666),
+                    focusedLabelColor = SenseColors.SenseGreen, unfocusedLabelColor = Color(0xFFAAAAAA)
+                )
+            )
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { if (city.isNotBlank()) onManualCity(city.trim()) }, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Use city") }
+                OutlinedButton(onClick = onUseDeviceLocation) { Text("Use device location", color = Color.White) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, value: Boolean, onToggle: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).clickable(onClick = onToggle).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = Color.White, modifier = Modifier.weight(1f))
+        Switch(checked = value, onCheckedChange = { onToggle() }, colors = SwitchDefaults.colors(checkedTrackColor = SenseColors.SenseGreen))
+    }
+}
+
+
+@Composable
+private fun UpdatesTab(
+    settings: LauncherSettings,
+    updateCheck: UpdateCheckResult?,
+    updateChecking: Boolean,
+    updateDownloadProgress: Int,
+    updateStatus: String,
+    installedVersionName: String,
+    installedVersionCode: Int,
+    onToggleAutoUpdateCheck: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDownloadAndInstallUpdate: () -> Unit,
+) {
+    val hasUpdate = updateCheck?.updateAvailable == true
+    val manifest = updateCheck?.manifest
+    val lastChecked = if (settings.updateLastCheck > 0L) {
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(settings.updateLastCheck))
+    } else "Never"
+
+    Column(
+        Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Software Update", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text("Check GitHub for the latest AI Sense Launcher release.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Installed version", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                Text("v$installedVersionName (code $installedVersionCode)", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Last checked: $lastChecked", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                val statusText = when {
+                    updateChecking -> "Checking for updates..."
+                    hasUpdate -> "Update available: v${manifest?.versionName} (code ${manifest?.versionCode})"
+                    updateCheck?.isUpToDate == true -> "You're up to date."
+                    updateStatus.isNotBlank() -> updateStatus
+                    else -> "Not checked yet."
+                }
+                Text(statusText, color = if (hasUpdate) SenseColors.SenseGreen else Color(0xFFDDDDDD), fontSize = 12.sp)
+            }
+        }
+
+        ToggleRow("Auto-check for updates (every 24h)", settings.autoUpdateCheck, onToggleAutoUpdateCheck)
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onCheckForUpdates,
+                enabled = !updateChecking,
+                colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)
+            ) { Text(if (updateChecking) "Checking..." else "Check now") }
+            if (hasUpdate) {
+                Button(
+                    onClick = onDownloadAndInstallUpdate,
+                    enabled = updateDownloadProgress < 0 || updateDownloadProgress >= 100,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A6A2A))
+                ) { Text(if (updateDownloadProgress in 0..99) "Downloading $updateDownloadProgress%" else "Download & install") }
+            }
+        }
+
+        if (updateDownloadProgress in 0..99) {
+            LinearProgressIndicator(
+                progress = { updateDownloadProgress / 100f },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                color = SenseColors.SenseGreen,
+                trackColor = Color(0xFF444444)
+            )
+        }
+
+        if (updateStatus.isNotBlank() && !updateChecking) {
+            Text(updateStatus, color = Color(0xFFCCCCCC), fontSize = 12.sp)
+        }
+
+        if (manifest != null && hasUpdate) {
+            SectionLabel("What's new")
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 220.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp)
+            ) {
+                Text(
+                    text = buildString {
+                        if (manifest.publishedAt.isNotBlank()) append("Published: ${manifest.publishedAt}\n\n")
+                        append(manifest.notes.ifBlank { "No release notes provided." })
+                    },
+                    color = Color(0xFFE6E6E6),
+                    fontSize = 12.sp,
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            }
+            Text(
+                "Download source: ${manifest.apkUrl}",
+                color = Color(0xFF888888),
+                fontSize = 10.sp
+            )
+        }
+
+        Text(
+            "Updates install from the official AI Sense Launcher GitHub release APK. Android may ask you to allow installs from this app.",
+            color = Color(0xFF999999),
+            fontSize = 11.sp
+        )
+    }
+}
+
+
+
+
+
+private fun wallpaperDisplayName(name: String): String = when (name) {
+    "crimson_streaks" -> "Crimson Streaks"
+    "sense_grass" -> "Sense Grass"
+    "carbon_fiber" -> "Brushed Carbon"
+    else -> name.replace('_', ' ').split(' ').joinToString(" ") { it.replaceFirstChar { c -> if (c.isLowerCase()) c.titlecase() else c.toString() } }
+}
+
+

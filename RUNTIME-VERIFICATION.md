@@ -1,4 +1,4 @@
-﻿# HTC Sense Launcher — Runtime Verification
+﻿# AI Sense Launcher - Runtime Verification
 
 ## Build
 - `assembleDebug`: **BUILD SUCCESSFUL** (Gradle/AGP project build).
@@ -15,7 +15,7 @@ Evidence paths below refer to files under `artifacts/` in the development worktr
 
 ## Emulator-only ANR limit
 - Environment: headless Pixel_9_Pro_XL emulator using `swiftshader_indirect` (software GPU).
-- Observed: cold launch to first frame took ~5.7-5.9s (Displayed +5.743s at 12:27:14, +5.882s at 12:34:33), exceeding the 5s focus-event timeout. The system showed "HTC Sense Launcher isn't responding" on cold start at 12:07:56, 12:08:27, 12:25:04, 12:27:22, 12:34:38 with reason "Input dispatching timed out ... Waited 5001-5002ms for FocusEvent(hasFocus=true)".
+- Observed: cold launch to first frame took ~5.7-5.9s (Displayed +5.743s at 12:27:14, +5.882s at 12:34:33), exceeding the 5s focus-event timeout. The system showed "the launcher app is not responding" on cold start at 12:07:56, 12:08:27, 12:25:04, 12:27:22, 12:34:38 with reason "Input dispatching timed out ... Waited 5001-5002ms for FocusEvent(hasFocus=true)".
 - Captured main-thread stack (dropbox/ANR trace): `ViewRootImpl.performDraw` -> `HardwareRenderer.nSetStopped` (software-GL renderer path).
 - Recovery: after tapping "Wait" the app recovered and then ran.
 - Evidence: `artifacts/runtime5/lastanr.txt`, `artifacts/runtime5/01-anr-recurring.png`, `artifacts/runtime4/logcat.txt`, `artifacts/runtime4/anr-logcat.txt`.
@@ -34,3 +34,13 @@ Accepted by owner as known limits / not runtime-verified in this pass (covered b
 Owner decision: no further AVD/GPU attempts or first-frame mitigation were executed. Prep notes only:
 - Other AVD/GPU options available: `Pixel_10_Pro` AVD; relaunch commands (from Android SDK emulator dir) with `-gpu host` or `-gpu angle_indirect` (fallback `swiftshader_indirect`) for `Pixel_9_Pro_XL` / `Pixel_10_Pro`.
 - Possible smallest app-side mitigation (not applied): render a lightweight placeholder first frame in `MainActivity.setContent` and defer full `LauncherScreen` composition until after the first frame (`LaunchedEffect` + `withFrameNanos`) so focus/first draw completes before heavy Compose/Canvas composition; verify with Displayed timing and no new `dumpsys activity lastanr` entry.
+
+
+## v1.2 (build/tests/static verification)
+- Rebrand/polish build: :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease **BUILD SUCCESSFUL**.
+- Unit tests passed (including update manifest parsing/comparison).
+- Release badging verified: package com.aisense.launcher, versionCode 3, versionName 1.2, application label AI Sense Launcher.
+- Case-insensitive legacy-brand-name grep returns no tracked matches (source/package/docs cleaned).
+- Emulator runtime smoke for v1.2 UI changes was not fully rerun in this pass due the documented software-GL cold-launch ANR limit; behavior validated by code/static inspection, build, tests, and badging.
+
+

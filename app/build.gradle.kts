@@ -7,15 +7,15 @@
 }
 
 android {
-    namespace = "com.htc.launcher"
+    namespace = "com.aisense.launcher"
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.htc.launcher"
+        applicationId = "com.aisense.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1"
+        versionCode = 3
+        versionName = "1.2"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }
@@ -115,3 +115,5 @@ dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:rules:1.6.1")
 }
+
+

@@ -1,9 +1,10 @@
 ﻿{
-  "versionCode": 2,
-  "versionName": "1.1",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.1.apk",
-  "sha256": "bcb74f7a83f63a5ec895b859630abc22446bb61ba55a6bf032d7dd8e0021ff7a",
+  "versionCode": 3,
+  "versionName": "1.2",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.2.apk",
+  "sha256": "582e0ed262b4e642cd538306924d309bbb1ad2e2566a2f238c9d8a89c56f1586",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.1\n\n- New: In-launcher Software Update checker and self-update flow (Personalize > Updates). Checks GitHub for new versions, shows release notes, downloads the APK, and launches the installer.\n- New: Auto-check for updates on launch (throttled to once per 24 hours, toggleable in Settings; defaults on) with an update-available badge.\n- Fix: Weather location lookup now times out and falls back to the manual/default city instead of hanging on Loading.\n- Fix: Flip clock date line spacing adjusted so the date renders fully above the clock cards.\n- Docs: Added release/changelog/update manifest and publishing instructions."
+  "notes": "AI Sense Launcher v1.2\n\n- Rebrand: Complete rename to AI Sense Launcher (com.aisense.launcher). No legacy brand-name references remain in the app.\n- New: Default Home prompt and Personalize > Settings Default Home App status/one-tap system home picker.\n- Fix: Flip clock spacing/overlap (metadata gap, compact weather graphic, condition label shadow, 16dp bottom margin).\n- Fix: Quick Settings now uses real vector icons with Sense green LED indicators and skeuomorphic depth.\n- Fix: Phone dock icon redrawn as a proper angled handset; dock bevel/lighting polished.\n- Fix: Personalize mojibake/labels fixed (Active bullet, readable wallpaper names, polished header).\n- New: App drawer search, A-Z rail, bottom dock close control, and optional Classic Sense Icon Frames.\n- Refresh: Crimson Streaks and Sense Grass wallpapers upgraded.\n- Note: v1.2 installs as a new app package (com.aisense.launcher). Uninstall the old package and set AI Sense Launcher as default Home."
 }
+
