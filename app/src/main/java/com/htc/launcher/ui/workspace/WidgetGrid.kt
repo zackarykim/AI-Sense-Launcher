@@ -7,6 +7,7 @@ import android.widget.FrameLayout
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectTransformGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,12 +18,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -33,7 +35,7 @@ import com.htc.launcher.ui.clock.SenseFlipClock
 import com.htc.launcher.ui.widgets.SenseFriendStreamWidget
 import com.htc.launcher.ui.widgets.SensePeopleWidget
 import com.htc.launcher.ui.widgets.SenseQuickSettingsWidget
-import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -51,10 +53,12 @@ fun WidgetGridPage(
     onWeatherTap: () -> Unit,
     onLongPressEmpty: () -> Unit,
     onPinchIn: () -> Unit,
+    onMoveItem: ((WorkspaceItemEntity, Int, Int) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
-    val density = LocalDensity.current
     var cumulativeScale by remember { mutableFloatStateOf(1f) }
+    var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragDy by remember { mutableFloatStateOf(0f) }
 
     Box(
         modifier = modifier
@@ -65,7 +69,6 @@ fun WidgetGridPage(
                         cumulativeScale = 1f
                         onPinchIn()
                     }
-                    // reset slowly when fingers apart
                     if (zoom > 1.02f) cumulativeScale = 1f
                 }
             }
@@ -77,60 +80,64 @@ fun WidgetGridPage(
             )
             .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp, start = 8.dp, end = 8.dp, bottom = 120.dp)
     ) {
-        // Grid layout: 4 columns x 5 rows
-        val cols = settings.gridCols.coerceIn(4, 5)
-        val rows = settings.gridRows.coerceIn(4, 6)
-
         Column(modifier = Modifier.fillMaxSize()) {
-            // Render items by row bands
-            val sorted = items.sortedBy { it.cellY * 10 + it.cellX }
-            for (item in sorted) {
+            val sorted = items.sortedWith(compareBy({ it.cellY }, { it.cellX }))
+            sorted.forEachIndexed { index, item ->
                 val heightDp = when {
                     item.type == "sense_widget" && item.senseWidgetType == "clock_weather" -> 210.dp
                     item.spanY >= 2 -> 180.dp
                     item.spanY == 1 && item.type == "sense_widget" -> 90.dp
                     else -> 96.dp
                 }
+                val isDragging = draggingId == item.id
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(heightDp)
+                        .offset { if (isDragging) IntOffset(0, dragDy.roundToInt()) else IntOffset.Zero }
+                        .graphicsLayer { if (isDragging) { alpha = 0.9f; shadowElevation = 12f } }
                         .padding(4.dp)
+                        .pointerInput(item.id, sorted.size) {
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { draggingId = item.id; dragDy = 0f },
+                                onDragEnd = {
+                                    val dragged = sorted.find { it.id == draggingId }
+                                    if (dragged != null && onMoveItem != null) {
+                                        val threshold = 80f
+                                        when {
+                                            dragDy < -threshold && index > 0 -> {
+                                                val target = sorted[index - 1]
+                                                onMoveItem(dragged, target.page, target.cellY)
+                                                onMoveItem(target, dragged.page, dragged.cellY)
+                                            }
+                                            dragDy > threshold && index < sorted.lastIndex -> {
+                                                val target = sorted[index + 1]
+                                                onMoveItem(dragged, target.page, target.cellY)
+                                                onMoveItem(target, dragged.page, dragged.cellY)
+                                            }
+                                        }
+                                    }
+                                    draggingId = null; dragDy = 0f
+                                },
+                                onDragCancel = { draggingId = null; dragDy = 0f },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    dragDy += dragAmount.y
+                                }
+                            )
+                        }
                 ) {
                     when (item.type) {
-                        "sense_widget" -> SenseWidgetHost(
-                            item = item,
-                            weather = weather,
-                            unlockTick = unlockTick,
-                            clockRollback = clockRollback,
-                            onWeatherTap = onWeatherTap,
-                            onRemove = { onRemoveItem(item) }
-                        )
-                        "widget" -> AppWidgetHostView(
-                            item = item,
-                            appWidgetHost = appWidgetHost,
-                            appWidgetManager = appWidgetManager,
-                            onRemove = { onRemoveItem(item) }
-                        )
-                        "app" -> AppShortcut(
-                            item = item,
-                            iconSquircle = settings.iconSquircle,
-                            onClick = { onLaunchApp(item.packageName ?: "", item.componentName) },
-                            onLongClick = { onRemoveItem(item) }
-                        )
+                        "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap) { onRemoveItem(item) }
+                        "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
+                        "app" -> AppShortcut(item, settings.iconSquircle, { onLaunchApp(item.packageName ?: "", item.componentName) }) { onRemoveItem(item) }
                     }
                 }
             }
 
-            // Empty hint on center page if sparse
             if (items.isEmpty()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text(
-                        text = "Long-press to personalize\nPinch to Leap view",
-                        color = Color(0x88FFFFFF),
-                        fontSize = 14.sp,
-                        textAlign = TextAlign.Center
-                    )
+                    Text("Long-press to personalize\nPinch to Leap view", color = Color(0x88FFFFFF), fontSize = 14.sp, textAlign = TextAlign.Center)
                 }
             }
         }
@@ -147,20 +154,11 @@ private fun SenseWidgetHost(
     onRemove: () -> Unit
 ) {
     when (item.senseWidgetType) {
-        "clock_weather" -> SenseFlipClock(
-            weather = weather,
-            unlockTick = unlockTick,
-            clockRollback = clockRollback,
-            onWeatherClick = onWeatherTap,
-            modifier = Modifier.fillMaxWidth()
-        )
+        "clock_weather" -> SenseFlipClock(weather = weather, unlockTick = unlockTick, clockRollback = clockRollback, onWeatherClick = onWeatherTap, modifier = Modifier.fillMaxWidth())
         "quick_settings" -> SenseQuickSettingsWidget(modifier = Modifier.fillMaxSize())
         "people" -> SensePeopleWidget(modifier = Modifier.fillMaxSize())
         "friend_stream" -> SenseFriendStreamWidget(modifier = Modifier.fillMaxSize())
-        else -> Box(
-            Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)),
-            contentAlignment = Alignment.Center
-        ) { Text("Unknown widget", color = Color.White) }
+        else -> Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)), contentAlignment = Alignment.Center) { Text("Unknown widget", color = Color.White) }
     }
 }
 
@@ -175,7 +173,7 @@ private fun AppWidgetHostView(
     val info = remember(widgetId) { appWidgetManager.getAppWidgetInfo(widgetId) }
     if (info == null) {
         Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)), contentAlignment = Alignment.Center) {
-            Text("Widget unavailable (long-press to remove)", color = Color.White, fontSize = 12.sp)
+            Text("Widget unavailable (remove and re-add)", color = Color.White, fontSize = 12.sp)
         }
         return
     }
@@ -183,15 +181,10 @@ private fun AppWidgetHostView(
         factory = { ctx ->
             val hostView = appWidgetHost.createView(ctx, widgetId, info)
             hostView.setAppWidget(widgetId, info)
-            hostView.layoutParams = FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.MATCH_PARENT
-            )
+            hostView.layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             hostView
         },
-        modifier = Modifier
-            .fillMaxSize()
-            .clip(RoundedCornerShape(10.dp))
+        modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
     )
 }
 
@@ -210,50 +203,25 @@ private fun AppShortcut(
             if (item.componentName != null) {
                 val cn = android.content.ComponentName.unflattenFromString(item.componentName)
                 if (cn != null) pm.getActivityIcon(cn) else pm.getApplicationIcon(item.packageName ?: "")
-            } else {
-                pm.getApplicationIcon(item.packageName ?: "")
-            }
+            } else pm.getApplicationIcon(item.packageName ?: "")
         } catch (_: Exception) { null }
     }
     Column(
-        modifier = Modifier
-            .width(84.dp)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(4.dp),
+        modifier = Modifier.width(84.dp).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(if (iconSquircle) RoundedCornerShape(14.dp) else RoundedCornerShape(10.dp))
-                .background(Color(0x33FFFFFF)),
+            modifier = Modifier.size(56.dp).clip(if (iconSquircle) RoundedCornerShape(14.dp) else RoundedCornerShape(10.dp)).background(Color(0x33FFFFFF)),
             contentAlignment = Alignment.Center
         ) {
             if (icon != null) {
-                AndroidView(
-                    factory = { ctx ->
-                        android.widget.ImageView(ctx).apply {
-                            setImageDrawable(icon)
-                            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                        }
-                    },
-                    modifier = Modifier.size(52.dp)
-                )
+                AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(52.dp))
             } else {
                 Text("?", color = Color.White, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.height(4.dp))
-        Text(
-            text = item.title,
-            color = Color.White,
-            fontSize = 11.sp,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            style = androidx.compose.ui.text.TextStyle(
-                shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)
-            )
-        )
+        Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
     }
 }

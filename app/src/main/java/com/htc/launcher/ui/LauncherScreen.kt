@@ -114,11 +114,15 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
 
     // Unlock weather animation
     LaunchedEffect(unlockTick) {
-        if (unlockTick > 0L && settings.unlockWeather) {
-            // Roll clock is handled inside SenseFlipClock via unlockTick
-            val kind = weatherKindFromCode(weather.weatherCode, weather.isDay)
-            weatherOverlayKind = kind
-            weatherOverlayNonce = unlockTick
+        if (unlockTick > 0L) {
+            if (settings.clockRollback) {
+                haptic(view, settings.haptics)
+            }
+            if (settings.unlockWeather) {
+                val kind = weatherKindFromCode(weather.weatherCode, weather.isDay)
+                weatherOverlayKind = kind
+                weatherOverlayNonce = unlockTick
+            }
         }
     }
 
@@ -199,6 +203,11 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     },
                     onLongPressEmpty = { personalizeOpen = true },
                     onPinchIn = { showLeap = true },
+                    onMoveItem = { item, newPage, newCellY ->
+                        scope.launch(Dispatchers.IO) {
+                            app.database.workspaceDao().upsert(item.copy(page = newPage, cellY = newCellY))
+                        }
+                    },
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -224,9 +233,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         ) {
             LeapWorkspace(
                 currentPage = pagerState.currentPage,
-                workspaceItems = workspaceItems,
-                settings = settings,
-                weather = weather,
+                pageCount = 7,
                 onSelectPage = { page ->
                     scope.launch {
                         pagerState.scrollToPage(page)
@@ -239,7 +246,25 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     }
                 },
                 onDismiss = { showLeap = false }
-            )
+            ) { page ->
+                val pageItems = workspaceItems.filter { it.page == page }
+                WidgetGridPage(
+                    page = page,
+                    items = pageItems,
+                    settings = settings,
+                    weather = weather,
+                    unlockTick = unlockTick,
+                    clockRollback = settings.clockRollback,
+                    appWidgetHost = activity.appWidgetHost,
+                    appWidgetManager = activity.appWidgetManager,
+                    onLaunchApp = { _, _ -> },
+                    onRemoveItem = { _ -> },
+                    onWeatherTap = {},
+                    onLongPressEmpty = {},
+                    onPinchIn = {},
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
         }
 
         // Dock
@@ -425,21 +450,17 @@ private fun defaultWorkspaceItems(): List<WorkspaceItemEntity> {
 private fun WorkspaceItemEntity.toSceneItem(sceneId: String): SceneItemEntity = SceneItemEntity(
     id = UUID.randomUUID().toString(),
     sceneId = sceneId, page = page, type = type, title = title,
-    packageName = packageName, componentName = componentName, appWidgetId = null,
+    packageName = packageName, componentName = componentName, appWidgetId = appWidgetId,
     senseWidgetType = senseWidgetType, cellX = cellX, cellY = cellY, spanX = spanX, spanY = spanY
 )
 
 private suspend fun applyScene(db: LauncherDatabase, scene: SceneEntity) {
     val items = db.sceneDao().itemsForScene(scene.id)
-    val existing = db.workspaceDao().getAll()
-    // preserve real app widgets (can't recreate easily)
-    val widgets = existing.filter { it.type == "widget" && it.appWidgetId != null }
     db.workspaceDao().clearAll()
-    db.workspaceDao().upsertAll(widgets)
     db.workspaceDao().upsertAll(items.map {
         WorkspaceItemEntity(
             id = UUID.randomUUID().toString(), page = it.page, type = it.type, title = it.title,
-            packageName = it.packageName, componentName = it.componentName, appWidgetId = null,
+            packageName = it.packageName, componentName = it.componentName, appWidgetId = it.appWidgetId,
             senseWidgetType = it.senseWidgetType, cellX = it.cellX, cellY = it.cellY, spanX = it.spanX, spanY = it.spanY
         )
     })
@@ -453,7 +474,7 @@ private suspend fun saveCurrentAsScene(db: LauncherDatabase, settings: LauncherS
         wallpaperType = settings.wallpaperType, wallpaperName = settings.wallpaperName, wallpaperUri = settings.wallpaperUri
     )
     db.sceneDao().upsert(scene)
-    val items = db.workspaceDao().getAll().filter { it.type != "widget" } // don't snapshot live widget ids
+    val items = db.workspaceDao().getAll() // include live app widgets in snapshot
     db.sceneDao().upsertSceneItems(items.map { it.toSceneItem(sceneId) })
 }
 
