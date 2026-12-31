@@ -1,5 +1,17 @@
 # Changelog
 
+## v1.4 (2026-12-31) - versionCode 5
+
+- Interactive flip clock tap zones: clock digits open alarms, weather icon replays unlock weather animation, temperature/high-low opens 4-day forecast sheet (Now/Hourly/4-Day via Open-Meteo), city opens location picker.
+- Authentic unlock double-flip: hour flips once and minute flips twice in sequence (~670ms) with sweeping flap shadow gradient and spring bounce.
+- Fixed clock header spacing (10dp bottom padding above cards) and kept 16dp bottom margin before widgets below.
+- Added classic AI Sense widgets: Flip Clock + Headlines (NPR RSS ticker), Analog Photo Stack (gallery Polaroid stack), Sense Music Controller (MediaSession/notification-listener based).
+- Dock page indicator now follows the dock arch curve with tangent rotation; removed green side-edge overscroll glow.
+- Swipe-up gesture on home screen opens app drawer without blocking horizontal pager swipes.
+- Drag-and-drop polish: 1.12x floating icon, lime-green cell highlight, 32dp/400ms edge auto-advance, top action bar with Remove and App Info/Uninstall drop zones.
+- Sense folders: drop app onto app to create folder (dark glass 2x2 mini icons), folder popup, rename/remove.
+- Long-press app icon without drag opens context menu with LauncherApps shortcuts, App Info, Uninstall, Remove.
+
 ## v1.3 (2026-12-31) - versionCode 4
 
 - Fixed broken 7-screen horizontal swiping by making the workspace pinch detector consume only two-finger gestures, so single-finger drags reach the home pager.

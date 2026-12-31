@@ -245,6 +245,9 @@ private fun WidgetsTab(
         item { Text("Add to Home", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         item { SectionLabel("AI Sense Widgets") }
         item { WidgetAddRow("Sense Clock & Weather", "Flip clock with weather") { onAddSense("clock_weather", 4, 2) } }
+        item { WidgetAddRow("Flip Clock + Headlines", "Clock with weather and news ticker") { onAddSense("headlines", 4, 2) } }
+        item { WidgetAddRow("Analog Photo Stack", "Polaroid-style photo frame") { onAddSense("photo_stack", 2, 2) } }
+        item { WidgetAddRow("Sense Music Controller", "Album art and media controls") { onAddSense("music_controller", 4, 1) } }
         item { WidgetAddRow("Quick Settings", "Wi-Fi, BT, Flashlight, Brightness") { onAddSense("quick_settings", 4, 1) } }
         item { WidgetAddRow("People", "Favorite contacts") { onAddSense("people", 4, 2) } }
         item { WidgetAddRow("Friend Stream", "Social updates placeholder") { onAddSense("friend_stream", 4, 2) } }

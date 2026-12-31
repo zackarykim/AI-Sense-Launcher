@@ -1,18 +1,20 @@
-package com.aisense.launcher.ui.clock
+﻿package com.aisense.launcher.ui.clock
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.os.Build
+import android.provider.AlarmClock
 import android.text.format.DateFormat
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -21,18 +23,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aisense.launcher.data.weather.WeatherState
@@ -47,7 +46,9 @@ fun SenseFlipClock(
     weather: WeatherState,
     unlockTick: Long,
     clockRollback: Boolean,
-    onWeatherClick: () -> Unit,
+    onWeatherIconClick: () -> Unit,
+    onTemperatureClick: () -> Unit,
+    onCityClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -78,23 +79,25 @@ fun SenseFlipClock(
     }
 
     val is24 = DateFormat.is24HourFormat(context)
-    val hour = if (is24) now.get(Calendar.HOUR_OF_DAY) else {
-        val h = now.get(Calendar.HOUR)
-        if (h == 0) 12 else h
+    fun hourString(cal: Calendar): String {
+        val h = if (is24) cal.get(Calendar.HOUR_OF_DAY) else {
+            val v = cal.get(Calendar.HOUR)
+            if (v == 0) 12 else v
+        }
+        return h.toString().padStart(2, '0')
     }
-    val minute = now.get(Calendar.MINUTE)
-    val hourStr = hour.toString().padStart(2, '0')
-    val minuteStr = minute.toString().padStart(2, '0')
+    fun minuteString(cal: Calendar): String = cal.get(Calendar.MINUTE).toString().padStart(2, '0')
+
+    val hourStr = hourString(now)
+    val minuteStr = minuteString(now)
     val amPm = if (is24) "" else if (now.get(Calendar.AM_PM) == Calendar.AM) "AM" else "PM"
 
-    // Unlock rollback animation: roll back 2 minutes then flip forward to current
     var displayHour by remember { mutableStateOf(hourStr) }
     var displayMinute by remember { mutableStateOf(minuteStr) }
     var minuteFlipTrigger by remember { mutableIntStateOf(0) }
     var hourFlipTrigger by remember { mutableIntStateOf(0) }
     var prevMinute by remember { mutableStateOf(minuteStr) }
     var prevHour by remember { mutableStateOf(hourStr) }
-    var rollbackTarget by remember { mutableStateOf<Pair<String, String>?>(null) }
 
     // Handle real minute changes
     LaunchedEffect(hourStr, minuteStr) {
@@ -110,51 +113,44 @@ fun SenseFlipClock(
         }
     }
 
-    // Handle unlock rollback
+    // Authentic unlock double-flip: hour flips once, minute flips twice in sequence (670ms total)
     LaunchedEffect(unlockTick) {
         if (unlockTick == 0L || !clockRollback) return@LaunchedEffect
-        val cal = Calendar.getInstance()
-        val realHourStr = run {
-            val h = if (is24) cal.get(Calendar.HOUR_OF_DAY) else { val v = cal.get(Calendar.HOUR); if (v == 0) 12 else v }
-            h.toString().padStart(2, '0')
-        }
-        val realMinStr = cal.get(Calendar.MINUTE).toString().padStart(2, '0')
-        // roll back 2 minutes
-        val back = Calendar.getInstance().apply { add(Calendar.MINUTE, -2) }
-        val backHour = run {
-            val h = if (is24) back.get(Calendar.HOUR_OF_DAY) else { val v = back.get(Calendar.HOUR); if (v == 0) 12 else v }
-            h.toString().padStart(2, '0')
-        }
-        val backMin = back.get(Calendar.MINUTE).toString().padStart(2, '0')
+        val realCal = Calendar.getInstance()
+        val realHour = hourString(realCal)
+        val realMinute = minuteString(realCal)
 
-        // show rolled-back time instantly, then flip forward stepwise to real time
-        prevMinute = displayMinute
-        prevHour = displayHour
-        displayMinute = backMin
-        displayHour = backHour
-        if (backMin != prevMinute) minuteFlipTrigger++
-        if (backHour != prevHour) hourFlipTrigger++
-        delay(180)
-        // step +1
-        val mid = Calendar.getInstance().apply { add(Calendar.MINUTE, -1) }
-        val midHour = run {
-            val h = if (is24) mid.get(Calendar.HOUR_OF_DAY) else { val v = mid.get(Calendar.HOUR); if (v == 0) 12 else v }
-            h.toString().padStart(2, '0')
-        }
-        val midMin = mid.get(Calendar.MINUTE).toString().padStart(2, '0')
-        if (midMin != displayMinute) {
-            prevMinute = displayMinute; displayMinute = midMin; minuteFlipTrigger++
-        }
-        if (midHour != displayHour) {
-            prevHour = displayHour; displayHour = midHour; hourFlipTrigger++
-        }
-        delay(180)
-        // real time
-        if (realMinStr != displayMinute) {
-            prevMinute = displayMinute; displayMinute = realMinStr; minuteFlipTrigger++
-        }
-        if (realHourStr != displayHour) {
-            prevHour = displayHour; displayHour = realHourStr; hourFlipTrigger++
+        // Prepare alternate values so flips are visually distinct then land on real time.
+        val hourAltCal = Calendar.getInstance().apply { add(Calendar.HOUR_OF_DAY, -1) }
+        val minAlt1Cal = Calendar.getInstance().apply { add(Calendar.MINUTE, -2) }
+        val minAlt2Cal = Calendar.getInstance().apply { add(Calendar.MINUTE, -1) }
+        val hourAlt = hourString(hourAltCal)
+        val minAlt1 = minuteString(minAlt1Cal)
+        val minAlt2 = minuteString(minAlt2Cal)
+
+        // Total ~670ms: 3 flips x ~223ms. Each flip uses a quick tween.
+        // Flip 1 (hour) - 220ms
+        prevHour = if (displayHour == realHour) hourAlt else displayHour
+        displayHour = realHour
+        hourFlipTrigger++
+        delay(225)
+
+        // Flip 2 (minute) - 220ms
+        prevMinute = if (displayMinute == minAlt2) minAlt1 else minAlt2
+        displayMinute = minAlt2
+        minuteFlipTrigger++
+        delay(225)
+
+        // Flip 3 (minute) - 220ms lands on real minute
+        prevMinute = minAlt2
+        displayMinute = realMinute
+        minuteFlipTrigger++
+
+        // Ensure hour is also correct if it changed during animation
+        if (displayHour != realHour) {
+            prevHour = displayHour
+            displayHour = realHour
+            hourFlipTrigger++
         }
     }
 
@@ -162,17 +158,26 @@ fun SenseFlipClock(
         java.text.SimpleDateFormat("EEE, MMM d", java.util.Locale.getDefault()).format(now.time).uppercase()
     }
 
+    val noRipple = remember { MutableInteractionSource() }
+
     Column(
         modifier = modifier.fillMaxWidth().padding(bottom = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // City / date row above clock
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp)
+                .padding(bottom = 10.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.Bottom
         ) {
-            Column(modifier = Modifier.padding(bottom = 2.dp)) {
+            Column(
+                modifier = Modifier
+                    .clickable(interactionSource = noRipple, indication = null) { onCityClick() }
+                    .padding(bottom = 2.dp)
+            ) {
                 Text(
                     text = weather.city.ifBlank { "My Location" },
                     color = Color(0xFFF2F2F2),
@@ -194,9 +199,12 @@ fun SenseFlipClock(
                     )
                 )
             }
-            Column(horizontalAlignment = Alignment.End) {
+            Column(
+                horizontalAlignment = Alignment.End,
+                modifier = Modifier.clickable(interactionSource = noRipple, indication = null) { onTemperatureClick() }
+            ) {
                 Text(
-                    text = if (weather.isLoaded) "${weather.tempF}\u00B0" else "--\u00B0",
+                    text = if (weather.isLoaded) "\u00B0" else "--\u00B0",
                     color = Color(0xFFF5F5F5),
                     fontSize = 28.sp,
                     fontWeight = FontWeight.Light,
@@ -205,7 +213,7 @@ fun SenseFlipClock(
                     )
                 )
                 Text(
-                    text = if (weather.isLoaded) "H ${weather.highF}\u00B0  L ${weather.lowF}\u00B0" else "H --\u00B0  L --\u00B0",
+                    text = if (weather.isLoaded) "H \u00B0  L \u00B0" else "H --\u00B0  L --\u00B0",
                     color = Color(0xDDE8E8E8),
                     fontSize = 11.sp,
                     style = androidx.compose.ui.text.TextStyle(
@@ -214,8 +222,6 @@ fun SenseFlipClock(
                 )
             }
         }
-
-        Spacer(Modifier.height(12.dp))
 
         // Clock cards + weather graphic
         Box(
@@ -233,14 +239,22 @@ fun SenseFlipClock(
                     oldValue = prevHour,
                     newValue = displayHour,
                     flipTrigger = hourFlipTrigger,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            launchAlarmClock(context)
+                        }
                 )
                 Spacer(Modifier.width(10.dp))
                 FlipCard(
                     oldValue = prevMinute,
                     newValue = displayMinute,
                     flipTrigger = minuteFlipTrigger,
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                            launchAlarmClock(context)
+                        }
                 )
             }
 
@@ -265,7 +279,7 @@ fun SenseFlipClock(
                     .align(Alignment.BottomEnd)
                     .offset(x = 8.dp, y = 14.dp)
                     .size(72.dp)
-                    .clickable(onClick = onWeatherClick)
+                    .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onWeatherIconClick)
             ) {
                 Canvas(Modifier.fillMaxSize()) {
                     drawWeatherIcon(
@@ -297,6 +311,16 @@ fun SenseFlipClock(
     }
 }
 
+private fun launchAlarmClock(context: Context) {
+    try {
+        context.startActivity(Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(AlarmClock.ACTION_SET_ALARM).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) { }
+    }
+}
+
 @Composable
 private fun FlipCard(
     oldValue: String,
@@ -320,15 +344,15 @@ private fun FlipCard(
         settledNew = newValue
         flipping = true
         anim.snapTo(0f)
-        // fold top half down: 0 -> -90
-        anim.animateTo(-90f, animationSpec = tween(160))
+        // fold top half down: 0 -> -90 (fast)
+        anim.animateTo(-90f, animationSpec = tween(110, easing = FastOutSlowInEasing))
         // swap to bottom-half falling: 90 -> 0 with bounce
         anim.snapTo(90f)
         anim.animateTo(
             0f,
             animationSpec = spring(
-                dampingRatio = 0.55f,
-                stiffness = 420f
+                dampingRatio = 0.58f,
+                stiffness = 520f
             )
         )
         settledOld = newValue
@@ -336,8 +360,6 @@ private fun FlipCard(
     }
 
     val cardShape = RoundedCornerShape(10.dp)
-    val cardHeight = 116.dp
-    val cardWidthFraction = 1f
 
     Box(
         modifier = modifier
@@ -357,6 +379,7 @@ private fun FlipCard(
 
         // Animated top flap (folds down, shows old top)
         if (flipping && anim.value <= 0f) {
+            val progress = (abs(anim.value) / 90f).coerceIn(0f, 1f)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -372,7 +395,8 @@ private fun FlipCard(
                 FlipHalf(
                     text = settledOld,
                     isTop = true,
-                    darken = (abs(anim.value) / 90f) * 0.35f,
+                    darken = progress * 0.45f,
+                    shadowSweep = progress,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -380,6 +404,7 @@ private fun FlipCard(
 
         // Animated bottom flap (falls down, shows new bottom)
         if (flipping && anim.value >= 0f) {
+            val progress = (abs(anim.value) / 90f).coerceIn(0f, 1f)
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -395,7 +420,8 @@ private fun FlipCard(
                 FlipHalf(
                     text = settledNew,
                     isTop = false,
-                    darken = (abs(anim.value) / 90f) * 0.15f,
+                    darken = progress * 0.20f,
+                    shadowSweep = progress,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -446,12 +472,14 @@ private fun FlipCardStatic(
             text = topText,
             isTop = true,
             darken = 0f,
+            shadowSweep = 0f,
             modifier = Modifier.weight(1f).fillMaxWidth()
         )
         FlipHalf(
             text = bottomText,
             isTop = false,
             darken = 0f,
+            shadowSweep = 0f,
             modifier = Modifier.weight(1f).fillMaxWidth()
         )
     }
@@ -462,6 +490,7 @@ private fun FlipHalf(
     text: String,
     isTop: Boolean,
     darken: Float,
+    shadowSweep: Float,
     modifier: Modifier = Modifier
 ) {
     val shape = if (isTop) RoundedCornerShape(topStart = 9.dp, topEnd = 9.dp)
@@ -476,9 +505,7 @@ private fun FlipHalf(
             )
     ) {
         // Numeral - full size, positioned so seam cuts through middle
-        val density = LocalDensity.current
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            // We draw the full number but clip to half by layout; use a large text shifted
             Text(
                 text = text,
                 color = SenseColors.ClockText.copy(alpha = 0.96f),
@@ -518,6 +545,21 @@ private fun FlipHalf(
             )
         }
 
+        // Dynamic sweeping shadow gradient across the folding flap
+        if (shadowSweep > 0f) {
+            val sweepAlpha = (0.10f + shadowSweep * 0.35f).coerceIn(0f, 0.55f)
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            if (isTop) listOf(Color.Transparent, Color.Black.copy(alpha = sweepAlpha))
+                            else listOf(Color.Black.copy(alpha = sweepAlpha * 0.7f), Color.Transparent)
+                        )
+                    )
+            )
+        }
+
         if (darken > 0f) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = darken.coerceIn(0f, 0.5f))))
         }
@@ -538,4 +580,3 @@ private fun DrawScope.drawHingePin(center: Offset) {
     )
     drawCircle(Color(0x66FFFFFF), radius = 1.5.dp.toPx(), center = Offset(center.x - 1.dp.toPx(), center.y - 1.5.dp.toPx()))
 }
-

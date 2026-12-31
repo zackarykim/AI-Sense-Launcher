@@ -1,4 +1,4 @@
-package com.aisense.launcher.data.weather
+﻿package com.aisense.launcher.data.weather
 
 import android.annotation.SuppressLint
 import android.content.Context
@@ -38,18 +38,31 @@ data class GeoResult(
 @Serializable
 data class ForecastResponse(
     val current: CurrentWeather? = null,
+    val hourly: HourlyWeather? = null,
     val daily: DailyWeather? = null
 )
 
 @Serializable
 data class CurrentWeather(
     @SerialName("temperature_2m") val temperature: Double = 0.0,
+    @SerialName("apparent_temperature") val apparentTemperature: Double? = null,
     @SerialName("weather_code") val weatherCode: Int = 0,
-    @SerialName("is_day") val isDay: Int = 1
+    @SerialName("is_day") val isDay: Int = 1,
+    @SerialName("wind_speed_10m") val windSpeed: Double? = null,
+    @SerialName("relative_humidity_2m") val humidity: Int? = null
+)
+
+@Serializable
+data class HourlyWeather(
+    val time: List<String> = emptyList(),
+    @SerialName("temperature_2m") val temperature: List<Double> = emptyList(),
+    @SerialName("weather_code") val weatherCode: List<Int> = emptyList(),
+    @SerialName("is_day") val isDay: List<Int> = emptyList()
 )
 
 @Serializable
 data class DailyWeather(
+    val time: List<String> = emptyList(),
     @SerialName("temperature_2m_max") val max: List<Double> = emptyList(),
     @SerialName("temperature_2m_min") val min: List<Double> = emptyList(),
     @SerialName("weather_code") val weatherCode: List<Int> = emptyList()
@@ -64,6 +77,31 @@ data class WeatherState(
     val weatherCode: Int = 0,
     val isDay: Boolean = true,
     val isLoaded: Boolean = false,
+    val error: String? = null
+)
+
+data class HourlyForecast(
+    val time: String = "",
+    val tempF: Int = 0,
+    val weatherCode: Int = 0,
+    val isDay: Boolean = true
+)
+
+data class DailyForecast(
+    val date: String = "",
+    val highF: Int = 0,
+    val lowF: Int = 0,
+    val weatherCode: Int = 0
+)
+
+data class ForecastDetail(
+    val city: String = "",
+    val current: WeatherState = WeatherState(),
+    val hourly: List<HourlyForecast> = emptyList(),
+    val daily: List<DailyForecast> = emptyList(),
+    val feelsLikeF: Int? = null,
+    val humidity: Int? = null,
+    val windMph: Int? = null,
     val error: String? = null
 )
 
@@ -112,16 +150,10 @@ class WeatherRepository(private val context: Context) {
 
     suspend fun fetchByManualCity(city: String): WeatherState = withContext(Dispatchers.IO) {
         try {
-            val geo: GeoResponse = client.get("https://geocoding-api.open-meteo.com/v1/search") {
-                parameter("name", city)
-                parameter("count", 1)
-                parameter("language", "en")
-                parameter("format", "json")
-            }.body()
-            val result = geo.results?.firstOrNull() ?: return@withContext WeatherState(
+            val geo = geocode(city) ?: return@withContext WeatherState(
                 city = city, condition = "City not found", error = "not_found"
             )
-            fetchForecast(result.latitude, result.longitude, result.name)
+            fetchForecast(geo.latitude, geo.longitude, geo.name)
         } catch (e: Exception) {
             WeatherState(city = city, condition = "Unavailable", error = e.message)
         }
@@ -130,28 +162,64 @@ class WeatherRepository(private val context: Context) {
     @SuppressLint("MissingPermission")
     suspend fun fetchByDeviceLocation(fallbackCity: String = "San Francisco"): WeatherState = withContext(Dispatchers.IO) {
         try {
-            val fused = LocationServices.getFusedLocationProviderClient(context)
-            val loc = withTimeoutOrNull(4000L) { getCurrentLocation(fused) }
-            val resolvedLoc = loc ?: withTimeoutOrNull(2000L) {
-                // try last known as quick fallback
-                suspendCancellableCoroutine<android.location.Location?> { cont ->
-                    fused.lastLocation
-                        .addOnSuccessListener { cont.resume(it) }
-                        .addOnFailureListener { cont.resume(null) }
-                        .addOnCanceledListener { cont.resume(null) }
-                }
-            }
-            if (resolvedLoc != null) {
-                val city = withTimeoutOrNull(2000L) { reverseGeocode(resolvedLoc.latitude, resolvedLoc.longitude) } ?: fallbackCity
-                return@withContext fetchForecast(resolvedLoc.latitude, resolvedLoc.longitude, city)
-            }
-            // fallback to manual/default city
-            fetchByManualCity(fallbackCity)
+            val resolved = resolveDeviceLocation(fallbackCity)
+            fetchForecast(resolved.first, resolved.second, resolved.third)
         } catch (e: Exception) {
             try { fetchByManualCity(fallbackCity) } catch (_: Exception) {
                 WeatherState(city = fallbackCity, condition = "Unavailable", error = e.message)
             }
         }
+    }
+
+    suspend fun fetchForecastDetailByManualCity(city: String): ForecastDetail = withContext(Dispatchers.IO) {
+        try {
+            val geo = geocode(city) ?: return@withContext ForecastDetail(city = city, error = "City not found")
+            fetchForecastDetail(geo.latitude, geo.longitude, geo.name)
+        } catch (e: Exception) {
+            ForecastDetail(city = city, error = e.message)
+        }
+    }
+
+    @SuppressLint("MissingPermission")
+    suspend fun fetchForecastDetailByDeviceLocation(fallbackCity: String = "San Francisco"): ForecastDetail = withContext(Dispatchers.IO) {
+        try {
+            val resolved = resolveDeviceLocation(fallbackCity)
+            fetchForecastDetail(resolved.first, resolved.second, resolved.third)
+        } catch (e: Exception) {
+            try { fetchForecastDetailByManualCity(fallbackCity) } catch (_: Exception) {
+                ForecastDetail(city = fallbackCity, error = e.message)
+            }
+        }
+    }
+
+    private suspend fun geocode(city: String): GeoResult? {
+        val geo: GeoResponse = client.get("https://geocoding-api.open-meteo.com/v1/search") {
+            parameter("name", city)
+            parameter("count", 1)
+            parameter("language", "en")
+            parameter("format", "json")
+        }.body()
+        return geo.results?.firstOrNull()
+    }
+
+    @SuppressLint("MissingPermission")
+    private suspend fun resolveDeviceLocation(fallbackCity: String): Triple<Double, Double, String> {
+        val fused = LocationServices.getFusedLocationProviderClient(context)
+        val loc = withTimeoutOrNull(4000L) { getCurrentLocation(fused) }
+        val resolvedLoc = loc ?: withTimeoutOrNull(2000L) {
+            suspendCancellableCoroutine<android.location.Location?> { cont ->
+                fused.lastLocation
+                    .addOnSuccessListener { cont.resume(it) }
+                    .addOnFailureListener { cont.resume(null) }
+                    .addOnCanceledListener { cont.resume(null) }
+            }
+        }
+        if (resolvedLoc != null) {
+            val city = withTimeoutOrNull(2000L) { reverseGeocode(resolvedLoc.latitude, resolvedLoc.longitude) } ?: fallbackCity
+            return Triple(resolvedLoc.latitude, resolvedLoc.longitude, city)
+        }
+        val geo = geocode(fallbackCity)
+        return if (geo != null) Triple(geo.latitude, geo.longitude, geo.name) else Triple(37.7749, -122.4194, fallbackCity)
     }
 
     private suspend fun fetchForecast(lat: Double, lon: Double, city: String): WeatherState {
@@ -176,6 +244,70 @@ class WeatherRepository(private val context: Context) {
             weatherCode = code,
             isDay = (current?.isDay ?: 1) == 1,
             isLoaded = true
+        )
+    }
+
+    private suspend fun fetchForecastDetail(lat: Double, lon: Double, city: String): ForecastDetail {
+        val resp: ForecastResponse = client.get("https://api.open-meteo.com/v1/forecast") {
+            parameter("latitude", lat)
+            parameter("longitude", lon)
+            parameter("current", "temperature_2m,apparent_temperature,weather_code,is_day,wind_speed_10m,relative_humidity_2m")
+            parameter("hourly", "temperature_2m,weather_code,is_day")
+            parameter("daily", "temperature_2m_max,temperature_2m_min,weather_code")
+            parameter("temperature_unit", "fahrenheit")
+            parameter("wind_speed_unit", "mph")
+            parameter("timezone", "auto")
+            parameter("forecast_days", 4)
+        }.body()
+        val current = resp.current
+        val daily = resp.daily
+        val code = current?.weatherCode ?: daily?.weatherCode?.firstOrNull() ?: 0
+        val currentState = WeatherState(
+            city = city,
+            condition = conditionLabel(code),
+            tempF = (current?.temperature ?: 0.0).toInt(),
+            highF = (daily?.max?.firstOrNull() ?: current?.temperature ?: 0.0).toInt(),
+            lowF = (daily?.min?.firstOrNull() ?: current?.temperature ?: 0.0).toInt(),
+            weatherCode = code,
+            isDay = (current?.isDay ?: 1) == 1,
+            isLoaded = true
+        )
+        val hourly = buildList {
+            val times = resp.hourly?.time.orEmpty()
+            val temps = resp.hourly?.temperature.orEmpty()
+            val codes = resp.hourly?.weatherCode.orEmpty()
+            val days = resp.hourly?.isDay.orEmpty()
+            val count = minOf(times.size, temps.size, codes.size)
+            for (i in 0 until count) {
+                add(
+                    HourlyForecast(
+                        time = times[i],
+                        tempF = temps[i].toInt(),
+                        weatherCode = codes[i],
+                        isDay = (days.getOrNull(i) ?: 1) == 1
+                    )
+                )
+            }
+        }.take(24)
+        val dailyList = buildList {
+            val times = daily?.time.orEmpty()
+            val maxes = daily?.max.orEmpty()
+            val mins = daily?.min.orEmpty()
+            val codes = daily?.weatherCode.orEmpty()
+            val count = minOf(times.size, maxes.size, mins.size, codes.size)
+            for (i in 0 until count) {
+                add(DailyForecast(date = times[i], highF = maxes[i].toInt(), lowF = mins[i].toInt(), weatherCode = codes[i]))
+            }
+        }.take(4)
+        return ForecastDetail(
+            city = city,
+            current = currentState,
+            hourly = hourly,
+            daily = dailyList,
+            feelsLikeF = current?.apparentTemperature?.toInt(),
+            humidity = current?.humidity,
+            windMph = current?.windSpeed?.toInt(),
+            error = null
         )
     }
 
@@ -207,4 +339,3 @@ class WeatherRepository(private val context: Context) {
         }
     }
 }
-

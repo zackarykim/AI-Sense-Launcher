@@ -188,54 +188,111 @@ fun RosieDock(
             )
         }
 
-        // Page indicator track above dock
-        val indicatorY = with(density) { (totalHeight - dockHeight - 14.dp).toPx() }
+        // Page indicator riding along the dock's top arch curve
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(20.dp)
+                .height(totalHeight)
                 .align(Alignment.TopCenter)
-                .offset(y = (-2).dp)
         ) {
-            val trackWidth = size.width * 0.38f
-            val trackHeight = 5.dp.toPx()
-            val trackLeft = (size.width - trackWidth) / 2f
-            val trackTop = size.height - trackHeight - 2.dp.toPx()
+            val w = size.width
+            val h = size.height
+            val edgeH = edgeHeight.toPx()
+            val apexH = dockHeight.toPx()
+            val bottom = h
 
-            // smoked glass track
-            drawRoundRect(
-                color = Color(0x40000000),
-                topLeft = Offset(trackLeft, trackTop),
-                size = Size(trackWidth, trackHeight),
-                cornerRadius = CornerRadius(trackHeight / 2f)
-            )
-            // inner shadow line
-            drawRoundRect(
-                color = Color(0x33000000),
-                topLeft = Offset(trackLeft, trackTop),
-                size = Size(trackWidth, trackHeight),
-                cornerRadius = CornerRadius(trackHeight / 2f),
-                style = Stroke(width = 1f)
-            )
+            fun dockCurveY(x: Float): Float {
+                val tRaw = (x / w).coerceIn(0f, 1f)
+                return if (tRaw <= 0.5f) {
+                    val t = tRaw / 0.5f
+                    cubicBezierY(
+                        t,
+                        bottom - edgeH,
+                        bottom - edgeH,
+                        bottom - apexH + 8f,
+                        bottom - apexH + 2f
+                    ).let { y1 ->
+                        val y2 = cubicBezierY(
+                            t,
+                            bottom - apexH + 2f,
+                            bottom - apexH - 2f,
+                            bottom - apexH,
+                            bottom - apexH
+                        )
+                        // piecewise: first half of left side uses first cubic, second uses second
+                        if (tRaw <= 0.35f) {
+                            val tt = tRaw / 0.35f
+                            cubicBezierY(tt, bottom - edgeH, bottom - edgeH, bottom - apexH + 8f, bottom - apexH + 2f)
+                        } else {
+                            val tt = (tRaw - 0.35f) / 0.15f
+                            cubicBezierY(tt, bottom - apexH + 2f, bottom - apexH - 2f, bottom - apexH, bottom - apexH)
+                        }
+                    }
+                } else {
+                    val tRawR = (tRaw - 0.5f) / 0.5f
+                    if (tRawR <= 0.30f) {
+                        val tt = tRawR / 0.30f
+                        cubicBezierY(tt, bottom - apexH, bottom - apexH, bottom - apexH - 2f, bottom - apexH + 2f)
+                    } else {
+                        val tt = (tRawR - 0.30f) / 0.70f
+                        cubicBezierY(tt, bottom - apexH + 2f, bottom - apexH + 8f, bottom - edgeH, bottom - edgeH)
+                    }
+                }
+            }
 
-            // glowing white pill indicator
-            val pillWidth = trackWidth / pageCount
-            val pillLeft = trackLeft + (pageOffset.coerceIn(0f, (pageCount - 1).toFloat())) * pillWidth
-            // glow
-            drawRoundRect(
-                color = Color(0x55FFFFFF),
-                topLeft = Offset(pillLeft - 2f, trackTop - 2f),
-                size = Size(pillWidth + 4f, trackHeight + 4f),
-                cornerRadius = CornerRadius((trackHeight + 4f) / 2f)
-            )
-            drawRoundRect(
-                brush = Brush.verticalGradient(
-                    listOf(Color(0xFFFFFFFF), Color(0xD8DDE2E8))
-                ),
-                topLeft = Offset(pillLeft, trackTop),
-                size = Size(pillWidth, trackHeight),
-                cornerRadius = CornerRadius(trackHeight / 2f)
-            )
+            fun dockCurveTangent(x: Float): Float {
+                val dx = 2f
+                val y1 = dockCurveY((x - dx).coerceIn(0f, w))
+                val y2 = dockCurveY((x + dx).coerceIn(0f, w))
+                return kotlin.math.atan2(y2 - y1, (x + dx).coerceIn(0f, w) - (x - dx).coerceIn(0f, w))
+            }
+
+            val trackWidth = w * 0.44f
+            val trackLeft = (w - trackWidth) / 2f
+            val slotW = trackWidth / pageCount
+            val clampedOffset = pageOffset.coerceIn(0f, (pageCount - 1).toFloat())
+            val pillCenterX = trackLeft + clampedOffset * slotW + slotW / 2f
+            val pillW = slotW * 0.92f
+            val pillH = 5.dp.toPx()
+
+            // draw small track dots/slots along the curve
+            for (i in 0 until pageCount) {
+                val cx = trackLeft + i * slotW + slotW / 2f
+                val cy = dockCurveY(cx) - 10.dp.toPx()
+                val angle = dockCurveTangent(cx)
+                drawIntoCanvas { canvas ->
+                    canvas.save()
+                    canvas.rotate(Math.toDegrees(angle.toDouble()).toFloat(), cx, cy)
+                    drawRoundRect(
+                        color = Color(0x33000000),
+                        topLeft = Offset(cx - slotW * 0.42f, cy - pillH / 2f),
+                        size = Size(slotW * 0.84f, pillH),
+                        cornerRadius = CornerRadius(pillH / 2f)
+                    )
+                    canvas.restore()
+                }
+            }
+
+            // glowing white pill indicator on the curve
+            val cy = dockCurveY(pillCenterX) - 10.dp.toPx()
+            val angle = dockCurveTangent(pillCenterX)
+            drawIntoCanvas { canvas ->
+                canvas.save()
+                canvas.rotate(Math.toDegrees(angle.toDouble()).toFloat(), pillCenterX, cy)
+                drawRoundRect(
+                    color = Color(0x55FFFFFF),
+                    topLeft = Offset(pillCenterX - pillW / 2f - 2f, cy - pillH / 2f - 2f),
+                    size = Size(pillW + 4f, pillH + 4f),
+                    cornerRadius = CornerRadius((pillH + 4f) / 2f)
+                )
+                drawRoundRect(
+                    brush = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xD8DDE2E8))),
+                    topLeft = Offset(pillCenterX - pillW / 2f, cy - pillH / 2f),
+                    size = Size(pillW, pillH),
+                    cornerRadius = CornerRadius(pillH / 2f)
+                )
+                canvas.restore()
+            }
         }
 
         // Buttons row (positioned above nav bar)
@@ -524,3 +581,8 @@ private fun DrawScope.drawHandsetIcon(cx: Float, cy: Float, size: Float) {
 
 
 
+
+private fun cubicBezierY(t: Float, p0: Float, p1: Float, p2: Float, p3: Float): Float {
+    val mt = 1f - t
+    return mt * mt * mt * p0 + 3f * mt * mt * t * p1 + 3f * mt * t * t * p2 + t * t * t * p3
+}

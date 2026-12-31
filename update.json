@@ -1,9 +1,9 @@
 {
-  "versionCode": 4,
-  "versionName": "1.3",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.3.apk",
-  "sha256": "aba1afc0254dcea54a48cf04bed62353e011dc9c0bfcbee9f513b5a67262ebe2",
+  "versionCode": 5,
+  "versionName": "1.4",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.4.apk",
+  "sha256": "d87f3a93490475dff8331ad26bf048bd19d05f4d31b0719f74f221cc765a928e",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.3\n\n- Fix: 7-screen home swiping restored (workspace pinch gesture now consumes only two-finger input; single-finger swipes reach the pager).\n- Fix: App drawer long-press now drags an app to the home screen (floating icon, grid highlight, edge auto-advance, drop to place) instead of hiding it.\n- Change: Hidden apps moved to Personalize > Settings > Hidden Apps (multi-select toggle list); drawer long-press no longer hides apps.\n- New: Home-screen icon drag supports placement/move and a top Remove bar with red highlight.\n- Polish: Sense flip clock rebuilt with clearer top spacing, machined split-flap card styling, stronger hinge/brackets, and richer dimensional weather art.\n- Polish: Crimson Streaks and Sense Grass wallpapers refreshed; quick settings/personalize chrome made more skeuomorphic.\n- Cleanup: Corrupted text artifacts fixed and wallpaper names shown as readable labels."
+  "notes": "AI Sense Launcher v1.4\n\n- Interactive clock taps: digits open alarm, weather icon replays unlock animation, temperature opens 4-day forecast (Now/Hourly/4-Day), city opens location picker.\n- Authentic unlock double-flip: hour flips once and minute flips twice in sequence (~670ms) with sweeping flap shadow and spring bounce.\n- New classic widgets: Flip Clock + Headlines (NPR RSS ticker), Analog Photo Stack (Polaroid gallery), Sense Music Controller (media session controls).\n- Dock page indicator rides the dock arch curve with tangent rotation; removed green side-edge overscroll glow.\n- Swipe-up on home screen opens app drawer without blocking horizontal paging.\n- Drag-and-drop: 1.12x floating icon, lime-green grid highlight, 32dp/400ms edge auto-advance, top bar for Remove and App Info/Uninstall.\n- Folders: drop app onto app creates a named folder with 2x2 mini icons, folder popup, rename/remove.\n- Long-press app icon (no drag) opens context menu with shortcuts, App Info, Uninstall, Remove."
 }

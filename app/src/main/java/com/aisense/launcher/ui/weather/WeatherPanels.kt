@@ -1,0 +1,313 @@
+﻿package com.aisense.launcher.ui.weather
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.aisense.launcher.data.persistence.LauncherSettings
+import com.aisense.launcher.data.weather.ForecastDetail
+import com.aisense.launcher.data.weather.WeatherState
+import com.aisense.launcher.data.weather.conditionLabel
+import com.aisense.launcher.ui.theme.SenseColors
+import java.text.SimpleDateFormat
+import java.util.Locale
+
+@Composable
+fun WeatherForecastSheet(
+    weather: WeatherState,
+    settings: LauncherSettings,
+    onDismiss: () -> Unit,
+    onRefresh: () -> Unit,
+    loadDetail: suspend () -> ForecastDetail
+) {
+    var tab by remember { mutableIntStateOf(0) }
+    var detail by remember { mutableStateOf<ForecastDetail?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(weather.city, settings.useManualCity, settings.manualCity) {
+        loading = true
+        error = null
+        val result = try { loadDetail() } catch (e: Exception) { ForecastDetail(city = weather.city, error = e.message) }
+        detail = result
+        error = result.error
+        loading = false
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color(0x99000000))
+            .clickable(onClick = onDismiss),
+        contentAlignment = Alignment.BottomCenter
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .fillMaxHeight(0.72f)
+                .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF2D3238), Color(0xFF181B1F))))
+                .clickable(enabled = false) {}
+                .padding(14.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(weather.city.ifBlank { "Weather" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(if (weather.isLoaded) weather.condition else "Loading...", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                }
+                TextButton(onClick = onRefresh) { Text("Refresh", color = SenseColors.SenseGreen) }
+                TextButton(onClick = onDismiss) { Text("Close", color = Color(0xFFDDDDDD)) }
+            }
+
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("Now", "Hourly", "4-Day").forEachIndexed { i, label ->
+                    val selected = tab == i
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) SenseColors.SenseGreenDark else Color(0xFF3A3F46))
+                            .clickable { tab = i }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(label, color = Color.White, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(12.dp))
+
+            if (loading) {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = SenseColors.SenseGreen)
+                }
+                return@Column
+            }
+
+            val d = detail
+            if (d == null || error != null) {
+                Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+                    Text(error ?: "No forecast data", color = Color(0xFFFFCC80), fontSize = 13.sp)
+                }
+                return@Column
+            }
+
+            when (tab) {
+                0 -> NowTab(d)
+                1 -> HourlyTab(d)
+                2 -> DailyTab(d)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.NowTab(detail: ForecastDetail) {
+    val c = detail.current
+    Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("\u00B0", color = Color.White, fontSize = 54.sp, fontWeight = FontWeight.Light)
+        Text(c.condition, color = Color(0xFFEAEAEA), fontSize = 16.sp)
+        Text("High \u00B0   Low \u00B0", color = Color(0xFFCCCCCC), fontSize = 14.sp)
+        Spacer(Modifier.height(6.dp))
+        InfoRow("Feels like", detail.feelsLikeF?.let { "\u00B0" } ?: "--")
+        InfoRow("Humidity", detail.humidity?.let { "%" } ?: "--")
+        InfoRow("Wind", detail.windMph?.let { " mph" } ?: "--")
+        Spacer(Modifier.weight(1f))
+        Text("Powered by Open-Meteo", color = Color(0xFF888888), fontSize = 10.sp)
+    }
+}
+
+@Composable
+private fun ColumnScope.HourlyTab(detail: ForecastDetail) {
+    if (detail.hourly.isEmpty()) {
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            Text("No hourly data", color = Color(0xFFCCCCCC))
+        }
+        return
+    }
+    LazyRow(
+        modifier = Modifier.fillMaxWidth().weight(1f),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(vertical = 8.dp)
+    ) {
+        items(detail.hourly) { h ->
+            Column(
+                modifier = Modifier
+                    .width(72.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF2A2E34))
+                    .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(12.dp))
+                    .padding(vertical = 10.dp, horizontal = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(formatHour(h.time), color = Color(0xFFDDDDDD), fontSize = 11.sp)
+                Spacer(Modifier.height(8.dp))
+                Text("\u00B0", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Spacer(Modifier.height(6.dp))
+                Text(conditionLabel(h.weatherCode), color = Color(0xFFBBBBBB), fontSize = 9.sp, maxLines = 2, lineHeight = 11.sp)
+            }
+        }
+    }
+    Text("Next 24 hours", color = Color(0xFF888888), fontSize = 10.sp)
+}
+
+@Composable
+private fun ColumnScope.DailyTab(detail: ForecastDetail) {
+    if (detail.daily.isEmpty()) {
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            Text("No daily data", color = Color(0xFFCCCCCC))
+        }
+        return
+    }
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().weight(1f),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(detail.daily) { d ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(Color(0xFF2A2E34))
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(formatDay(d.date), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(72.dp))
+                Text(conditionLabel(d.weatherCode), color = Color(0xFFCCCCCC), fontSize = 12.sp, modifier = Modifier.weight(1f))
+                Text("H \u00B0", color = Color(0xFFF2F2F2), fontSize = 13.sp)
+                Spacer(Modifier.width(10.dp))
+                Text("L \u00B0", color = Color(0xFFAAAAAA), fontSize = 13.sp)
+            }
+        }
+    }
+    Text("4-day forecast", color = Color(0xFF888888), fontSize = 10.sp)
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF2A2E34)).padding(horizontal = 12.dp, vertical = 10.dp)) {
+        Text(label, color = Color(0xFFBBBBBB), fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(value, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+fun CityPickerDialog(
+    currentCity: String,
+    currentManualCity: String,
+    useManualCity: Boolean,
+    onDismiss: () -> Unit,
+    onUseManualCity: (String) -> Unit,
+    onUseDeviceLocation: () -> Unit
+) {
+    var city by remember(currentManualCity, currentCity) { mutableStateOf(currentManualCity.ifBlank { currentCity }) }
+    Box(
+        Modifier.fillMaxSize().background(Color(0x99000000)).clickable(onClick = onDismiss),
+        contentAlignment = Alignment.Center
+    ) {
+        Column(
+            modifier = Modifier
+                .padding(24.dp)
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(16.dp))
+                .background(Brush.verticalGradient(listOf(Color(0xFF3A3E44), Color(0xFF1A1D21))))
+                .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(16.dp))
+                .clickable(enabled = false) {}
+                .padding(18.dp)
+        ) {
+            Text("Location", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.height(6.dp))
+            Text(
+                if (useManualCity) "Using manual city" else "Using device location",
+                color = SenseColors.SenseGreen,
+                fontSize = 12.sp
+            )
+            Spacer(Modifier.height(14.dp))
+            OutlinedTextField(
+                value = city,
+                onValueChange = { city = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("City name") },
+                singleLine = true,
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedTextColor = Color.White,
+                    unfocusedTextColor = Color.White,
+                    focusedBorderColor = SenseColors.SenseGreen,
+                    unfocusedBorderColor = Color(0xFF666666),
+                    focusedLabelColor = SenseColors.SenseGreen,
+                    unfocusedLabelColor = Color(0xFFAAAAAA),
+                    cursorColor = SenseColors.SenseGreen
+                )
+            )
+            Spacer(Modifier.height(14.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFFB4E46A), SenseColors.SenseGreenDark)))
+                        .clickable { if (city.isNotBlank()) onUseManualCity(city.trim()) }
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Use City", color = Color(0xFF102000), fontWeight = FontWeight.Bold)
+                }
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF3A3F46))
+                        .clickable(onClick = onUseDeviceLocation)
+                        .padding(vertical = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Device Location", color = Color.White, fontWeight = FontWeight.SemiBold)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            TextButton(onClick = onDismiss, modifier = Modifier.align(Alignment.End)) {
+                Text("Cancel", color = Color(0xFFCCCCCC))
+            }
+        }
+    }
+}
+
+private fun formatHour(iso: String): String {
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd'T'HH:mm", Locale.US)
+        val date = parser.parse(iso) ?: return iso.takeLast(5)
+        SimpleDateFormat("ha", Locale.getDefault()).format(date)
+    } catch (_: Exception) {
+        iso.takeLast(5)
+    }
+}
+
+private fun formatDay(iso: String): String {
+    return try {
+        val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+        val date = parser.parse(iso) ?: return iso
+        SimpleDateFormat("EEE", Locale.getDefault()).format(date)
+    } catch (_: Exception) {
+        iso
+    }
+}

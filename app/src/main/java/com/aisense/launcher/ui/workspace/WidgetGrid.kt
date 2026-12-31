@@ -1,4 +1,4 @@
-package com.aisense.launcher.ui.workspace
+﻿package com.aisense.launcher.ui.workspace
 
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -39,10 +40,12 @@ import com.aisense.launcher.data.persistence.WorkspaceItemEntity
 import com.aisense.launcher.data.weather.WeatherState
 import com.aisense.launcher.ui.clock.SenseFlipClock
 import com.aisense.launcher.ui.theme.SenseColors
+import com.aisense.launcher.ui.widgets.SenseAnalogPhotoStackWidget
 import com.aisense.launcher.ui.widgets.SenseFriendStreamWidget
+import com.aisense.launcher.ui.widgets.SenseHeadlinesWidget
+import com.aisense.launcher.ui.widgets.SenseMusicControllerWidget
 import com.aisense.launcher.ui.widgets.SensePeopleWidget
 import com.aisense.launcher.ui.widgets.SenseQuickSettingsWidget
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -59,6 +62,9 @@ fun WidgetGridPage(
     onLaunchApp: (String, String?) -> Unit,
     onRemoveItem: (WorkspaceItemEntity) -> Unit,
     onWeatherTap: () -> Unit,
+    onTemperatureTap: () -> Unit = {},
+    onCityTap: () -> Unit = {},
+    onFolderOpen: (WorkspaceItemEntity) -> Unit = {},
     onLongPressEmpty: () -> Unit,
     onPinchIn: () -> Unit,
     onMoveItem: ((WorkspaceItemEntity, Int, Int) -> Unit)? = null,
@@ -125,6 +131,10 @@ fun WidgetGridPage(
             sorted.forEachIndexed { index, item ->
                 val heightDp = when {
                     item.type == "sense_widget" && item.senseWidgetType == "clock_weather" -> 210.dp
+                    item.type == "sense_widget" && item.senseWidgetType == "headlines" -> 210.dp
+                    item.type == "sense_widget" && item.senseWidgetType == "music_controller" -> 90.dp
+                    item.type == "sense_widget" && item.senseWidgetType == "photo_stack" && item.spanY >= 3 -> 280.dp
+                    item.type == "sense_widget" && item.senseWidgetType == "photo_stack" -> 180.dp
                     item.spanY >= 2 -> 180.dp
                     item.spanY == 1 && item.type == "sense_widget" -> 90.dp
                     else -> 96.dp
@@ -179,8 +189,9 @@ fun WidgetGridPage(
                         }
                 ) {
                     when (item.type) {
-                        "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap) { onRemoveItem(item) }
+                        "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap) { onRemoveItem(item) }
                         "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
+                        "folder" -> FolderShortcut(item, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
                         "app" -> AppShortcut(item, settings.iconSquircle, { onLaunchApp(item.packageName ?: "", item.componentName) }) { onRemoveItem(item) }
                     }
                 }
@@ -226,10 +237,31 @@ private fun SenseWidgetHost(
     unlockTick: Long,
     clockRollback: Boolean,
     onWeatherTap: () -> Unit,
+    onTemperatureTap: () -> Unit,
+    onCityTap: () -> Unit,
     onRemove: () -> Unit
 ) {
     when (item.senseWidgetType) {
-        "clock_weather" -> SenseFlipClock(weather = weather, unlockTick = unlockTick, clockRollback = clockRollback, onWeatherClick = onWeatherTap, modifier = Modifier.fillMaxWidth())
+        "clock_weather" -> SenseFlipClock(
+            weather = weather,
+            unlockTick = unlockTick,
+            clockRollback = clockRollback,
+            onWeatherIconClick = onWeatherTap,
+            onTemperatureClick = onTemperatureTap,
+            onCityClick = onCityTap,
+            modifier = Modifier.fillMaxWidth()
+        )
+        "headlines" -> SenseHeadlinesWidget(
+            weather = weather,
+            unlockTick = unlockTick,
+            clockRollback = clockRollback,
+            onWeatherIconClick = onWeatherTap,
+            onTemperatureClick = onTemperatureTap,
+            onCityClick = onCityTap,
+            modifier = Modifier.fillMaxWidth()
+        )
+        "photo_stack" -> SenseAnalogPhotoStackWidget(modifier = Modifier.fillMaxSize())
+        "music_controller" -> SenseMusicControllerWidget(modifier = Modifier.fillMaxSize())
         "quick_settings" -> SenseQuickSettingsWidget(modifier = Modifier.fillMaxSize())
         "people" -> SensePeopleWidget(modifier = Modifier.fillMaxSize())
         "friend_stream" -> SenseFriendStreamWidget(modifier = Modifier.fillMaxSize())
@@ -297,6 +329,65 @@ fun AppShortcut(
         }
         Spacer(Modifier.height(4.dp))
         Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun FolderShortcut(
+    item: WorkspaceItemEntity,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    val context = LocalContext.current
+    val pm = context.packageManager
+    val members = remember(item.componentName) { com.aisense.launcher.data.model.decodeFolderMembers(item.componentName) }
+    val icons = remember(members) {
+        members.take(4).map { m ->
+            try {
+                val cn = android.content.ComponentName.unflattenFromString(m.componentName)
+                if (cn != null) pm.getActivityIcon(cn) else pm.getApplicationIcon(m.packageName)
+            } catch (_: Exception) { null }
+        }
+    }
+    Column(
+        modifier = Modifier.width(84.dp).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color(0xAA4A4F58), Color(0xCC1A1D22))
+                    )
+                )
+                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(14.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                for (row in 0..1) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+                        for (col in 0..1) {
+                            val idx = row * 2 + col
+                            val icon = icons.getOrNull(idx)
+                            Box(Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+                                if (icon != null) {
+                                    AndroidView(
+                                        factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } },
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(item.title.ifBlank { "Folder" }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
             style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
     }
 }

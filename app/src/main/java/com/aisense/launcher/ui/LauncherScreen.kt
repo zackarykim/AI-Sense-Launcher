@@ -20,12 +20,18 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -69,6 +75,8 @@ import com.aisense.launcher.ui.personalize.PersonalizeSheet
 import com.aisense.launcher.ui.personalize.ProceduralWallpaper
 import com.aisense.launcher.ui.theme.SenseColors
 import com.aisense.launcher.ui.weather.WeatherUnlockOverlay
+import com.aisense.launcher.ui.weather.WeatherForecastSheet
+import com.aisense.launcher.ui.weather.CityPickerDialog
 import com.aisense.launcher.ui.workspace.LeapWorkspace
 import com.aisense.launcher.ui.workspace.WidgetGridPage
 import kotlinx.coroutines.Dispatchers
@@ -97,6 +105,10 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
     var weatherOverlayNonce by remember { mutableLongStateOf(0L) }
+    var showForecastSheet by remember { mutableStateOf(false) }
+    var showCityPicker by remember { mutableStateOf(false) }
+    var openFolderItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
+    var contextMenuItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
 
     // Drag-and-drop state (drawer app -> home screen, or home icon move/remove)
     var drawerDragApp by remember { mutableStateOf<AppEntry?>(null) }
@@ -105,8 +117,12 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var homeDragItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
     var homeDragPos by remember { mutableStateOf(Offset.Zero) }
     var homeDragActive by remember { mutableStateOf(false) }
+    var homeDragStartPos by remember { mutableStateOf(Offset.Zero) }
+    var homeDragMoved by remember { mutableStateOf(false) }
     var dragTargetCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var dragOverRemove by remember { mutableStateOf(false) }
+    var dragOverAppInfo by remember { mutableStateOf(false) }
+    var dragOverUninstall by remember { mutableStateOf(false) }
     var workspaceBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
 
     val updateRepo = remember { UpdateRepository(context) }
@@ -253,7 +269,39 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
 
         // Workspace pager
         val pagerOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .pointerInput(drawerOpen, showLeap, personalizeOpen) {
+                    if (drawerOpen || showLeap || personalizeOpen) return@pointerInput
+                    awaitEachGesture {
+                        awaitFirstDown(requireUnconsumed = false)
+                        var totalDx = 0f
+                        var totalDy = 0f
+                        var decided = false
+                        var isUpward = false
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull() ?: break
+                            if (!change.pressed) break
+                            val delta = change.positionChange()
+                            totalDx += delta.x
+                            totalDy += delta.y
+                            if (!decided && (kotlin.math.abs(totalDx) > 24f || kotlin.math.abs(totalDy) > 24f)) {
+                                decided = true
+                                isUpward = totalDy < 0 && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.5f
+                            }
+                            if (decided && isUpward) {
+                                // consume so pager doesn't fight once we've committed to vertical open
+                                change.consume()
+                            }
+                        }
+                        if (decided && isUpward && totalDy < -120f) {
+                            drawerOpen = true
+                        }
+                    }
+                }
+        ) {
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier
@@ -286,6 +334,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         weatherOverlayKind = kind
                         weatherOverlayNonce = System.currentTimeMillis()
                     },
+                    onTemperatureTap = { showForecastSheet = true },
+                    onCityTap = { showCityPicker = true },
+                    onFolderOpen = { openFolderItem = it },
                     onLongPressEmpty = { personalizeOpen = true },
                     onPinchIn = { showLeap = true },
                     onMoveItem = { item, newPage, newCellY ->
@@ -297,12 +348,18 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         homeDragItem = item
                         homeDragPos = startPos
+                        homeDragStartPos = startPos
+                        homeDragMoved = false
                         homeDragActive = true
                         dragTargetCell = null
                         dragOverRemove = false
+                        dragOverAppInfo = false
                     },
                     onHomeDrag = { pos ->
                         homeDragPos = pos
+                        val dx = pos.x - homeDragStartPos.x
+                        val dy = pos.y - homeDragStartPos.y
+                        if (kotlin.math.abs(dx) > 18f || kotlin.math.abs(dy) > 18f) homeDragMoved = true
                         val b = workspaceBounds
                         if (b.width > 0f) {
                             val densityVal = context.resources.displayMetrics.density
@@ -313,26 +370,69 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
                             val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
                             dragTargetCell = col to row
-                            val removeBottom = statusBarTopPx + 72f * densityVal
-                            dragOverRemove = pos.y <= removeBottom
                         }
                     },
                     onHomeDragEnd = {
                         val draggedItem = homeDragItem
                         val target = dragTargetCell
+                        val wasTap = !homeDragMoved && !dragOverRemove && !dragOverAppInfo
                         if (draggedItem != null) {
-                            if (dragOverRemove) {
-                                scope.launch(Dispatchers.IO) {
-                                    if (draggedItem.appWidgetId != null) {
-                                        try { activity.appWidgetHost.deleteAppWidgetId(draggedItem.appWidgetId) } catch (_: Exception) {}
+                            if (wasTap) {
+                                contextMenuItem = draggedItem
+                            } else when {
+                                dragOverRemove -> {
+                                    scope.launch(Dispatchers.IO) {
+                                        if (draggedItem.appWidgetId != null) {
+                                            try { activity.appWidgetHost.deleteAppWidgetId(draggedItem.appWidgetId) } catch (_: Exception) {}
+                                        }
+                                        app.database.workspaceDao().deleteById(draggedItem.id)
                                     }
-                                    app.database.workspaceDao().deleteById(draggedItem.id)
+                                    Toast.makeText(context, "Removed ${draggedItem.title}", Toast.LENGTH_SHORT).show()
                                 }
-                                Toast.makeText(context, "Removed ${draggedItem.title}", Toast.LENGTH_SHORT).show()
-                            } else if (target != null) {
-                                val (col, row) = target
-                                scope.launch(Dispatchers.IO) {
-                                    app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = col, cellY = row))
+                                dragOverAppInfo -> {
+                                    val pkg = draggedItem.packageName
+                                    if (!pkg.isNullOrBlank()) {
+                                        openAppInfoOrUninstall(context, pkg)
+                                    } else if (draggedItem.type == "folder") {
+                                        Toast.makeText(context, "Folder", Toast.LENGTH_SHORT).show()
+                                    } else {
+                                        Toast.makeText(context, "No app info available", Toast.LENGTH_SHORT).show()
+                                    }
+                                }
+                                target != null -> {
+                                    val (col, row) = target
+                                    val existing = workspaceItems.firstOrNull { it.page == pagerState.currentPage && it.cellX == col && it.cellY == row && it.id != draggedItem.id }
+                                    scope.launch(Dispatchers.IO) {
+                                        when {
+                                            existing != null && existing.type == "app" && draggedItem.type == "app" -> {
+                                                val folderMembers = listOf(
+                                                    com.aisense.launcher.data.model.FolderMember(existing.title, existing.packageName ?: "", existing.componentName ?: ""),
+                                                    com.aisense.launcher.data.model.FolderMember(draggedItem.title, draggedItem.packageName ?: "", draggedItem.componentName ?: "")
+                                                )
+                                                val folder = existing.copy(
+                                                    type = "folder",
+                                                    title = "Folder",
+                                                    packageName = null,
+                                                    componentName = com.aisense.launcher.data.model.encodeFolderMembers(folderMembers),
+                                                    appWidgetId = null,
+                                                    senseWidgetType = null,
+                                                    spanX = 1,
+                                                    spanY = 1
+                                                )
+                                                app.database.workspaceDao().upsert(folder)
+                                                app.database.workspaceDao().deleteById(draggedItem.id)
+                                            }
+                                            existing != null && existing.type == "folder" && draggedItem.type == "app" -> {
+                                                val members = com.aisense.launcher.data.model.decodeFolderMembers(existing.componentName).toMutableList()
+                                                members.add(com.aisense.launcher.data.model.FolderMember(draggedItem.title, draggedItem.packageName ?: "", draggedItem.componentName ?: ""))
+                                                app.database.workspaceDao().upsert(existing.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(members)))
+                                                app.database.workspaceDao().deleteById(draggedItem.id)
+                                            }
+                                            else -> {
+                                                app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = col, cellY = row))
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -340,12 +440,16 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         homeDragActive = false
                         dragTargetCell = null
                         dragOverRemove = false
+                        dragOverAppInfo = false
+                        dragOverUninstall = false
                     },
                     onHomeDragCancel = {
                         homeDragItem = null
                         homeDragActive = false
                         dragTargetCell = null
                         dragOverRemove = false
+                        dragOverAppInfo = false
+                        dragOverUninstall = false
                     },
                     draggingItemId = if (homeDragActive) homeDragItem?.id else null,
                     dragTargetCell = if ((drawerDragActive || homeDragActive) && page == pagerState.currentPage) dragTargetCell else null,
@@ -365,26 +469,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     )
             )
 
-            // Edge-glow indicators while swiping across 7 screens
-            val pageOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction
-            if (pageOffset > 0.01f) {
-                Box(
-                    Modifier
-                        .fillMaxHeight()
-                        .width(18.dp)
-                        .align(Alignment.CenterStart)
-                        .background(Brush.horizontalGradient(listOf(Color(0x448BC34A), Color.Transparent)))
-                )
-            }
-            if (pageOffset < 5.99f) {
-                Box(
-                    Modifier
-                        .fillMaxHeight()
-                        .width(18.dp)
-                        .align(Alignment.CenterEnd)
-                        .background(Brush.horizontalGradient(listOf(Color.Transparent, Color(0x448BC34A))))
-                )
-            }
+            // Edge overscroll glow intentionally removed for the clean Sense look.
         }
 
         // Leap overview
@@ -422,6 +507,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     onLaunchApp = { _, _ -> },
                     onRemoveItem = { _ -> },
                     onWeatherTap = {},
+                    onTemperatureTap = {},
+                    onCityTap = {},
                     onLongPressEmpty = {},
                     onPinchIn = {},
                     modifier = Modifier.fillMaxSize()
@@ -495,34 +582,77 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 onAppDragEnd = {
                     val dragged = drawerDragApp
                     val target = dragTargetCell
-                    if (dragged != null && target != null) {
-                        val (col, row) = target
-                        scope.launch(Dispatchers.IO) {
-                            app.database.workspaceDao().upsert(
-                                WorkspaceItemEntity(
-                                    id = UUID.randomUUID().toString(),
-                                    page = pagerState.currentPage,
-                                    type = "app",
-                                    title = dragged.label,
-                                    packageName = dragged.packageName,
-                                    componentName = dragged.componentName,
-                                    cellX = col,
-                                    cellY = row,
-                                    spanX = 1,
-                                    spanY = 1
-                                )
-                            )
+                    if (dragged != null) {
+                        when {
+                            dragOverRemove -> {
+                                Toast.makeText(context, "Drag cancelled", Toast.LENGTH_SHORT).show()
+                            }
+                            dragOverAppInfo -> {
+                                openAppInfoOrUninstall(context, dragged.packageName)
+                            }
+                            target != null -> {
+                                val (col, row) = target
+                                val existing = workspaceItems.firstOrNull { it.page == pagerState.currentPage && it.cellX == col && it.cellY == row }
+                                scope.launch(Dispatchers.IO) {
+                                    when {
+                                        existing != null && existing.type == "app" -> {
+                                            val folderMembers = listOf(
+                                                com.aisense.launcher.data.model.FolderMember(existing.title, existing.packageName ?: "", existing.componentName ?: ""),
+                                                com.aisense.launcher.data.model.FolderMember(dragged.label, dragged.packageName, dragged.componentName)
+                                            )
+                                            val folder = existing.copy(
+                                                type = "folder",
+                                                title = "Folder",
+                                                packageName = null,
+                                                componentName = com.aisense.launcher.data.model.encodeFolderMembers(folderMembers),
+                                                appWidgetId = null,
+                                                senseWidgetType = null,
+                                                spanX = 1,
+                                                spanY = 1
+                                            )
+                                            app.database.workspaceDao().upsert(folder)
+                                        }
+                                        existing != null && existing.type == "folder" -> {
+                                            val members = com.aisense.launcher.data.model.decodeFolderMembers(existing.componentName).toMutableList()
+                                            members.add(com.aisense.launcher.data.model.FolderMember(dragged.label, dragged.packageName, dragged.componentName))
+                                            app.database.workspaceDao().upsert(existing.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(members)))
+                                        }
+                                        else -> {
+                                            app.database.workspaceDao().upsert(
+                                                WorkspaceItemEntity(
+                                                    id = UUID.randomUUID().toString(),
+                                                    page = pagerState.currentPage,
+                                                    type = "app",
+                                                    title = dragged.label,
+                                                    packageName = dragged.packageName,
+                                                    componentName = dragged.componentName,
+                                                    cellX = col,
+                                                    cellY = row,
+                                                    spanX = 1,
+                                                    spanY = 1
+                                                )
+                                            )
+                                        }
+                                    }
+                                }
+                                Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
+                            }
                         }
-                        Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
                     }
                     drawerDragApp = null
                     drawerDragActive = false
                     dragTargetCell = null
+                    dragOverRemove = false
+                    dragOverAppInfo = false
+                    dragOverUninstall = false
                 },
                 onAppDragCancel = {
                     drawerDragApp = null
                     drawerDragActive = false
                     dragTargetCell = null
+                    dragOverRemove = false
+                    dragOverAppInfo = false
+                    dragOverUninstall = false
                 },
                 onClose = { drawerOpen = false },
                 modifier = Modifier.fillMaxSize().then(if (drawerDragActive) Modifier.graphicsLayer { alpha = 0f } else Modifier)
@@ -732,26 +862,28 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 return col to row
             }
 
-            // Edge auto-advance while holding near left/right edge
+            // Edge auto-advance while holding near left/right edge (32dp, 400ms)
             val edgeHoverDir = remember(drawerDragPos, homeDragPos, drawerDragActive, homeDragActive) {
                 val pos = if (drawerDragActive) drawerDragPos else homeDragPos
                 val w = workspaceBounds.width
+                val edgePx = with(density) { 32.dp.toPx() }
                 when {
                     w <= 0f -> 0
-                    pos.x < workspaceBounds.left + with(density) { 36.dp.toPx() } -> -1
-                    pos.x > workspaceBounds.right - with(density) { 36.dp.toPx() } -> 1
+                    pos.x < workspaceBounds.left + edgePx -> -1
+                    pos.x > workspaceBounds.right - edgePx -> 1
                     else -> 0
                 }
             }
             LaunchedEffect(edgeHoverDir, drawerDragActive, homeDragActive, pagerState.currentPage) {
                 if ((drawerDragActive || homeDragActive) && edgeHoverDir != 0) {
-                    kotlinx.coroutines.delay(450)
+                    kotlinx.coroutines.delay(400)
                     val pos = if (drawerDragActive) drawerDragPos else homeDragPos
                     val w = workspaceBounds.width
+                    val edgePx = with(density) { 32.dp.toPx() }
                     val stillDir = when {
                         w <= 0f -> 0
-                        pos.x < workspaceBounds.left + with(density) { 36.dp.toPx() } -> -1
-                        pos.x > workspaceBounds.right - with(density) { 36.dp.toPx() } -> 1
+                        pos.x < workspaceBounds.left + edgePx -> -1
+                        pos.x > workspaceBounds.right - edgePx -> 1
                         else -> 0
                     }
                     if (stillDir == edgeHoverDir) {
@@ -761,35 +893,62 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 }
             }
 
-            // Remove bar for home icon drag
-            if (homeDragActive) {
-                val removeBoundsTop = 0f
-                val removeHeightPx = with(density) { 72.dp.toPx() }
-                val isOverRemove = homeDragPos.y >= removeBoundsTop && homeDragPos.y <= removeHeightPx + with(density) { statusTop.toPx() + 24.dp.toPx() }
-                // update state for rendering
-                LaunchedEffect(isOverRemove) { dragOverRemove = isOverRemove }
-                Box(
+            // Top action bar while dragging
+            run {
+                val barHeight = statusTop + 72.dp
+                val barHeightPx = with(density) { barHeight.toPx() }
+                val pos = if (drawerDragActive) drawerDragPos else homeDragPos
+                val overRemove = pos.y <= barHeightPx && pos.x < workspaceBounds.left + workspaceBounds.width * 0.45f
+                val overInfo = pos.y <= barHeightPx && pos.x >= workspaceBounds.left + workspaceBounds.width * 0.45f
+                LaunchedEffect(overRemove, overInfo) {
+                    dragOverRemove = overRemove
+                    dragOverAppInfo = overInfo
+                    dragOverUninstall = false
+                }
+                Row(
                     Modifier
                         .fillMaxWidth()
-                        .height(statusTop + 72.dp)
+                        .height(barHeight)
                         .align(Alignment.TopCenter)
-                        .background(if (dragOverRemove) Color(0xCCB71C1C) else Color(0xCC2A2D31))
-                        .border(1.dp, if (dragOverRemove) Color(0xFFFF5252) else Color(0x55FFFFFF)),
-                    contentAlignment = Alignment.BottomCenter
                 ) {
-                    Text(
-                        text = if (dragOverRemove) "Release to remove" else "Drag here to remove",
-                        color = Color.White,
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.padding(bottom = 14.dp)
-                    )
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(if (dragOverRemove) Color(0xCCB71C1C) else Color(0xCC2A2D31))
+                            .border(1.dp, if (dragOverRemove) Color(0xFFFF5252) else Color(0x55FFFFFF)),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        Text(
+                            text = if (dragOverRemove) "Release to remove" else "Remove",
+                            color = Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 14.dp)
+                        )
+                    }
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(if (dragOverAppInfo) Color(0xCC1565C0) else Color(0xCC30343A))
+                            .border(1.dp, if (dragOverAppInfo) Color(0xFF64B5F6) else Color(0x55FFFFFF)),
+                        contentAlignment = Alignment.BottomCenter
+                    ) {
+                        Text(
+                            text = if (dragOverAppInfo) "App info / uninstall" else "App Info / Uninstall",
+                            color = Color.White,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(bottom = 14.dp)
+                        )
+                    }
                 }
             }
 
             // Visual-only overlay (drawer drag tracked by drawer gesture; home drag by grid gesture)
             Box(Modifier.fillMaxSize()) {
-                // Floating icon being dragged
+                // Floating icon being dragged (1.12x scale)
                 val pos = if (drawerDragActive) drawerDragPos else homeDragPos
                 val label = drawerDragApp?.label ?: homeDragItem?.title ?: ""
                 val iconDrawable = remember(drawerDragApp?.componentName, homeDragItem?.componentName) {
@@ -805,21 +964,223 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 if (pos != Offset.Zero) {
                     Box(
                         Modifier
-                            .offset { IntOffset((pos.x - with(density) { 34.dp.toPx() }).roundToInt(), (pos.y - with(density) { 34.dp.toPx() }).roundToInt()) }
-                            .size(68.dp)
-                            .clip(RoundedCornerShape(14.dp))
+                            .offset { IntOffset((pos.x - with(density) { 38.dp.toPx() }).roundToInt(), (pos.y - with(density) { 38.dp.toPx() }).roundToInt()) }
+                            .size(76.dp)
+                            .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
+                            .clip(RoundedCornerShape(16.dp))
                             .background(Color(0x66FFFFFF))
-                            .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(14.dp)),
+                            .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         if (iconDrawable != null) {
-                            AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(iconDrawable); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(56.dp))
+                            AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(iconDrawable); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(62.dp))
                         } else {
                             Text(label.take(1), color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
+        }
+
+        // Folder popup
+        val folder = openFolderItem
+        if (folder != null) {
+            val members = com.aisense.launcher.data.model.decodeFolderMembers(folder.componentName)
+            Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { openFolderItem = null }, contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xEE3A3E44), Color(0xEE1A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(enabled = false) {}
+                        .padding(16.dp)
+                ) {
+                    Text(folder.title.ifBlank { "Folder" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(12.dp))
+                    if (members.isEmpty()) {
+                        Text("Empty folder", color = Color(0xFFCCCCCC), fontSize = 13.sp)
+                    } else {
+                        members.forEach { m ->
+                            val icon = try {
+                                val cn = android.content.ComponentName.unflattenFromString(m.componentName)
+                                if (cn != null) context.packageManager.getActivityIcon(cn) else context.packageManager.getApplicationIcon(m.packageName)
+                            } catch (_: Exception) { null }
+                            Row(
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                                    activity.launchApp(m.packageName, m.componentName)
+                                    openFolderItem = null
+                                }.padding(horizontal = 10.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+                                    if (icon != null) {
+                                        AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(32.dp))
+                                    } else {
+                                        Text("?", color = Color.White)
+                                    }
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Text(m.title, color = Color.White, fontSize = 14.sp)
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { openFolderItem = null }) { Text("Close", color = Color(0xFFDDDDDD)) }
+                    }
+                }
+            }
+        }
+
+        // Folder long-press context menu
+        val menuItemFolder = contextMenuItem
+        if (menuItemFolder != null && menuItemFolder.type == "folder") {
+            var folderName by remember(menuItemFolder.id) { mutableStateOf(menuItemFolder.title.ifBlank { "Folder" }) }
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { contextMenuItem = null }, contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(14.dp)).clickable(enabled = false) {}.padding(16.dp)
+                ) {
+                    Text("Folder", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedTextField(
+                        value = folderName, onValueChange = { folderName = it },
+                        modifier = Modifier.fillMaxWidth(), singleLine = true,
+                        label = { Text("Folder name") },
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                            focusedBorderColor = SenseColors.SenseGreen, unfocusedBorderColor = Color(0xFF666666),
+                            focusedLabelColor = SenseColors.SenseGreen, unfocusedLabelColor = Color(0xFFAAAAAA), cursorColor = SenseColors.SenseGreen
+                        )
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(SenseColors.SenseGreenDark).clickable {
+                            scope.launch(Dispatchers.IO) { app.database.workspaceDao().upsert(menuItemFolder.copy(title = folderName.trim().ifBlank { "Folder" })) }
+                            contextMenuItem = null
+                        }.padding(horizontal = 14.dp, vertical = 10.dp)) { Text("Save", color = Color.White) }
+                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF5A2A2A)).clickable {
+                            scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItemFolder.id) }
+                            contextMenuItem = null
+                        }.padding(horizontal = 14.dp, vertical = 10.dp)) { Text("Remove", color = Color.White) }
+                        Spacer(Modifier.weight(1f))
+                        TextButton(onClick = { contextMenuItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                    }
+                }
+            }
+        }
+
+        // App long-press context menu
+        val menuItem = contextMenuItem
+        if (menuItem != null && menuItem.type == "app") {
+            val shortcuts = remember(menuItem.packageName) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N_MR1) {
+                    try {
+                        val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
+                        val query = android.content.pm.LauncherApps.ShortcutQuery()
+                            .setPackage(menuItem.packageName ?: "")
+                            .setQueryFlags(android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST or android.content.pm.LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED)
+                        launcherApps?.getShortcuts(query, android.os.Process.myUserHandle()).orEmpty().take(5)
+                    } catch (_: Exception) { emptyList() }
+                } else emptyList()
+            }
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { contextMenuItem = null }, contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier
+                        .padding(28.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(14.dp))
+                        .clickable(enabled = false) {}
+                        .padding(12.dp)
+                ) {
+                    Text(menuItem.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
+                    shortcuts.forEach { sc ->
+                        val label = sc.shortLabel?.toString() ?: sc.longLabel?.toString() ?: "Shortcut"
+                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
+                            try {
+                                val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
+                                launcherApps?.startShortcut(sc, null, null)
+                            } catch (_: Exception) { }
+                            contextMenuItem = null
+                        }.padding(12.dp)) {
+                            Text(label, color = Color(0xFFEAEAEA), fontSize = 14.sp)
+                        }
+                    }
+                    if (shortcuts.isNotEmpty()) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x33FFFFFF)))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
+                        menuItem.packageName?.let { openAppInfoOrUninstall(context, it) }
+                        contextMenuItem = null
+                    }.padding(12.dp)) { Text("App Info", color = Color.White, fontSize = 14.sp) }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
+                        val pkg = menuItem.packageName
+                        if (!pkg.isNullOrBlank()) {
+                            try {
+                                val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", pkg, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(intent)
+                            } catch (_: Exception) {
+                                openAppInfoOrUninstall(context, pkg)
+                            }
+                        }
+                        contextMenuItem = null
+                    }.padding(12.dp)) { Text("Uninstall", color = Color.White, fontSize = 14.sp) }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
+                        scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItem.id) }
+                        contextMenuItem = null
+                    }.padding(12.dp)) { Text("Remove", color = Color(0xFFFF8A80), fontSize = 14.sp) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = { contextMenuItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                    }
+                }
+            }
+        }
+
+        // Forecast sheet
+        if (showForecastSheet) {
+            WeatherForecastSheet(
+                weather = weather,
+                settings = settings,
+                onDismiss = { showForecastSheet = false },
+                onRefresh = { scope.launch { weather = loadWeather(app, settings) } },
+                loadDetail = {
+                    withContext(Dispatchers.IO) {
+                        if (settings.useManualCity && settings.manualCity.isNotBlank()) {
+                            app.weather.fetchForecastDetailByManualCity(settings.manualCity)
+                        } else {
+                            app.weather.fetchForecastDetailByDeviceLocation(settings.manualCity.ifBlank { weather.city.ifBlank { "San Francisco" } })
+                        }
+                    }
+                }
+            )
+        }
+
+        // City picker / location settings
+        if (showCityPicker) {
+            CityPickerDialog(
+                currentCity = weather.city,
+                currentManualCity = settings.manualCity,
+                useManualCity = settings.useManualCity,
+                onDismiss = { showCityPicker = false },
+                onUseManualCity = { city ->
+                    scope.launch {
+                        app.settings.set(SettingsKeys.MANUAL_CITY, city)
+                        app.settings.set(SettingsKeys.USE_MANUAL_CITY, true)
+                        weather = loadWeather(app, app.settings.settings.first())
+                        showCityPicker = false
+                    }
+                },
+                onUseDeviceLocation = {
+                    scope.launch {
+                        app.settings.set(SettingsKeys.USE_MANUAL_CITY, false)
+                        weather = loadWeather(app, app.settings.settings.first())
+                        showCityPicker = false
+                    }
+                }
+            )
         }
 
         // Weather unlock overlay (non-blocking)
@@ -906,6 +1267,18 @@ private suspend fun swapPagesInDb(db: LauncherDatabase, a: Int, b: Int) {
     aItems.forEach { db.workspaceDao().upsert(it.copy(page = -1)) }
     bItems.forEach { db.workspaceDao().upsert(it.copy(page = a)) }
     aItems.forEach { db.workspaceDao().upsert(it.copy(page = b)) }
+}
+
+private fun openAppInfoOrUninstall(context: android.content.Context, packageName: String) {
+    try {
+        val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.fromParts("package", packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(details)
+    } catch (_: Exception) {
+        Toast.makeText(context, "Unable to open app info", Toast.LENGTH_SHORT).show()
+    }
 }
 
 private fun haptic(view: android.view.View, enabled: Boolean) {
