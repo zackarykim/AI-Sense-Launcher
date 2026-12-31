@@ -34,17 +34,27 @@ class LeapPinchTest {
 
         val artifacts = File("/sdcard/Download")
         artifacts.mkdirs()
+        listOf("leap-before.png", "leap-after.png", "leap-after-tap.png", "window-dump.xml", "window-dump-after.xml").forEach {
+            File(artifacts, it).delete()
+        }
         device.takeScreenshot(File(artifacts, "leap-before.png"))
 
-        val root = device.findObject(By.pkg("com.htc.launcher").depth(0)) ?: device.findObject(By.pkg("com.htc.launcher"))
+        // Wait for home to settle (software GPU can be slow)
+        device.wait(Until.hasObject(By.pkg("com.htc.launcher")), 5000)
+        Thread.sleep(4000)
+        device.waitForIdle(2000)
+        val root = device.findObject(By.pkg("com.htc.launcher"))
         assertNotNull("Launcher root should exist", root)
-        // Try pinchClose multiple times with aggressive params (UiAutomator pinch can be flaky on Compose)
-        var leapVisible = false
-        repeat(3) { attempt ->
-            root.pinchClose(0.25f, 500)
-            leapVisible = device.wait(Until.hasObject(By.textContains("LEAP VIEW")), 2500)
-            if (leapVisible) return@repeat
-            device.waitForIdle(500)
+        // Use params proven to work in runtime3 (0.5f, default speed)
+        root!!.pinchClose(0.5f)
+
+        var leapVisible = device.wait(Until.hasObject(By.textContains("LEAP VIEW")), 10000)
+        if (!leapVisible) {
+            // fallback: check hierarchy XML for Compose text that may not be exposed as UiObject text
+            val dump = File(artifacts, "window-dump.xml")
+            device.dumpWindowHierarchy(dump)
+            val xml = dump.readText()
+            leapVisible = xml.contains("LEAP VIEW")
         }
         device.waitForIdle(1000)
         device.takeScreenshot(File(artifacts, "leap-after.png"))
@@ -54,7 +64,12 @@ class LeapPinchTest {
         val w = device.displayWidth
         val h = device.displayHeight
         device.click(w / 2, h / 2)
-        val leapGone = device.wait(Until.gone(By.textContains("LEAP VIEW")), 4000)
+        var leapGone = device.wait(Until.gone(By.textContains("LEAP VIEW")), 6000)
+        if (!leapGone) {
+            val dump = File(artifacts, "window-dump-after.xml")
+            device.dumpWindowHierarchy(dump)
+            leapGone = !dump.readText().contains("LEAP VIEW")
+        }
         device.waitForIdle(1000)
         device.takeScreenshot(File(artifacts, "leap-after-tap.png"))
         assertTrue("LEAP VIEW should be dismissed after tapping a page", leapGone)
