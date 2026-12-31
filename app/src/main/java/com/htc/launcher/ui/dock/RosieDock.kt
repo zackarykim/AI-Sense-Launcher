@@ -1,0 +1,500 @@
+﻿package com.htc.launcher.ui.dock
+
+import android.content.Intent
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.htc.launcher.ui.theme.SenseColors
+import kotlin.math.min
+
+@Composable
+fun RosieDock(
+    pagerState: PagerState,
+    pageCount: Int,
+    drawerOpen: Boolean,
+    onAllAppsClick: () -> Unit,
+    onPhoneClick: () -> Unit,
+    onPersonalizeClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val density = LocalDensity.current
+    val navBars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomInset = maxOf(navBars, 8.dp)
+
+    val dockHeight = 96.dp
+    val edgeHeight = 72.dp
+    val totalHeight = dockHeight + bottomInset
+
+    val pageOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction
+
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .height(totalHeight)
+    ) {
+        // Dock body drawn on canvas, extends behind nav bar
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            val w = size.width
+            val h = size.height
+            val edgeH = edgeHeight.toPx()
+            val apexH = dockHeight.toPx()
+            val bottom = h
+
+            val path = Path().apply {
+                moveTo(0f, bottom)
+                lineTo(0f, bottom - edgeH)
+                // left slope up to apex with smooth cubic curves
+                cubicTo(
+                    w * 0.10f, bottom - edgeH,
+                    w * 0.22f, bottom - apexH + 8f,
+                    w * 0.35f, bottom - apexH + 2f
+                )
+                cubicTo(
+                    w * 0.42f, bottom - apexH - 2f,
+                    w * 0.46f, bottom - apexH,
+                    w * 0.50f, bottom - apexH
+                )
+                // right side mirror
+                cubicTo(
+                    w * 0.54f, bottom - apexH,
+                    w * 0.58f, bottom - apexH - 2f,
+                    w * 0.65f, bottom - apexH + 2f
+                )
+                cubicTo(
+                    w * 0.78f, bottom - apexH + 8f,
+                    w * 0.90f, bottom - edgeH,
+                    w * 1.0f, bottom - edgeH
+                )
+                lineTo(w, bottom)
+                close()
+            }
+
+            // Soft upward shadow
+            drawIntoCanvas { canvas ->
+                val paint = Paint().apply {
+                    color = Color(0x66000000)
+                    asFrameworkPaint().apply {
+                        isAntiAlias = true
+                        setShadowLayer(18f, 0f, -6f, android.graphics.Color.argb(120, 0, 0, 0))
+                    }
+                }
+                canvas.drawPath(path, paint)
+            }
+
+            // Main metallic fill
+            drawPath(
+                path = path,
+                brush = Brush.verticalGradient(
+                    colors = listOf(SenseColors.DockTop, SenseColors.DockMid, SenseColors.DockBottom),
+                    startY = bottom - apexH,
+                    endY = bottom
+                )
+            )
+
+            // Subtle inner sheen / brushed texture lines
+            clipPath(path) {
+                // faint horizontal brushed lines
+                val linePaint = Color(0x06FFFFFF)
+                var y = bottom - apexH + 10f
+                while (y < bottom) {
+                    drawLine(
+                        color = linePaint,
+                        start = Offset(0f, y),
+                        end = Offset(w, y),
+                        strokeWidth = 1f
+                    )
+                    y += 6f
+                }
+                // top inner glow
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        listOf(Color(0x14FFFFFF), Color.Transparent),
+                        startY = bottom - apexH,
+                        endY = bottom - apexH + 28f
+                    ),
+                    topLeft = Offset(0f, bottom - apexH),
+                    size = Size(w, 28f)
+                )
+            }
+
+            // Top specular highlight stroke (1.5dp)
+            val highlightPath = Path().apply {
+                moveTo(0f, bottom - edgeH)
+                cubicTo(
+                    w * 0.10f, bottom - edgeH,
+                    w * 0.22f, bottom - apexH + 8f,
+                    w * 0.35f, bottom - apexH + 2f
+                )
+                cubicTo(
+                    w * 0.42f, bottom - apexH - 2f,
+                    w * 0.46f, bottom - apexH,
+                    w * 0.50f, bottom - apexH
+                )
+                cubicTo(
+                    w * 0.54f, bottom - apexH,
+                    w * 0.58f, bottom - apexH - 2f,
+                    w * 0.65f, bottom - apexH + 2f
+                )
+                cubicTo(
+                    w * 0.78f, bottom - apexH + 8f,
+                    w * 0.90f, bottom - edgeH,
+                    w * 1.0f, bottom - edgeH
+                )
+            }
+            drawPath(
+                path = highlightPath,
+                brush = Brush.horizontalGradient(
+                    listOf(SenseColors.DockSpecularFade, SenseColors.DockSpecular, SenseColors.DockSpecular, SenseColors.DockSpecularFade)
+                ),
+                style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
+            )
+
+            // Faint bottom divider shadow above nav area
+            drawRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color.Transparent, Color(0x33000000)),
+                    startY = bottom - navBars.toPx() - 10f,
+                    endY = bottom
+                ),
+                topLeft = Offset(0f, bottom - navBars.toPx() - 10f),
+                size = Size(w, navBars.toPx() + 10f)
+            )
+        }
+
+        // Page indicator track above dock
+        val indicatorY = with(density) { (totalHeight - dockHeight - 14.dp).toPx() }
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(20.dp)
+                .align(Alignment.TopCenter)
+                .offset(y = (-2).dp)
+        ) {
+            val trackWidth = size.width * 0.38f
+            val trackHeight = 5.dp.toPx()
+            val trackLeft = (size.width - trackWidth) / 2f
+            val trackTop = size.height - trackHeight - 2.dp.toPx()
+
+            // smoked glass track
+            drawRoundRect(
+                color = Color(0x40000000),
+                topLeft = Offset(trackLeft, trackTop),
+                size = Size(trackWidth, trackHeight),
+                cornerRadius = CornerRadius(trackHeight / 2f)
+            )
+            // inner shadow line
+            drawRoundRect(
+                color = Color(0x33000000),
+                topLeft = Offset(trackLeft, trackTop),
+                size = Size(trackWidth, trackHeight),
+                cornerRadius = CornerRadius(trackHeight / 2f),
+                style = Stroke(width = 1f)
+            )
+
+            // glowing white pill indicator
+            val pillWidth = trackWidth / pageCount
+            val pillLeft = trackLeft + (pageOffset.coerceIn(0f, (pageCount - 1).toFloat())) * pillWidth
+            // glow
+            drawRoundRect(
+                color = Color(0x55FFFFFF),
+                topLeft = Offset(pillLeft - 2f, trackTop - 2f),
+                size = Size(pillWidth + 4f, trackHeight + 4f),
+                cornerRadius = CornerRadius((trackHeight + 4f) / 2f)
+            )
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0xFFFFFFFF), Color(0xD8DDE2E8))
+                ),
+                topLeft = Offset(pillLeft, trackTop),
+                size = Size(pillWidth, trackHeight),
+                cornerRadius = CornerRadius(trackHeight / 2f)
+            )
+        }
+
+        // Buttons row (positioned above nav bar)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomInset)
+                .height(dockHeight),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Left: All Apps
+            Box(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                DockSideButton(
+                    isLeft = true,
+                    drawerOpen = drawerOpen,
+                    onClick = onAllAppsClick
+                )
+            }
+
+            // Center: Phone pill
+            Box(
+                modifier = Modifier.weight(1.2f).fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                PhonePillButton(onClick = onPhoneClick)
+            }
+
+            // Right: Personalize
+            Box(
+                modifier = Modifier.weight(1f).fillMaxHeight(),
+                contentAlignment = Alignment.Center
+            ) {
+                DockSideButton(
+                    isLeft = false,
+                    drawerOpen = false,
+                    onClick = onPersonalizeClick
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DockSideButton(
+    isLeft: Boolean,
+    drawerOpen: Boolean,
+    onClick: () -> Unit
+) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val glowAlpha by animateFloatAsState(if (pressed) 0.35f else 0f, label = "glow")
+
+    Box(
+        modifier = Modifier
+            .size(width = 84.dp, height = 64.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        // press glow
+        Canvas(Modifier.fillMaxSize()) {
+            if (glowAlpha > 0f) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(Color.White.copy(alpha = glowAlpha), Color.Transparent),
+                        center = center,
+                        radius = size.minDimension * 0.7f
+                    ),
+                    radius = size.minDimension * 0.7f,
+                    center = center
+                )
+            }
+        }
+
+        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            Canvas(modifier = Modifier.size(28.dp)) {
+                if (isLeft) {
+                    // Chevron up/down
+                    val path = Path().apply {
+                        if (!drawerOpen) {
+                            moveTo(size.width * 0.2f, size.height * 0.65f)
+                            lineTo(size.width * 0.5f, size.height * 0.30f)
+                            lineTo(size.width * 0.8f, size.height * 0.65f)
+                        } else {
+                            moveTo(size.width * 0.2f, size.height * 0.35f)
+                            lineTo(size.width * 0.5f, size.height * 0.70f)
+                            lineTo(size.width * 0.8f, size.height * 0.35f)
+                        }
+                    }
+                    // shadow
+                    drawPath(path, color = Color(0x99000000), style = Stroke(width = 3.5f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+                    drawPath(path, color = Color(0xFFF2F4F6), style = Stroke(width = 2.8f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+
+                    // 2x2 grid icon below chevron
+                    val gTop = size.height * 0.72f
+                    val cell = 3.8f
+                    val gap = 2.2f
+                    val startX = size.width * 0.5f - cell - gap / 2f
+                    val dotColor = Color(0xE6D8DDE2)
+                    for (r in 0..1) for (c in 0..1) {
+                        drawRoundRect(
+                            color = dotColor,
+                            topLeft = Offset(startX + c * (cell + gap), gTop + r * (cell + gap) - 6f),
+                            size = Size(cell, cell),
+                            cornerRadius = CornerRadius(0.8f)
+                        )
+                    }
+                } else {
+                    // Plus / personalize icon
+                    val cx = size.width / 2f
+                    val cy = size.height * 0.45f
+                    val arm = size.width * 0.28f
+                    val stroke = 3.2f
+                    // shadow
+                    drawLine(Color(0x99000000), Offset(cx - arm, cy + 1.5f), Offset(cx + arm, cy + 1.5f), strokeWidth = stroke + 1f, cap = StrokeCap.Round)
+                    drawLine(Color(0x99000000), Offset(cx, cy - arm + 1.5f), Offset(cx, cy + arm + 1.5f), strokeWidth = stroke + 1f, cap = StrokeCap.Round)
+                    // white
+                    drawLine(Color(0xFFF2F4F6), Offset(cx - arm, cy), Offset(cx + arm, cy), strokeWidth = stroke, cap = StrokeCap.Round)
+                    drawLine(Color(0xFFF2F4F6), Offset(cx, cy - arm), Offset(cx, cy + arm), strokeWidth = stroke, cap = StrokeCap.Round)
+                    // small palette dot accent
+                    drawCircle(Color(0xFF8BC34A), radius = 3.2f, center = Offset(cx + arm + 5f, cy - arm + 2f))
+                }
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = if (isLeft) if (drawerOpen) "Home" else "All apps" else "Add",
+                color = Color(0xDDE8EAED),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium
+            )
+        }
+    }
+}
+
+@Composable
+private fun PhonePillButton(onClick: () -> Unit) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val pressDarken by animateFloatAsState(if (pressed) 0.15f else 0f, label = "press")
+
+    Box(
+        modifier = Modifier
+            .width(148.dp)
+            .height(52.dp)
+            .clip(RoundedCornerShape(50))
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(Modifier.fillMaxSize()) {
+            val corner = CornerRadius(size.height / 2f)
+
+            // outer shadow / raised edge
+            drawRoundRect(
+                color = Color(0xAA000000),
+                topLeft = Offset(0f, 2f),
+                size = size,
+                cornerRadius = corner
+            )
+
+            // main pill body
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0xFF3A3F46), Color(0xFF2A2E34), Color(0xFF16181C))
+                ),
+                cornerRadius = corner
+            )
+            // press darken
+            if (pressDarken > 0f) {
+                drawRoundRect(color = Color.Black.copy(alpha = pressDarken), cornerRadius = corner)
+            }
+
+            // top-lit border
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0x80FFFFFF), Color(0x18FFFFFF), Color(0x08FFFFFF))
+                ),
+                cornerRadius = corner,
+                style = Stroke(width = 1.dp.toPx())
+            )
+
+            // inner top gloss
+            drawRoundRect(
+                brush = Brush.verticalGradient(
+                    listOf(Color(0x18FFFFFF), Color.Transparent),
+                    startY = 0f, endY = size.height * 0.45f
+                ),
+                topLeft = Offset(3f, 3f),
+                size = Size(size.width - 6f, size.height * 0.45f),
+                cornerRadius = CornerRadius((size.height - 6f) / 2f)
+            )
+
+            // Green handset icon (left side)
+            val iconCx = size.width * 0.28f
+            val iconCy = size.height * 0.5f
+            drawHandsetIcon(iconCx, iconCy, size.height * 0.42f)
+        }
+
+        Row(
+            modifier = Modifier.padding(start = 28.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Spacer(Modifier.width(22.dp))
+            Text(
+                text = "Phone",
+                color = Color(0xFFF2F3F5),
+                fontSize = 18.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.2.sp
+            )
+        }
+    }
+}
+
+private fun DrawScope.drawHandsetIcon(cx: Float, cy: Float, size: Float) {
+    // Classic phone handset silhouette
+    val w = size * 0.95f
+    val h = size * 1.05f
+    val path = Path().apply {
+        // handset body as a rotated receiver shape
+        moveTo(cx - w * 0.45f, cy - h * 0.15f)
+        // top earpiece
+        cubicTo(cx - w * 0.55f, cy - h * 0.45f, cx - w * 0.25f, cy - h * 0.60f, cx - w * 0.05f, cy - h * 0.40f)
+        lineTo(cx + w * 0.05f, cy - h * 0.28f)
+        // middle arc
+        cubicTo(cx - w * 0.05f, cy - h * 0.05f, cx - w * 0.05f, cy + h * 0.05f, cx + w * 0.05f, cy + h * 0.28f)
+        // bottom mouthpiece
+        lineTo(cx - w * 0.05f, cy + h * 0.40f)
+        cubicTo(cx - w * 0.25f, cy + h * 0.60f, cx - w * 0.55f, cy + h * 0.45f, cx - w * 0.45f, cy + h * 0.15f)
+        // inner curve back up
+        cubicTo(cx - w * 0.30f, cy + h * 0.10f, cx - w * 0.20f, cy - h * 0.10f, cx - w * 0.45f, cy - h * 0.15f)
+        close()
+    }
+
+    // shadow
+    drawPath(path, color = Color(0x88000000), style = Stroke(width = 2f))
+
+    // green gradient fill
+    drawPath(
+        path = path,
+        brush = Brush.verticalGradient(
+            listOf(Color(0xFFAEEA6A), Color(0xFF8BC34A), Color(0xFF558B2F)),
+            startY = cy - h * 0.6f,
+            endY = cy + h * 0.6f
+        )
+    )
+    // glossy top reflection arc
+    val gloss = Path().apply {
+        moveTo(cx - w * 0.42f, cy - h * 0.18f)
+        cubicTo(cx - w * 0.48f, cy - h * 0.40f, cx - w * 0.28f, cy - h * 0.52f, cx - w * 0.10f, cy - h * 0.38f)
+        lineTo(cx - w * 0.14f, cy - h * 0.28f)
+        cubicTo(cx - w * 0.28f, cy - h * 0.38f, cx - w * 0.38f, cy - h * 0.30f, cx - w * 0.36f, cy - h * 0.18f)
+        close()
+    }
+    drawPath(gloss, color = Color(0x66FFFFFF))
+
+    // subtle outline
+    drawPath(path, color = Color(0x33000000), style = Stroke(width = 1f))
+}
