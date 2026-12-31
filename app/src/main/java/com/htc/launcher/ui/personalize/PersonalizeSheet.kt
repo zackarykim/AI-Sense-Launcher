@@ -1,4 +1,4 @@
-package com.htc.launcher.ui.personalize
+﻿package com.htc.launcher.ui.personalize
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -6,6 +6,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -19,14 +22,24 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.htc.launcher.data.persistence.LauncherSettings
 import com.htc.launcher.data.persistence.SceneEntity
+import com.htc.launcher.data.update.UpdateCheckResult
 import com.htc.launcher.ui.drawer.AppEntry
 import com.htc.launcher.ui.theme.SenseColors
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun PersonalizeSheet(
     settings: LauncherSettings,
     scenes: List<SceneEntity>,
     apps: List<AppEntry>,
+    updateCheck: UpdateCheckResult?,
+    updateChecking: Boolean,
+    updateDownloadProgress: Int,
+    updateStatus: String,
+    installedVersionName: String,
+    installedVersionCode: Int,
     onDismiss: () -> Unit,
     onApplyScene: (SceneEntity) -> Unit,
     onSaveScene: (String) -> Unit,
@@ -42,10 +55,14 @@ fun PersonalizeSheet(
     onToggleSquircle: () -> Unit,
     onToggleHaptics: () -> Unit,
     onManualCity: (String) -> Unit,
-    onUseDeviceLocation: () -> Unit
+    onUseDeviceLocation: () -> Unit,
+    onToggleAutoUpdateCheck: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDownloadAndInstallUpdate: () -> Unit,
 ) {
     var tab by remember { mutableIntStateOf(0) }
-    val tabs = listOf("Scenes", "Wallpaper", "Widgets", "Settings")
+    val hasUpdate = updateCheck?.updateAvailable == true
+    val tabs = listOf("Scenes", "Wallpaper", "Widgets", "Settings", "Updates")
 
     Box(
         Modifier
@@ -62,7 +79,6 @@ fun PersonalizeSheet(
                 .background(Color(0xFF1A1D21))
                 .clickable(enabled = false) {}
         ) {
-            // Header
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -71,10 +87,13 @@ fun PersonalizeSheet(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Personalize", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                if (hasUpdate) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(SenseColors.HtcGreen))
+                    Spacer(Modifier.width(8.dp))
+                }
                 TextButton(onClick = onDismiss) { Text("Done", color = SenseColors.HtcGreen) }
             }
 
-            // Tabs
             Row(Modifier.fillMaxWidth().background(Color(0xFF23272C)).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 tabs.forEachIndexed { i, name ->
                     val selected = tab == i
@@ -84,7 +103,15 @@ fun PersonalizeSheet(
                             .clickable { tab = i }
                             .padding(vertical = 8.dp),
                         contentAlignment = Alignment.Center
-                    ) { Text(name, color = Color.White, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal) }
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(name, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                            if (name == "Updates" && hasUpdate) {
+                                Spacer(Modifier.width(4.dp))
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(SenseColors.HtcGreen))
+                            }
+                        }
+                    }
                 }
             }
 
@@ -93,11 +120,22 @@ fun PersonalizeSheet(
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, apps)
                 3 -> SettingsTab(settings, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onManualCity, onUseDeviceLocation)
+                4 -> UpdatesTab(
+                    settings = settings,
+                    updateCheck = updateCheck,
+                    updateChecking = updateChecking,
+                    updateDownloadProgress = updateDownloadProgress,
+                    updateStatus = updateStatus,
+                    installedVersionName = installedVersionName,
+                    installedVersionCode = installedVersionCode,
+                    onToggleAutoUpdateCheck = onToggleAutoUpdateCheck,
+                    onCheckForUpdates = onCheckForUpdates,
+                    onDownloadAndInstallUpdate = onDownloadAndInstallUpdate
+                )
             }
         }
     }
 }
-
 @Composable
 private fun ScenesTab(
     scenes: List<SceneEntity>,
@@ -140,7 +178,7 @@ private fun ScenesTab(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(scene.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text(if (scene.isActive) "Active • ${scene.wallpaperName}" else scene.wallpaperName, color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Text(if (scene.isActive) "Active â€¢ ${scene.wallpaperName}" else scene.wallpaperName, color = Color(0xFFAAAAAA), fontSize = 11.sp)
                 }
                 TextButton(onClick = { onApply(scene) }) { Text("Apply", color = SenseColors.HtcGreen) }
                 if (!scene.isActive && scene.id !in setOf("scene_classic","scene_work","scene_clean")) {
@@ -175,7 +213,7 @@ private fun WallpaperTab(settings: LauncherSettings, onSet: (String, String, Str
                 }
                 Spacer(Modifier.width(12.dp))
                 Text(label, color = Color.White, modifier = Modifier.weight(1f))
-                if (selected) Text("✓", color = SenseColors.HtcGreen, fontWeight = FontWeight.Bold)
+                if (selected) Text("âœ“", color = SenseColors.HtcGreen, fontWeight = FontWeight.Bold)
             }
         }
         item {
@@ -199,7 +237,7 @@ private fun WidgetsTab(
         item { Text("Add to Home", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         item { SectionLabel("HTC Sense Widgets") }
         item { WidgetAddRow("HTC Clock & Weather", "Flip clock with weather") { onAddSense("clock_weather", 4, 2) } }
-        item { WidgetAddRow("Quick Settings", "Wi‑Fi, BT, flashlight, brightness") { onAddSense("quick_settings", 4, 1) } }
+        item { WidgetAddRow("Quick Settings", "Wiâ€‘Fi, BT, flashlight, brightness") { onAddSense("quick_settings", 4, 1) } }
         item { WidgetAddRow("People", "Favorite contacts") { onAddSense("people", 4, 2) } }
         item { WidgetAddRow("Friend Stream", "Social updates placeholder") { onAddSense("friend_stream", 4, 2) } }
         item { SectionLabel("Android Widgets") }
@@ -310,3 +348,109 @@ private fun ToggleRow(label: String, value: Boolean, onToggle: () -> Unit) {
         Switch(checked = value, onCheckedChange = { onToggle() }, colors = SwitchDefaults.colors(checkedTrackColor = SenseColors.HtcGreen))
     }
 }
+
+
+@Composable
+private fun UpdatesTab(
+    settings: LauncherSettings,
+    updateCheck: UpdateCheckResult?,
+    updateChecking: Boolean,
+    updateDownloadProgress: Int,
+    updateStatus: String,
+    installedVersionName: String,
+    installedVersionCode: Int,
+    onToggleAutoUpdateCheck: () -> Unit,
+    onCheckForUpdates: () -> Unit,
+    onDownloadAndInstallUpdate: () -> Unit,
+) {
+    val hasUpdate = updateCheck?.updateAvailable == true
+    val manifest = updateCheck?.manifest
+    val lastChecked = if (settings.updateLastCheck > 0L) {
+        SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()).format(Date(settings.updateLastCheck))
+    } else "Never"
+
+    Column(
+        Modifier.fillMaxSize().padding(12.dp).verticalScroll(rememberScrollState()),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text("Software Update", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+        Text("Check GitHub for the latest AI Sense Launcher release.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Installed version", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                Text("v$installedVersionName (code $installedVersionCode)", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Last checked: $lastChecked", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                val statusText = when {
+                    updateChecking -> "Checking for updates..."
+                    hasUpdate -> "Update available: v${manifest?.versionName} (code ${manifest?.versionCode})"
+                    updateCheck?.isUpToDate == true -> "You're up to date."
+                    updateStatus.isNotBlank() -> updateStatus
+                    else -> "Not checked yet."
+                }
+                Text(statusText, color = if (hasUpdate) SenseColors.HtcGreen else Color(0xFFDDDDDD), fontSize = 12.sp)
+            }
+        }
+
+        ToggleRow("Auto-check for updates (every 24h)", settings.autoUpdateCheck, onToggleAutoUpdateCheck)
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(
+                onClick = onCheckForUpdates,
+                enabled = !updateChecking,
+                colors = ButtonDefaults.buttonColors(containerColor = SenseColors.HtcGreenDark)
+            ) { Text(if (updateChecking) "Checking..." else "Check now") }
+            if (hasUpdate) {
+                Button(
+                    onClick = onDownloadAndInstallUpdate,
+                    enabled = updateDownloadProgress < 0 || updateDownloadProgress >= 100,
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A6A2A))
+                ) { Text(if (updateDownloadProgress in 0..99) "Downloading $updateDownloadProgress%" else "Download & install") }
+            }
+        }
+
+        if (updateDownloadProgress in 0..99) {
+            LinearProgressIndicator(
+                progress = { updateDownloadProgress / 100f },
+                modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                color = SenseColors.HtcGreen,
+                trackColor = Color(0xFF444444)
+            )
+        }
+
+        if (updateStatus.isNotBlank() && !updateChecking) {
+            Text(updateStatus, color = Color(0xFFCCCCCC), fontSize = 12.sp)
+        }
+
+        if (manifest != null && hasUpdate) {
+            SectionLabel("What's new")
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 220.dp)
+                    .clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp)
+            ) {
+                Text(
+                    text = buildString {
+                        if (manifest.publishedAt.isNotBlank()) append("Published: ${manifest.publishedAt}\n\n")
+                        append(manifest.notes.ifBlank { "No release notes provided." })
+                    },
+                    color = Color(0xFFE6E6E6),
+                    fontSize = 12.sp,
+                    modifier = Modifier.verticalScroll(rememberScrollState())
+                )
+            }
+            Text(
+                "Download source: ${manifest.apkUrl}",
+                color = Color(0xFF888888),
+                fontSize = 10.sp
+            )
+        }
+
+        Text(
+            "Updates install from the official AI Sense Launcher GitHub release APK. Android may ask you to allow installs from this app.",
+            color = Color(0xFF999999),
+            fontSize = 11.sp
+        )
+    }
+}
+
+

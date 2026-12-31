@@ -23,6 +23,9 @@ object SettingsKeys {
     val DRAWER_PAGINATED = booleanPreferencesKey("drawer_paginated")
     val WEATHER_LAST_JSON = stringPreferencesKey("weather_last_json")
     val WEATHER_LAST_TIME = longPreferencesKey("weather_last_time")
+    val AUTO_UPDATE_CHECK = booleanPreferencesKey("auto_update_check")
+    val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check")
+    val UPDATE_LAST_JSON = stringPreferencesKey("update_last_json")
 }
 
 data class LauncherSettings(
@@ -38,6 +41,9 @@ data class LauncherSettings(
     val manualCity: String = "",
     val useManualCity: Boolean = false,
     val drawerPaginated: Boolean = false,
+    val autoUpdateCheck: Boolean = true,
+    val updateLastCheck: Long = 0L,
+    val updateLastJson: String = "",
 )
 
 class SettingsRepository(private val context: Context) {
@@ -55,6 +61,9 @@ class SettingsRepository(private val context: Context) {
             manualCity = p[SettingsKeys.MANUAL_CITY] ?: "",
             useManualCity = p[SettingsKeys.USE_MANUAL_CITY] ?: false,
             drawerPaginated = p[SettingsKeys.DRAWER_PAGINATED] ?: false,
+            autoUpdateCheck = p[SettingsKeys.AUTO_UPDATE_CHECK] ?: true,
+            updateLastCheck = p[SettingsKeys.UPDATE_LAST_CHECK] ?: 0L,
+            updateLastJson = p[SettingsKeys.UPDATE_LAST_JSON] ?: "",
         )
     }
 
