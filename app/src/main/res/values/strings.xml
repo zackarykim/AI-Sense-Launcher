@@ -1,5 +1,5 @@
 ﻿<resources>
-    <string name="app_name">HTC Sense Launcher</string>
+    <string name="app_name">AI Sense Launcher</string>
     <string name="all_apps">All apps</string>
     <string name="phone">Phone</string>
     <string name="personalize">Personalize</string>
@@ -12,3 +12,4 @@
     <string name="apps">Apps</string>
     <string name="no_weather">Weather unavailable</string>
 </resources>
+

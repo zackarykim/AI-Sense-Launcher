@@ -12,5 +12,6 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "HTCSenseLauncher"
+rootProject.name = "AISenseLauncher"
 include(":app")
+
