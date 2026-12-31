@@ -2,9 +2,10 @@
   "versionCode": 3,
   "versionName": "1.2",
   "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.2.apk",
-  "sha256": "582e0ed262b4e642cd538306924d309bbb1ad2e2566a2f238c9d8a89c56f1586",
+  "sha256": "8d92ddb66fc24bfb6599a75989705617e976edad18af9bc7313056ccb2fc35be",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.2\n\n- Rebrand: Complete rename to AI Sense Launcher (com.aisense.launcher). No legacy brand-name references remain in the app.\n- New: Default Home prompt and Personalize > Settings Default Home App status/one-tap system home picker.\n- Fix: Flip clock spacing/overlap (metadata gap, compact weather graphic, condition label shadow, 16dp bottom margin).\n- Fix: Quick Settings now uses real vector icons with Sense green LED indicators and skeuomorphic depth.\n- Fix: Phone dock icon redrawn as a proper angled handset; dock bevel/lighting polished.\n- Fix: Personalize mojibake/labels fixed (Active bullet, readable wallpaper names, polished header).\n- New: App drawer search, A-Z rail, bottom dock close control, and optional Classic Sense Icon Frames.\n- Refresh: Crimson Streaks and Sense Grass wallpapers upgraded.\n- Note: v1.2 installs as a new app package (com.aisense.launcher). Uninstall the old package and set AI Sense Launcher as default Home."
+  "notes": "AI Sense Launcher v1.2\n\n- Rebrand: Complete rename to AI Sense Launcher (com.aisense.launcher). No legacy brand-name references remain in app source/resources.\n- New: Default Home prompt and Personalize > Settings Default Home App status/one-tap system home picker.\n- Fix: Flip clock spacing/overlap (metadata gap, compact weather graphic, condition label shadow, 16dp bottom margin).\n- Fix: Quick Settings now uses real vector icons with Sense green LED indicators and skeuomorphic depth.\n- Fix: Phone dock icon redrawn as a proper angled handset; dock bevel/lighting polished.\n- Fix: Personalize mojibake/labels fixed (Active bullet, readable wallpaper names, polished header).\n- New: App drawer search, A-Z rail, bottom dock close control, and optional Classic Sense Icon Frames.\n- Refresh: Crimson Streaks and Sense Grass wallpapers upgraded.\n- Note: v1.2 installs as a new app package (com.aisense.launcher). Uninstall the old package and set AI Sense Launcher as default Home."
 }
+
 

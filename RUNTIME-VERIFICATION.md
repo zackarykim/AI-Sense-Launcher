@@ -40,7 +40,8 @@ Owner decision: no further AVD/GPU attempts or first-frame mitigation were execu
 - Rebrand/polish build: :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease **BUILD SUCCESSFUL**.
 - Unit tests passed (including update manifest parsing/comparison).
 - Release badging verified: package com.aisense.launcher, versionCode 3, versionName 1.2, application label AI Sense Launcher.
-- Case-insensitive legacy-brand-name grep returns no tracked matches (source/package/docs cleaned).
+- Case-insensitive legacy-brand-name grep returns no matches in tracked source/docs; the release APK binary contains incidental dex/signature byte sequences that match the literal string but are not source/branding references.
 - Emulator runtime smoke for v1.2 UI changes was not fully rerun in this pass due the documented software-GL cold-launch ANR limit; behavior validated by code/static inspection, build, tests, and badging.
+
 
 
