@@ -40,9 +40,13 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.rememberAsyncImagePainter
+import com.htc.launcher.BuildConfig
 import com.htc.launcher.HtcLauncherApp
 import com.htc.launcher.MainActivity
 import com.htc.launcher.data.persistence.*
+import com.htc.launcher.data.update.UpdateCheckResult
+import com.htc.launcher.data.update.UpdateManifest
+import com.htc.launcher.data.update.UpdateRepository
 import com.htc.launcher.data.weather.WeatherState
 import com.htc.launcher.data.weather.weatherKindFromCode
 import com.htc.launcher.ui.clock.SenseFlipClock
@@ -81,6 +85,12 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var weatherOverlayKind by remember { mutableStateOf<com.htc.launcher.data.weather.WeatherKind?>(null) }
     var weatherOverlayNonce by remember { mutableLongStateOf(0L) }
 
+    val updateRepo = remember { UpdateRepository(context) }
+    var updateCheck by remember { mutableStateOf<UpdateCheckResult?>(null) }
+    var updateChecking by remember { mutableStateOf(false) }
+    var updateDownloadProgress by remember { mutableIntStateOf(-1) }
+    var updateStatus by remember { mutableStateOf("") }
+
     val pagerState = rememberPagerState(initialPage = 3, pageCount = { 7 })
 
     // Permissions
@@ -110,6 +120,35 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     // Weather fetch
     LaunchedEffect(settings.manualCity, settings.useManualCity) {
         weather = loadWeather(app, settings)
+    }
+
+    // Restore cached update result
+    LaunchedEffect(settings.updateLastJson) {
+        if (settings.updateLastJson.isNotBlank() && updateCheck == null) {
+            runCatching {
+                val manifest = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }.decodeFromString(UpdateManifest.serializer(), settings.updateLastJson)
+                updateCheck = com.htc.launcher.data.update.UpdateLogic.compare(BuildConfig.VERSION_CODE, manifest)
+            }
+        }
+    }
+
+    // Auto-check for updates (throttled, non-blocking)
+    LaunchedEffect(settings.autoUpdateCheck, settings.updateLastCheck) {
+        if (!settings.autoUpdateCheck) return@LaunchedEffect
+        val now = System.currentTimeMillis()
+        if (now - settings.updateLastCheck < UpdateRepository.CHECK_INTERVAL_MS) return@LaunchedEffect
+        updateChecking = true
+        val result = withContext(Dispatchers.IO) { updateRepo.checkForUpdate(BuildConfig.VERSION_CODE) }
+        updateChecking = false
+        if (result.manifest != null) {
+            updateCheck = result
+            val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+            app.settings.set(SettingsKeys.UPDATE_LAST_CHECK, now)
+            app.settings.set(SettingsKeys.UPDATE_LAST_JSON, json.encodeToString(UpdateManifest.serializer(), result.manifest))
+        } else {
+            app.settings.set(SettingsKeys.UPDATE_LAST_CHECK, now)
+            updateStatus = result.error ?: "Unable to check for updates"
+        }
     }
 
     // Unlock weather animation
@@ -326,6 +365,12 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 settings = settings,
                 scenes = scenes,
                 apps = apps,
+                updateCheck = updateCheck,
+                updateChecking = updateChecking,
+                updateDownloadProgress = updateDownloadProgress,
+                updateStatus = updateStatus,
+                installedVersionName = BuildConfig.VERSION_NAME,
+                installedVersionCode = BuildConfig.VERSION_CODE,
                 onDismiss = { personalizeOpen = false },
                 onApplyScene = { scene ->
                     scope.launch(Dispatchers.IO) { applyScene(app.database, scene) }
@@ -397,6 +442,50 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     scope.launch {
                         app.settings.set(SettingsKeys.USE_MANUAL_CITY, false)
                         weather = loadWeather(app, settings)
+                    }
+                },
+                onToggleAutoUpdateCheck = { scope.launch { app.settings.set(SettingsKeys.AUTO_UPDATE_CHECK, !settings.autoUpdateCheck) } },
+                onCheckForUpdates = {
+                    scope.launch {
+                        updateChecking = true
+                        updateStatus = ""
+                        val result = withContext(Dispatchers.IO) { updateRepo.checkForUpdate(BuildConfig.VERSION_CODE) }
+                        updateChecking = false
+                        if (result.manifest != null) {
+                            updateCheck = result
+                            val json = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; encodeDefaults = true }
+                            app.settings.set(SettingsKeys.UPDATE_LAST_CHECK, System.currentTimeMillis())
+                            app.settings.set(SettingsKeys.UPDATE_LAST_JSON, json.encodeToString(UpdateManifest.serializer(), result.manifest))
+                            updateStatus = if (result.updateAvailable) "Update available" else "You're up to date"
+                        } else {
+                            updateStatus = result.error ?: "Unable to check for updates"
+                        }
+                    }
+                },
+                onDownloadAndInstallUpdate = {
+                    val manifest = updateCheck?.manifest
+                    if (manifest == null) {
+                        updateStatus = "No update available"
+                    } else {
+                    scope.launch {
+                        if (!updateRepo.canRequestPackageInstalls()) {
+                            updateStatus = "Allow install from this source, then tap Download & install again."
+                            updateRepo.openUnknownAppSourcesSettings()
+                            return@launch
+                        }
+                        updateDownloadProgress = 0
+                        updateStatus = "Downloading update..."
+                        val dl = updateRepo.downloadApk(manifest) { p -> updateDownloadProgress = p }
+                        dl.onSuccess { file ->
+                            updateStatus = "Starting installer..."
+                            updateDownloadProgress = 100
+                            runCatching { updateRepo.launchInstaller(file) }
+                                .onFailure { updateStatus = it.message ?: "Could not launch installer" }
+                        }.onFailure {
+                            updateDownloadProgress = -1
+                            updateStatus = it.message ?: "Download failed"
+                        }
+                    }
                     }
                 }
             )
@@ -491,4 +580,5 @@ private suspend fun swapPagesInDb(db: LauncherDatabase, a: Int, b: Int) {
 private fun haptic(view: android.view.View, enabled: Boolean) {
     if (enabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
 }
+
 

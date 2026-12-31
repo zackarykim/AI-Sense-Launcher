@@ -1,0 +1,9 @@
+﻿{
+  "versionCode": 2,
+  "versionName": "1.1",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.1.apk",
+  "sha256": "bcb74f7a83f63a5ec895b859630abc22446bb61ba55a6bf032d7dd8e0021ff7a",
+  "publishedAt": "2026-12-31",
+  "minSupportedVersionCode": 1,
+  "notes": "AI Sense Launcher v1.1\n\n- New: In-launcher Software Update checker and self-update flow (Personalize > Updates). Checks GitHub for new versions, shows release notes, downloads the APK, and launches the installer.\n- New: Auto-check for updates on launch (throttled to once per 24 hours, toggleable in Settings; defaults on) with an update-available badge.\n- Fix: Weather location lookup now times out and falls back to the manual/default city instead of hanging on Loading.\n- Fix: Flip clock date line spacing adjusted so the date renders fully above the clock cards.\n- Docs: Added release/changelog/update manifest and publishing instructions."
+}
