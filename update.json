@@ -1,9 +1,9 @@
 {
-  "versionCode": 16,
-  "versionName": "1.7.0",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.7.0.apk",
-  "sha256": "ef4f9688f243594056754d0362eee431bbed9c2188ed789135c125f26c254f9c",
+  "versionCode": 17,
+  "versionName": "1.7.1",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.7.1.apk",
+  "sha256": "9d9065c26fbb630cac8c13af4d9cc2ee25c7925126c616c0272d71849d7fd183",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.7.0\n\n- Android app-widget long-press action sheet with Remove/Resize/App info/Move, resize persistence, and host resize.\n- Default home panel persistence with Leap HOME marker and Personalize setting.\n- Leap open/close respects reduced motion (instant when animator duration scale is 0)."
+  "notes": "AI Sense Launcher v1.7.1\n\n- Fix default home panel startup jump with a loading gate so the selected panel opens without a visible page-3 flash.\n- Widget resize: visible on-widget resize frame/handle, granular span-based height, and host view/options refresh on resize.\n- Move action labeled as armed drag with explicit hint (vertical-list layout keeps spanX saved but not spatially placed in a 2D grid)."
 }

@@ -10,6 +10,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,6 +78,8 @@ fun WidgetGridPage(
     onAppWidgetLongPress: ((WorkspaceItemEntity) -> Unit)? = null,
     forceDragItemId: String? = null,
     onForceDragConsumed: () -> Unit = {},
+    resizeItemId: String? = null,
+    onResizeSpanY: ((WorkspaceItemEntity, Int) -> Unit)? = null,
     draggingItemId: String? = null,
     dragTargetCell: Pair<Int, Int>? = null,
     modifier: Modifier = Modifier
@@ -134,13 +137,14 @@ fun WidgetGridPage(
         Column(modifier = Modifier.fillMaxSize()) {
             val sorted = items.sortedWith(compareBy({ it.cellY }, { it.cellX }))
             sorted.forEachIndexed { index, item ->
+                val cellUnitDp = 100.dp
                 val heightDp = when {
                     item.type == "sense_widget" && item.senseWidgetType == "clock_weather" -> 210.dp
                     item.type == "sense_widget" && item.senseWidgetType == "headlines" -> 210.dp
                     item.type == "sense_widget" && item.senseWidgetType == "music_controller" -> 90.dp
                     item.type == "sense_widget" && item.senseWidgetType == "photo_stack" && item.spanY >= 3 -> 280.dp
                     item.type == "sense_widget" && item.senseWidgetType == "photo_stack" -> 180.dp
-                    item.spanY >= 2 -> 180.dp
+                    item.type == "widget" -> (cellUnitDp.value * item.spanY.coerceAtLeast(1)).dp
                     item.spanY == 1 && item.type == "sense_widget" -> 90.dp
                     else -> 96.dp
                 }
@@ -152,10 +156,12 @@ fun WidgetGridPage(
                         .offset { if (draggingId == item.id) IntOffset(0, dragDy.roundToInt()) else IntOffset.Zero }
                         .graphicsLayer { if (isDragging) { alpha = 0f } }
                         .padding(4.dp)
-                        .pointerInput(item.id, sorted.size) {
+                        .then(if (resizeItemId == item.id && item.type == "widget") Modifier.border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)) else Modifier)
+                        .pointerInput(item.id, sorted.size, forceDragItemId, resizeItemId) {
                             val slopPx = 10.dp.toPx()
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
+                                if (resizeItemId == item.id) return@awaitEachGesture
                                 val startPos = down.position
                                 // explicit 350ms long-press with <10dp movement slop guard
                                 val cancelled = withTimeoutOrNull(350L) {
@@ -222,6 +228,48 @@ fun WidgetGridPage(
                         "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
                         "folder" -> FolderShortcut(item, settings.iconFrames, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
                         "app" -> AppShortcut(item, settings.iconSquircle, settings.iconFrames, { bounds -> onLaunchApp(item.packageName ?: "", item.componentName, bounds) }) { onRemoveItem(item) }
+                    }
+                    if (resizeItemId == item.id && item.type == "widget") {
+                        // Visible resize frame (vertical-list layout: height/spanY is real; spanX not spatially applied)
+                        Box(Modifier.matchParentSize().border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)))
+                        // corner handles
+                        Box(Modifier.align(Alignment.TopStart).padding(2.dp).size(14.dp).background(SenseColors.SenseGreen, RoundedCornerShape(2.dp)))
+                        Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(14.dp).background(SenseColors.SenseGreen, RoundedCornerShape(2.dp)))
+                        Box(Modifier.align(Alignment.BottomStart).padding(2.dp).size(14.dp).background(SenseColors.SenseGreen, RoundedCornerShape(2.dp)))
+                        Box(
+                            Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(2.dp)
+                                .size(28.dp)
+                                .background(SenseColors.SenseGreen, RoundedCornerShape(4.dp))
+                                .pointerInput(item.id, item.spanY) {
+                                    var acc = 0f
+                                    detectDragGestures { change, dragAmount ->
+                                        change.consume()
+                                        acc += dragAmount.y
+                                        val step = 100.dp.toPx()
+                                        val deltaRows = (acc / step).toInt()
+                                        if (deltaRows != 0) {
+                                            val next = (item.spanY + deltaRows).coerceIn(1, 6)
+                                            if (next != item.spanY) {
+                                                onResizeSpanY?.invoke(item, next)
+                                                acc -= deltaRows * step
+                                            } else {
+                                                acc = 0f
+                                            }
+                                        }
+                                    }
+                                }
+                        )
+                        Box(
+                            Modifier
+                                .align(Alignment.TopCenter)
+                                .padding(top = 4.dp)
+                                .background(Color(0xAA000000), RoundedCornerShape(8.dp))
+                                .padding(horizontal = 8.dp, vertical = 3.dp)
+                        ) {
+                            Text("Resize: height ${item.spanY} row(s)", color = Color.White, fontSize = 10.sp)
+                        }
                     }
                 }
             }
@@ -313,12 +361,22 @@ private fun AppWidgetHostView(
         }
         return
     }
+    val density = LocalDensity.current
+    val widthDp = (item.spanX.coerceAtLeast(1) * 100)
+    val heightDp = (item.spanY.coerceAtLeast(1) * 100)
     AndroidView(
         factory = { ctx ->
             val hostView = appWidgetHost.createView(ctx, widgetId, info)
             hostView.setAppWidget(widgetId, info)
             hostView.layoutParams = FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
             hostView
+        },
+        update = { hostView ->
+            try {
+                @Suppress("DEPRECATION")
+                hostView.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
+            } catch (_: Exception) {}
+            hostView.requestLayout()
         },
         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
     )

@@ -146,9 +146,11 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var updateStatus by remember { mutableStateOf("") }
 
     val pagerState = rememberPagerState(initialPage = 3, pageCount = { 7 })
+    var homeApplied by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        val home = app.settings.getDefaultHomePage()
+        val home = app.settings.getDefaultHomePage().coerceIn(0, 6)
         if (home != pagerState.currentPage) pagerState.scrollToPage(home)
+        homeApplied = true
     }
     val density = LocalDensity.current
     val statusBarTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
@@ -302,6 +304,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
 
         // Workspace pager
         val pagerOffset = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 6f)
+        if (!homeApplied) {
+            Box(Modifier.fillMaxSize().background(Color.Black))
+        }
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -561,6 +566,35 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     onAppWidgetLongPress = { item -> widgetActionItem = item },
                     forceDragItemId = forceDragWidgetId,
                     onForceDragConsumed = { forceDragWidgetId = null },
+                    resizeItemId = resizeWidgetItem?.id,
+                    onResizeSpanY = { item, newSpanY ->
+                        val pageItems = workspaceItems.filter { it.page == item.page && it.id != item.id }
+                        val collides = pageItems.any { other ->
+                            val r1 = item.cellX until (item.cellX + item.spanX.coerceAtLeast(1))
+                            val r2 = other.cellX until (other.cellX + other.spanX.coerceAtLeast(1))
+                            val q1 = item.cellY until (item.cellY + newSpanY)
+                            val q2 = other.cellY until (other.cellY + other.spanY.coerceAtLeast(1))
+                            r1.any { it in r2 } && q1.any { it in q2 }
+                        }
+                        val inBounds = (item.cellY + newSpanY) <= settings.gridRows
+                        if (!collides && inBounds) {
+                            val updated = item.copy(spanY = newSpanY)
+                            resizeWidgetItem = updated
+                            scope.launch(Dispatchers.IO) { app.database.workspaceDao().upsert(updated) }
+                            val wid = item.appWidgetId
+                            if (wid != null) {
+                                try {
+                                    val options = android.os.Bundle()
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, updated.spanX.coerceAtLeast(1) * 100)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, updated.spanX.coerceAtLeast(1) * 100)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, newSpanY * 100)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, newSpanY * 100)
+                                    activity.appWidgetManager.updateAppWidgetOptions(wid, options)
+                                    activity.appWidgetHost.appWidgetIds // no-op touch; host view updates via AndroidView update block
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    },
                     draggingItemId = if (homeDragActive) homeDragItem?.id else null,
                     dragTargetCell = if ((drawerDragActive || homeDragActive) && page == pagerState.currentPage) dragTargetCell else null,
                     modifier = Modifier.fillMaxSize()
@@ -900,9 +934,10 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 ) {
                     Text("Widget options", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(10.dp))
-                    ActionSheetRow("Move") {
+                    ActionSheetRow("Move (long-press to drag)") {
                         forceDragWidgetId = actionWidget.id
                         widgetActionItem = null
+                        Toast.makeText(context, "Move armed: long-press the widget, then drag to reposition.", Toast.LENGTH_SHORT).show()
                     }
                     if (canResize) {
                         ActionSheetRow("Resize") {
@@ -938,7 +973,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             val widgetId = resizing.appWidgetId
             val info = remember(widgetId) { widgetId?.let { activity.appWidgetManager.getAppWidgetInfo(it) } }
             val cellWdp = (360 / settings.gridCols).coerceAtLeast(60)
-            val cellHdp = 90
+            val cellHdp = 100
             val minW = ((info?.minWidth ?: cellWdp) + cellWdp - 1) / cellWdp
             val minH = ((info?.minHeight ?: cellHdp) + cellHdp - 1) / cellHdp
             val maxW = settings.gridCols
@@ -956,9 +991,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 }
             }
             val canApply = !collides(spanX, spanY) && (resizing.cellX + spanX) <= settings.gridCols && (resizing.cellY + spanY) <= settings.gridRows
-            Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { resizeWidgetItem = null }, contentAlignment = Alignment.Center) {
+            Box(Modifier.fillMaxSize().background(Color(0x33000000)).clickable { resizeWidgetItem = null }, contentAlignment = Alignment.BottomCenter) {
                 Column(
-                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                    modifier = Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
                         .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
                         .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
                         .clickable(enabled = false) {}
@@ -966,10 +1001,12 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 ) {
                     Text("Resize widget", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Text("Grid size: ${spanX} x ${spanY} cells (min ${minW.coerceAtLeast(1)}x${minH.coerceAtLeast(1)}, max ${maxW}x${maxH})", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                    Text("Size: ${spanX} x ${spanY} rows (min ${minW.coerceAtLeast(1)}x${minH.coerceAtLeast(1)}, max ${maxW}x${maxH})", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                    Spacer(Modifier.height(4.dp))
+                    Text("Vertical-list layout: height applies visually; width is saved for widget options but not spatially placed in a 2D grid. Collision check is vertical/bounds-based.", color = Color(0xFFB8D7B8), fontSize = 11.sp)
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Width", color = Color.White, modifier = Modifier.width(60.dp))
+                        Text("Width*", color = Color.White, modifier = Modifier.width(60.dp))
                         TextButton(onClick = { spanX = (spanX - 1).coerceIn(minW.coerceAtLeast(1), maxW) }) { Text("-", color = SenseColors.SenseGreen) }
                         Text("$spanX", color = Color.White)
                         TextButton(onClick = { spanX = (spanX + 1).coerceIn(minW.coerceAtLeast(1), maxW) }) { Text("+", color = SenseColors.SenseGreen) }

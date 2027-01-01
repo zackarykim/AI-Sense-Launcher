@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## v1.7.1 (2026-12-31) - versionCode 17
+
+- Default home panel: startup uses a loading gate so the persisted home panel opens without a visible page-3 jump (clamped 0-6).
+- Widget resize fidelity: visible on-widget resize frame/corner handles and bottom drag handle for vertical span; granular span-based height (100dp/row) instead of 96/180 buckets; AndroidView update block calls updateAppWidgetSize and resize apply updates AppWidget options.
+- Move UX: action labeled "Move (long-press to drag)" with explicit armed-drag hint (same-gesture handoff not feasible in current overlay/list gesture model).
+- Limitation (documented): workspace is a vertical list, so spanX is persisted/options-updated but not spatially placed in a 2D grid; collision/bounds checks are vertical/bounds-based.
+
 ## v1.7.0 (2026-12-31) - versionCode 16
 
 - App-widget long-press action sheet: Remove (deletes widget host id), Resize (grid-span dialog with min/max/collision checks, persists and updates AppWidget options), App info, and Move (arms drag).
