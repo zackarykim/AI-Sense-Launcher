@@ -77,6 +77,7 @@ data class WeatherState(
     val weatherCode: Int = 0,
     val isDay: Boolean = true,
     val isLoaded: Boolean = false,
+    val lastUpdatedMillis: Long = 0L,
     val error: String? = null
 )
 
@@ -243,7 +244,8 @@ class WeatherRepository(private val context: Context) {
             lowF = (daily?.min?.firstOrNull() ?: current?.temperature ?: 0.0).toInt(),
             weatherCode = code,
             isDay = (current?.isDay ?: 1) == 1,
-            isLoaded = true
+            isLoaded = true,
+            lastUpdatedMillis = System.currentTimeMillis()
         )
     }
 
@@ -270,7 +272,8 @@ class WeatherRepository(private val context: Context) {
             lowF = (daily?.min?.firstOrNull() ?: current?.temperature ?: 0.0).toInt(),
             weatherCode = code,
             isDay = (current?.isDay ?: 1) == 1,
-            isLoaded = true
+            isLoaded = true,
+            lastUpdatedMillis = System.currentTimeMillis()
         )
         val hourly = buildList {
             val times = resp.hourly?.time.orEmpty()

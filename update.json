@@ -1,9 +1,9 @@
 {
-  "versionCode": 33,
-  "versionName": "1.8.14",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.14.apk",
-  "sha256": "9e0c3b8883c2f31205232d15f9cf4b8f06f46134fec35adce860323073a765e1",
+  "versionCode": 34,
+  "versionName": "1.8.15",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.15.apk",
+  "sha256": "d30659c114db92d5e3d48dbd7406eba03e3250f21020c8d4e68f0b83103d3289",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.14\n\n- B1 fix: Agenda widget now shows formatted start/end times for non-all-day events (all-day unchanged).\n- Includes v1.8.13 Agenda/Search widgets."
+  "notes": "AI Sense Launcher v1.8.15\n\n- Music widget: tap artwork/title opens active music app; clearer no-session/notification-access states.\n- Weather/clock: manual refresh with last-updated/error state and manual-city/location fallback guidance; stale data preserved on failed refresh.\n- Drag/drop: small edge auto-advance feel polish (no correctness regression)."
 }

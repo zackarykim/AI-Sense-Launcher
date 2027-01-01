@@ -50,6 +50,7 @@ fun SenseFlipClock(
     onWeatherIconClick: () -> Unit,
     onTemperatureClick: () -> Unit,
     onCityClick: () -> Unit,
+    onRefresh: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -229,6 +230,26 @@ fun SenseFlipClock(
                     text = weather.condition.ifBlank { "Partly Cloudy" },
                     color = Color(0xFFCFD4DC),
                     fontSize = 12.sp,
+                    style = androidx.compose.ui.text.TextStyle(
+                        shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                    )
+                )
+                Spacer(Modifier.height(2.dp))
+                val statusText = when {
+                    weather.error != null && weather.isLoaded -> "Update failed · tap to retry"
+                    weather.error != null && !weather.isLoaded -> "Weather unavailable · tap to retry"
+                    weather.lastUpdatedMillis > 0L -> {
+                        val fmt = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, java.util.Locale.getDefault())
+                        "Updated ${fmt.format(java.util.Date(weather.lastUpdatedMillis))} · tap to refresh"
+                    }
+                    else -> "Tap to refresh"
+                }
+                Text(
+                    text = statusText,
+                    color = if (weather.error != null) Color(0xFFFFCC80) else Color(0xFF9FB0A0),
+                    fontSize = 9.sp,
+                    maxLines = 1,
+                    modifier = Modifier.clickable(interactionSource = noRipple, indication = null) { onRefresh() },
                     style = androidx.compose.ui.text.TextStyle(
                         shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                     )

@@ -81,13 +81,34 @@ fun SenseMusicControllerWidget(modifier: Modifier = Modifier) {
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        val openMusicApp = {
+            val pkg = controller?.packageName
+            val launch = if (!pkg.isNullOrBlank()) context.packageManager.getLaunchIntentForPackage(pkg) else null
+            try {
+                if (launch != null) {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(launch)
+                } else {
+                    val fallback = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MUSIC).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(fallback)
+                }
+            } catch (_: Exception) {
+                try {
+                    context.startActivity(Intent(Intent.ACTION_VIEW).setData(android.net.Uri.parse("market://search?q=music&c=apps")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(context, "No music app available", android.widget.Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
         // Album art
         Box(
             modifier = Modifier
                 .size(62.dp)
                 .clip(RoundedCornerShape(8.dp))
                 .background(Color(0xFF3A3F46))
-                .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(8.dp)),
+                .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(8.dp))
+                .clickable { openMusicApp() },
             contentAlignment = Alignment.Center
         ) {
             val bmp = art
@@ -100,7 +121,7 @@ fun SenseMusicControllerWidget(modifier: Modifier = Modifier) {
 
         Spacer(Modifier.width(10.dp))
 
-        Column(Modifier.weight(1f)) {
+        Column(Modifier.weight(1f).clickable { openMusicApp() }) {
             Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
             Text(artist, color = Color(0xFFBBBBBB), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -114,6 +135,9 @@ fun SenseMusicControllerWidget(modifier: Modifier = Modifier) {
                         try { context.startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
                     }
                 )
+            } else if (controller == null) {
+                Spacer(Modifier.height(4.dp))
+                Text("No active media session", color = Color(0xFF999999), fontSize = 10.sp)
             }
         }
 

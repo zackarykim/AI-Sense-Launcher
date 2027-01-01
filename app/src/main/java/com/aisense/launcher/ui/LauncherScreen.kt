@@ -459,6 +459,22 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     },
                     onTemperatureTap = { showForecastSheet = true },
                     onCityTap = { showCityPicker = true },
+                    onRefreshWeather = {
+                        scope.launch {
+                            val before = weather
+                            val updated = loadWeather(app, settings)
+                            weather = if (updated.error != null && before.isLoaded) {
+                                before.copy(error = updated.error)
+                            } else {
+                                updated
+                            }
+                            if (updated.error != null && !settings.useManualCity) {
+                                Toast.makeText(context, "Location unavailable. Set a manual city in Personalize > Settings.", Toast.LENGTH_LONG).show()
+                            } else if (updated.error != null) {
+                                Toast.makeText(context, "Weather update failed. Check city or network.", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    },
                     onFolderOpen = { openFolderItem = it },
                     onLongPressEmpty = { if (!homeDragActive && !drawerDragActive) quickMenuOpen = true },
                     onPinchIn = { showLeap = true },
@@ -828,6 +844,7 @@ dockPhoneDropTarget = false
                     onWeatherTap = {},
                     onTemperatureTap = {},
                     onCityTap = {},
+                    onRefreshWeather = {},
                     onLongPressEmpty = {},
                     onPinchIn = {},
                     modifier = Modifier.fillMaxSize()
@@ -1848,11 +1865,11 @@ dockPhoneDropTarget = false
                 return col to row
             }
 
-            // Edge auto-advance while holding near left/right edge (36dp, 450ms)
+            // Edge auto-advance while holding near left/right edge (44dp, 350ms)
             val edgeHoverDir = remember(drawerDragPos, homeDragPos, drawerDragActive, homeDragActive) {
                 val pos = if (drawerDragActive) drawerDragPos else homeDragPos
                 val w = workspaceBounds.width
-                val edgePx = with(density) { 36.dp.toPx() }
+                val edgePx = with(density) { 44.dp.toPx() }
                 when {
                     w <= 0f -> 0
                     pos.x < workspaceBounds.left + edgePx -> -1
@@ -1862,10 +1879,10 @@ dockPhoneDropTarget = false
             }
             LaunchedEffect(edgeHoverDir, drawerDragActive, homeDragActive, pagerState.currentPage) {
                 if ((drawerDragActive || homeDragActive) && edgeHoverDir != 0) {
-                    kotlinx.coroutines.delay(450)
+                    kotlinx.coroutines.delay(350)
                     val pos = if (drawerDragActive) drawerDragPos else homeDragPos
                     val w = workspaceBounds.width
-                    val edgePx = with(density) { 36.dp.toPx() }
+                    val edgePx = with(density) { 44.dp.toPx() }
                     val stillDir = when {
                         w <= 0f -> 0
                         pos.x < workspaceBounds.left + edgePx -> -1

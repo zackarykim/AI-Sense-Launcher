@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.15 (2027-01-01) - versionCode 34
+
+- P1 Music widget parity: tap artwork/title opens active music app (safe fallback), clearer no-session state while keeping play/pause/next/prev and notification-access CTA.
+- P1 Weather/clock reliability: manual refresh affordance with last-updated/error status; failed refresh preserves stale data and gives manual-city/location fallback guidance; existing tap zones preserved.
+- Refinement: small drag/drop edge auto-advance feel polish (44dp/350ms) with no correctness regression.
+
 ## v1.8.14 (2027-01-01) - versionCode 33
 
 - B1 fix (UAT): Agenda widget formats non-all-day event start/end times correctly (all-day label unchanged).

@@ -71,6 +71,7 @@ fun WidgetGridPage(
     onWeatherTap: () -> Unit,
     onTemperatureTap: () -> Unit = {},
     onCityTap: () -> Unit = {},
+    onRefreshWeather: () -> Unit = {},
     onFolderOpen: (WorkspaceItemEntity) -> Unit = {},
     onLongPressEmpty: () -> Unit,
     onPinchIn: () -> Unit,
@@ -246,7 +247,7 @@ fun WidgetGridPage(
                         }
                 ) {
                     when (item.type) {
-                        "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap) { onRemoveItem(item) }
+                        "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap, onRefreshWeather) { onRemoveItem(item) }
                         "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
                         "folder" -> FolderShortcut(item, settings.iconFrames, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
                         "shortcut" -> ShortcutIcon(item, settings.iconSquircle, settings.iconFrames, onClick = { onLaunchShortcut(item) }, onLongClick = {})
@@ -335,6 +336,7 @@ private fun SenseWidgetHost(
     onWeatherTap: () -> Unit,
     onTemperatureTap: () -> Unit,
     onCityTap: () -> Unit,
+    onRefreshWeather: () -> Unit = {},
     onRemove: () -> Unit
 ) {
     when (item.senseWidgetType) {
@@ -345,6 +347,7 @@ private fun SenseWidgetHost(
             onWeatherIconClick = onWeatherTap,
             onTemperatureClick = onTemperatureTap,
             onCityClick = onCityTap,
+            onRefresh = onRefreshWeather,
             modifier = Modifier.fillMaxWidth()
         )
         "headlines" -> SenseHeadlinesWidget(
