@@ -9,8 +9,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -35,6 +38,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -42,6 +46,7 @@ import com.aisense.launcher.ui.theme.SenseColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.math.roundToInt
 
 data class AppEntry(
     val label: String,
@@ -88,11 +93,44 @@ fun SenseAppDrawer(
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
 
+    var dragOffsetY by remember { mutableFloatStateOf(0f) }
+    val atTop by remember {
+        derivedStateOf {
+            gridState.firstVisibleItemIndex == 0 && gridState.firstVisibleItemScrollOffset == 0
+        }
+    }
     Box(
         modifier = modifier
+            .offset { IntOffset(0, dragOffsetY.roundToInt()) }
             .background(Brush.verticalGradient(listOf(Color(0xF2111316), Color(0xF81A1D21), Color(0xFC111316))))
             .statusBarsPadding()
             .navigationBarsPadding()
+            .pointerInput(atTop) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    var totalDy = 0f
+                    var totalDx = 0f
+                    var decided = false
+                    var closing = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: break
+                        if (!change.pressed) break
+                        val delta = change.positionChange()
+                        totalDx += delta.x
+                        totalDy += delta.y
+                        if (!decided && (kotlin.math.abs(totalDx) > 18f || kotlin.math.abs(totalDy) > 18f)) {
+                            decided = true
+                            closing = atTop && totalDy > 24f && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.2f
+                        }
+                        if (closing) {
+                            dragOffsetY = totalDy.coerceAtLeast(0f)
+                            change.consume()
+                        }
+                    }
+                    if (closing && totalDy > 140f) onClose() else dragOffsetY = 0f
+                }
+            }
     ) {
         Column(Modifier.fillMaxSize()) {
             // Header with search

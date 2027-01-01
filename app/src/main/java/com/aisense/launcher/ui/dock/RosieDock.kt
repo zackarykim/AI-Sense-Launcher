@@ -48,8 +48,8 @@ fun RosieDock(
     val navBars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomInset = maxOf(navBars, 8.dp)
 
-    val dockHeight = 96.dp
-    val edgeHeight = 72.dp
+    val dockHeight = 124.dp
+    val edgeHeight = 86.dp
     val totalHeight = dockHeight + bottomInset
 
     val pageOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction
@@ -170,9 +170,7 @@ fun RosieDock(
             }
             drawPath(
                 path = highlightPath,
-                brush = Brush.horizontalGradient(
-                    listOf(SenseColors.DockSpecularFade, SenseColors.DockSpecular, SenseColors.DockSpecular, SenseColors.DockSpecularFade)
-                ),
+                color = Color(0x73FFFFFF),
                 style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
             )
 
@@ -247,48 +245,33 @@ fun RosieDock(
                 return kotlin.math.atan2(y2 - y1, (x + dx).coerceIn(0f, w) - (x - dx).coerceIn(0f, w))
             }
 
-            val trackWidth = w * 0.44f
-            val trackLeft = (w - trackWidth) / 2f
-            val slotW = trackWidth / pageCount
-            val clampedOffset = pageOffset.coerceIn(0f, (pageCount - 1).toFloat())
-            val pillCenterX = trackLeft + clampedOffset * slotW + slotW / 2f
-            val pillW = slotW * 0.92f
-            val pillH = 5.dp.toPx()
+            val margin = 24.dp.toPx()
+            val trackSpanWidth = (w - margin * 2f).coerceAtLeast(1f)
+            val total = pageCount.coerceAtLeast(1)
+            val sliderWidth = (trackSpanWidth / total).coerceIn(36.dp.toPx(), 84.dp.toPx())
+            val pillH = 5.5.dp.toPx()
+            val pageProgress = ((pagerState.currentPage + pagerState.currentPageOffsetFraction) / (total - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
+            val minX = margin
+            val maxX = w - margin - sliderWidth
+            val pillLeft = minX + (maxX - minX) * pageProgress
+            val pillCenterX = pillLeft + sliderWidth / 2f
 
-            // draw small track dots/slots along the curve
-            for (i in 0 until pageCount) {
-                val cx = trackLeft + i * slotW + slotW / 2f
-                val cy = dockCurveY(cx) - 10.dp.toPx()
-                val angle = dockCurveTangent(cx)
-                drawIntoCanvas { canvas ->
-                    canvas.save()
-                    canvas.rotate(Math.toDegrees(angle.toDouble()).toFloat(), cx, cy)
-                    drawRoundRect(
-                        color = Color(0x33000000),
-                        topLeft = Offset(cx - slotW * 0.42f, cy - pillH / 2f),
-                        size = Size(slotW * 0.84f, pillH),
-                        cornerRadius = CornerRadius(pillH / 2f)
-                    )
-                    canvas.restore()
-                }
-            }
-
-            // glowing white pill indicator on the curve
-            val cy = dockCurveY(pillCenterX) - 10.dp.toPx()
+            // glowing white pill indicator on the curve (proportional, full-span)
+            val cy = dockCurveY(pillCenterX) - 9.dp.toPx()
             val angle = dockCurveTangent(pillCenterX)
             drawIntoCanvas { canvas ->
                 canvas.save()
                 canvas.rotate(Math.toDegrees(angle.toDouble()).toFloat(), pillCenterX, cy)
                 drawRoundRect(
                     color = Color(0x55FFFFFF),
-                    topLeft = Offset(pillCenterX - pillW / 2f - 2f, cy - pillH / 2f - 2f),
-                    size = Size(pillW + 4f, pillH + 4f),
+                    topLeft = Offset(pillCenterX - sliderWidth / 2f - 2f, cy - pillH / 2f - 2f),
+                    size = Size(sliderWidth + 4f, pillH + 4f),
                     cornerRadius = CornerRadius((pillH + 4f) / 2f)
                 )
                 drawRoundRect(
                     brush = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xD8DDE2E8))),
-                    topLeft = Offset(pillCenterX - pillW / 2f, cy - pillH / 2f),
-                    size = Size(pillW, pillH),
+                    topLeft = Offset(pillCenterX - sliderWidth / 2f, cy - pillH / 2f),
+                    size = Size(sliderWidth, pillH),
                     cornerRadius = CornerRadius(pillH / 2f)
                 )
                 canvas.restore()

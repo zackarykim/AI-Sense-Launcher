@@ -1,6 +1,14 @@
-# Changelog
+﻿# Changelog
 
-## v1.4 (2026-12-31) - versionCode 5
+## v1.5 (2026-12-31) - versionCode 5
+
+- Rebuilt 4x2 clock/weather widget to exact 3-layer Sense geometry: dark smoked-glass base plate, two stepped white split-flap tiles (136x112, 10dp gap) protruding above base, metallic hinge pins/2dp split line, and weather art/text inside base plate.
+- Clock tap zones: digits open alarms, weather icon replays unlock weather overlay, temperature opens forecast, city opens location settings.
+- Raised Rosie dock arch (86dp edge / 124dp apex) so controls sit inside the metallic curve; slider is proportional/full-span (trackSpan/totalPages clamped 36-84dp, 5.5dp height, 24dp margins) and follows arch tangent.
+- Vertical gesture routing: home swipe up opens drawer; home swipe down expands notification shade (StatusBarManager reflection with settings-panel fallback); drawer swipe down at top closes drawer.
+- Drag-and-drop polish: 36dp edge-hold 450ms page turn, floating icon 1.15x/0.92 alpha/18dp shadow, origin icon hidden while dragging, lime-green target cell highlight.
+
+## v1.4 (2026-12-31) - versionCode 4
 
 - Interactive flip clock tap zones: clock digits open alarms, weather icon replays unlock weather animation, temperature/high-low opens 4-day forecast sheet (Now/Hourly/4-Day via Open-Meteo), city opens location picker.
 - Authentic unlock double-flip: hour flips once and minute flips twice in sequence (~670ms) with sweeping flap shadow gradient and spring bounce.
@@ -50,3 +58,4 @@
 - Rosie curved dock, 7-page workspace, Leap overview, app drawer.
 - Sense flip clock/weather widget with Open-Meteo weather, unlock weather overlay.
 - Sense widgets, Android AppWidget hosting, Scenes/Personalize, wallpapers.
+

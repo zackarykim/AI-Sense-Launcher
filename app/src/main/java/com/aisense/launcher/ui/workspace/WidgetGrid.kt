@@ -145,7 +145,7 @@ fun WidgetGridPage(
                         .fillMaxWidth()
                         .height(heightDp)
                         .offset { if (draggingId == item.id) IntOffset(0, dragDy.roundToInt()) else IntOffset.Zero }
-                        .graphicsLayer { if (isDragging) { alpha = 0.85f; shadowElevation = 12f } }
+                        .graphicsLayer { if (isDragging) { alpha = 0f } }
                         .padding(4.dp)
                         .pointerInput(item.id, sorted.size) {
                             detectDragGesturesAfterLongPress(

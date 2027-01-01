@@ -274,12 +274,14 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 .fillMaxSize()
                 .pointerInput(drawerOpen, showLeap, personalizeOpen) {
                     if (drawerOpen || showLeap || personalizeOpen) return@pointerInput
+                    val threshold = with(density) { 24.dp.toPx() }
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
                         var totalDx = 0f
                         var totalDy = 0f
                         var decided = false
                         var isUpward = false
+                        var isDownward = false
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull() ?: break
@@ -287,17 +289,20 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             val delta = change.positionChange()
                             totalDx += delta.x
                             totalDy += delta.y
-                            if (!decided && (kotlin.math.abs(totalDx) > 24f || kotlin.math.abs(totalDy) > 24f)) {
+                            if (!decided && (kotlin.math.abs(totalDx) > threshold || kotlin.math.abs(totalDy) > threshold)) {
                                 decided = true
-                                isUpward = totalDy < 0 && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.5f
+                                isUpward = totalDy < -threshold && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.5f
+                                isDownward = totalDy > threshold && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.5f
                             }
-                            if (decided && isUpward) {
-                                // consume so pager doesn't fight once we've committed to vertical open
+                            if (decided && (isUpward || isDownward)) {
+                                // consume so pager doesn't fight once we've committed to vertical gesture
                                 change.consume()
                             }
                         }
                         if (decided && isUpward && totalDy < -120f) {
                             drawerOpen = true
+                        } else if (decided && isDownward && totalDy > 24f) {
+                            expandNotificationsShade(context)
                         }
                     }
                 }
@@ -862,11 +867,11 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 return col to row
             }
 
-            // Edge auto-advance while holding near left/right edge (32dp, 400ms)
+            // Edge auto-advance while holding near left/right edge (36dp, 450ms)
             val edgeHoverDir = remember(drawerDragPos, homeDragPos, drawerDragActive, homeDragActive) {
                 val pos = if (drawerDragActive) drawerDragPos else homeDragPos
                 val w = workspaceBounds.width
-                val edgePx = with(density) { 32.dp.toPx() }
+                val edgePx = with(density) { 36.dp.toPx() }
                 when {
                     w <= 0f -> 0
                     pos.x < workspaceBounds.left + edgePx -> -1
@@ -876,10 +881,10 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             }
             LaunchedEffect(edgeHoverDir, drawerDragActive, homeDragActive, pagerState.currentPage) {
                 if ((drawerDragActive || homeDragActive) && edgeHoverDir != 0) {
-                    kotlinx.coroutines.delay(400)
+                    kotlinx.coroutines.delay(450)
                     val pos = if (drawerDragActive) drawerDragPos else homeDragPos
                     val w = workspaceBounds.width
-                    val edgePx = with(density) { 32.dp.toPx() }
+                    val edgePx = with(density) { 36.dp.toPx() }
                     val stillDir = when {
                         w <= 0f -> 0
                         pos.x < workspaceBounds.left + edgePx -> -1
@@ -966,8 +971,14 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         Modifier
                             .offset { IntOffset((pos.x - with(density) { 38.dp.toPx() }).roundToInt(), (pos.y - with(density) { 38.dp.toPx() }).roundToInt()) }
                             .size(76.dp)
-                            .graphicsLayer { scaleX = 1.12f; scaleY = 1.12f }
-                            .clip(RoundedCornerShape(16.dp))
+                            .graphicsLayer {
+                                scaleX = 1.15f
+                                scaleY = 1.15f
+                                alpha = 0.92f
+                                shadowElevation = 18.dp.toPx()
+                                shape = RoundedCornerShape(16.dp)
+                                clip = true
+                            }
                             .background(Color(0x66FFFFFF))
                             .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(16.dp)),
                         contentAlignment = Alignment.Center
@@ -1315,3 +1326,19 @@ private fun requestDefaultHome(context: android.content.Context, launcher: andro
 }
 
 
+
+private fun expandNotificationsShade(context: android.content.Context) {
+    try {
+        val sbm = context.getSystemService("statusbar")
+        val clazz = Class.forName("android.app.StatusBarManager")
+        val method = try {
+            clazz.getMethod("expandNotificationsPanel")
+        } catch (_: Exception) {
+            clazz.getMethod("expandSettingsPanel")
+        }
+        method.isAccessible = true
+        method.invoke(sbm)
+    } catch (_: Exception) {
+        // Best-effort: no-op if reflection unavailable.
+    }
+}

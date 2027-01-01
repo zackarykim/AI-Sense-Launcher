@@ -1,9 +1,9 @@
-{
+﻿{
   "versionCode": 5,
-  "versionName": "1.4",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.4.apk",
-  "sha256": "d87f3a93490475dff8331ad26bf048bd19d05f4d31b0719f74f221cc765a928e",
+  "versionName": "1.5",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.apk",
+  "sha256": "bfe5ec8c9e6cfcf2c8eb86c407c4bc6472380492da5e3d87204a51a82deea704",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.4\n\n- Interactive clock taps: digits open alarm, weather icon replays unlock animation, temperature opens 4-day forecast (Now/Hourly/4-Day), city opens location picker.\n- Authentic unlock double-flip: hour flips once and minute flips twice in sequence (~670ms) with sweeping flap shadow and spring bounce.\n- New classic widgets: Flip Clock + Headlines (NPR RSS ticker), Analog Photo Stack (Polaroid gallery), Sense Music Controller (media session controls).\n- Dock page indicator rides the dock arch curve with tangent rotation; removed green side-edge overscroll glow.\n- Swipe-up on home screen opens app drawer without blocking horizontal paging.\n- Drag-and-drop: 1.12x floating icon, lime-green grid highlight, 32dp/400ms edge auto-advance, top bar for Remove and App Info/Uninstall.\n- Folders: drop app onto app creates a named folder with 2x2 mini icons, folder popup, rename/remove.\n- Long-press app icon (no drag) opens context menu with shortcuts, App Info, Uninstall, Remove."
+  "notes": "AI Sense Launcher v1.5\\n\\n- Clock/weather rebuild: exact 3-layer Sense geometry (dark smoked-glass base, stepped white split-flap tiles, metallic hinge/split, weather art/text inside base) with tap zones for alarm/weather replay/forecast/city.\\n- Dock: raised arch (86dp edge / 124dp apex) so controls sit inside curve; proportional full-span slider follows arch tangent.\\n- Gestures: home swipe up opens drawer, home swipe down expands notification shade, drawer swipe down at top closes.\\n- Drag/drop: 36dp edge-hold 450ms page turn, floating icon 1.15x/0.92 alpha/18dp shadow, hidden origin icon, lime-green target cell."
 }
