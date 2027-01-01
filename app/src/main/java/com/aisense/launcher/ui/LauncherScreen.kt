@@ -609,31 +609,37 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             target != null -> {
                                 val (col, row) = target
                                 val existing = workspaceItems.firstOrNull { it.page == pagerState.currentPage && it.cellX == col && it.cellY == row }
-                                scope.launch(Dispatchers.IO) {
-                                    when {
-                                        existing != null && existing.type == "app" -> {
-                                            val folderMembers = listOf(
-                                                com.aisense.launcher.data.model.FolderMember(existing.title, existing.packageName ?: "", existing.componentName ?: ""),
-                                                com.aisense.launcher.data.model.FolderMember(dragged.label, dragged.packageName, dragged.componentName)
-                                            )
-                                            val folder = existing.copy(
-                                                type = "folder",
-                                                title = "Folder",
-                                                packageName = null,
-                                                componentName = com.aisense.launcher.data.model.encodeFolderMembers(folderMembers),
-                                                appWidgetId = null,
-                                                senseWidgetType = null,
-                                                spanX = 1,
-                                                spanY = 1
-                                            )
-                                            app.database.workspaceDao().upsert(folder)
-                                        }
-                                        existing != null && existing.type == "folder" -> {
+                                when {
+                                    existing != null && existing.type == "app" -> {
+                                        val draggedItem = WorkspaceItemEntity(
+                                            id = UUID.randomUUID().toString(),
+                                            page = pagerState.currentPage,
+                                            type = "app",
+                                            title = dragged.label,
+                                            packageName = dragged.packageName,
+                                            componentName = dragged.componentName,
+                                            cellX = col,
+                                            cellY = row,
+                                            spanX = 1,
+                                            spanY = 1
+                                        )
+                                        pendingFolderName = "Folder"
+                                        pendingFolderDrop = Triple(draggedItem, existing, col to row)
+                                    }
+                                    existing != null && existing.type == "folder" -> {
+                                        scope.launch(Dispatchers.IO) {
                                             val members = com.aisense.launcher.data.model.decodeFolderMembers(existing.componentName).toMutableList()
                                             members.add(com.aisense.launcher.data.model.FolderMember(dragged.label, dragged.packageName, dragged.componentName))
                                             app.database.workspaceDao().upsert(existing.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(members)))
                                         }
-                                        else -> {
+                                        Toast.makeText(context, "Added ${dragged.label} to folder", Toast.LENGTH_SHORT).show()
+                                    }
+                                    existing != null -> {
+                                        // occupied by non-app/non-folder (widget) - snap back
+                                        Toast.makeText(context, "Cell occupied", Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> {
+                                        scope.launch(Dispatchers.IO) {
                                             app.database.workspaceDao().upsert(
                                                 WorkspaceItemEntity(
                                                     id = UUID.randomUUID().toString(),
@@ -649,9 +655,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                                 )
                                             )
                                         }
+                                        Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
                                     }
                                 }
-                                Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
                             }
                         }
                     }
