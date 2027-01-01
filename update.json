@@ -1,9 +1,9 @@
 {
-  "versionCode": 8,
-  "versionName": "1.5.3",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.3.apk",
-  "sha256": "15dcfa667b43088beae428dacc7eb5493f9735045b507008830da0c1140847b3",
+  "versionCode": 9,
+  "versionName": "1.5.4",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.4.apk",
+  "sha256": "5c35e52ec9a3e0df3c7846ae396e98cdd8a7020f7195b94d42455a827b914871",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.5.3\n\n- Drag/drop glide-back: invalid drop/cancel now animates the floating icon back to origin (~240ms ease-out, instant when reduced motion) before clearing state; origin stays hidden until landing.\n- Includes v1.5.2 fixes: explicit 350ms/<10dp long-press drag guard, drawer->home drag parity, swipe-up drawer finger tracking, #338BC34A target fill, folder prompt/swap/make-room."
+  "notes": "AI Sense Launcher v1.5.4\n\n- Drag/drop glide-back fix: drawer-drag dropped on the Remove bar now glides back to origin (same 240ms ease-out / instant when reduced motion) instead of clearing immediately; home-item Remove still commits removal."
 }

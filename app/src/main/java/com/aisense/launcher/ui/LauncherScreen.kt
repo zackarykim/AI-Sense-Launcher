@@ -670,6 +670,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     if (dragged != null) {
                         when {
                             dragOverRemove -> {
+                                // Drawer drag onto remove is a cancel (not a home-item removal) — glide back.
+                                shouldGlideBack = true
                                 Toast.makeText(context, "Drag cancelled", Toast.LENGTH_SHORT).show()
                             }
                             dragOverAppInfo -> {

@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.5.4 (2026-12-31) - versionCode 9
+
+- Drag/drop glide-back fix: drawer-drag dropped on the Remove bar now glides back to origin (240ms ease-out; instant when reduced motion) instead of clearing immediately; home-item Remove still commits removal.
+
 ## v1.5.3 (2026-12-31) - versionCode 8
 
 - Drag/drop glide-back: invalid drop/cancel animates floating icon back to origin (~240ms ease-out cubic; instant return when reduced motion) then clears state; origin stays hidden until landing; valid drop paths unchanged.
