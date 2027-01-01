@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.17 (2027-01-01) - versionCode 36
+
+- P1 Layout backup/restore: export/import home layout (workspace items, scenes/scene items, dock, key prefs) as JSON via SAF. Import validates schema/version and shows preview/confirmation before overwrite; invalid files fail safely.
+- P2 Gesture toggles: Swipe up to open drawer, Swipe down for notifications, Pinch for Leap view (persisted; defaults keep current behavior).
+- Refinement: no drag/drop logic change (correctness preserved).
+
 ## v1.8.16 (2027-01-01) - versionCode 35
 
 - P1 Photo widget: gallery picker with persisted URI grants, stacked photo view with prev/next, tap to open viewer, remove/replace actions, and safe missing/empty handling.

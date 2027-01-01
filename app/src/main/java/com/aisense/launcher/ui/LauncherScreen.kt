@@ -188,6 +188,41 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     val roleRequestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         isDefaultHome = isDefaultHomeApp(context)
     }
+    var pendingImportJson by remember { mutableStateOf<String?>(null) }
+    var pendingImportPreview by remember { mutableStateOf<com.aisense.launcher.data.persistence.LayoutBackupPreview?>(null) }
+    val exportLayoutLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val scenes = withContext(Dispatchers.IO) { app.database.sceneDao().getAll() }
+                    val sceneItems = withContext(Dispatchers.IO) { scenes.associate { it.id to app.database.sceneDao().itemsForScene(it.id) } }
+                    val json = com.aisense.launcher.data.persistence.LayoutBackupManager.exportJson(context, settings, workspaceItems, scenes, sceneItems)
+                    withContext(Dispatchers.IO) {
+                        context.contentResolver.openOutputStream(uri)?.use { it.write(json.toByteArray()) } ?: error("Unable to open file")
+                    }
+                    Toast.makeText(context, "Layout exported", Toast.LENGTH_SHORT).show()
+                } catch (_: Exception) {
+                    Toast.makeText(context, "Export failed", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+    val importLayoutLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            scope.launch {
+                try {
+                    val json = withContext(Dispatchers.IO) {
+                        context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() } ?: error("Unable to open file")
+                    }
+                    val preview = com.aisense.launcher.data.persistence.LayoutBackupManager.parsePreview(json).getOrThrow()
+                    pendingImportJson = json
+                    pendingImportPreview = preview
+                } catch (e: Exception) {
+                    Toast.makeText(context, "Invalid backup: ${e.message ?: "could not read file"}", Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
     val shortcutPickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == android.app.Activity.RESULT_OK) {
             val data = result.data
@@ -395,12 +430,14 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             }
                         }
                         if (decided && isUpward) {
-                            if (kotlin.math.abs(totalDy) >= openThreshold) {
+                            if (settings.gestureSwipeUpDrawer && kotlin.math.abs(totalDy) >= openThreshold) {
                                 drawerOpen = true
                             }
                             drawerPeekDy = 0f
                         } else if (decided && isDownward && totalDy > threshold) {
-                            expandNotificationsShade(context)
+                            if (settings.gestureSwipeDownNotifications) {
+                                expandNotificationsShade(context)
+                            }
                             drawerPeekDy = 0f
                         } else {
                             drawerPeekDy = 0f
@@ -477,7 +514,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     },
                     onFolderOpen = { openFolderItem = it },
                     onLongPressEmpty = { if (!homeDragActive && !drawerDragActive) quickMenuOpen = true },
-                    onPinchIn = { showLeap = true },
+                    onPinchIn = { if (settings.gesturePinchLeap) showLeap = true },
                     onMoveItem = { item, newPage, newCellY ->
                         scope.launch(Dispatchers.IO) {
                             app.database.workspaceDao().upsert(item.copy(page = newPage, cellY = newCellY))
@@ -1569,6 +1606,9 @@ dockPhoneDropTarget = false
                 onToggleSquircle = { scope.launch { app.settings.set(SettingsKeys.ICON_SQUIRCLE, !settings.iconSquircle) } },
                 onToggleHaptics = { scope.launch { app.settings.set(SettingsKeys.HAPTICS, !settings.haptics) } },
                 onToggleHomeLocked = { scope.launch { app.settings.set(SettingsKeys.HOME_LOCKED, !settings.homeLocked) } },
+                onToggleSwipeUpDrawer = { scope.launch { app.settings.set(SettingsKeys.GESTURE_SWIPE_UP_DRAWER, !settings.gestureSwipeUpDrawer) } },
+                onToggleSwipeDownNotifications = { scope.launch { app.settings.set(SettingsKeys.GESTURE_SWIPE_DOWN_NOTIFICATIONS, !settings.gestureSwipeDownNotifications) } },
+                onTogglePinchLeap = { scope.launch { app.settings.set(SettingsKeys.GESTURE_PINCH_LEAP, !settings.gesturePinchLeap) } },
                 onManualCity = { city ->
                     scope.launch {
                         app.settings.set(SettingsKeys.MANUAL_CITY, city)
@@ -1593,6 +1633,8 @@ dockPhoneDropTarget = false
                     scope.launch(Dispatchers.IO) { app.database.hiddenAppsDao().hide(HiddenAppEntity(comp)) }
                 },
                 onSetDefaultHomePage = { page -> scope.launch { app.settings.setDefaultHomePage(page) } },
+                onExportLayout = { exportLayoutLauncher.launch("ai-sense-launcher-backup.json") },
+                onImportLayout = { importLayoutLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                 currentPage = pagerState.currentPage,
                 onCheckForUpdates = {
                     scope.launch {
@@ -2000,6 +2042,39 @@ dockPhoneDropTarget = false
                     }
                 }
             }
+        }
+
+        // Layout import confirmation
+        val importPreview = pendingImportPreview
+        val importJson = pendingImportJson
+        if (importPreview != null && importJson != null) {
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { pendingImportPreview = null; pendingImportJson = null },
+                title = { Text("Restore layout backup?") },
+                text = {
+                    Text("This will replace the current home layout.\n\nItems: ${importPreview.workspaceItemCount}\nScenes: ${importPreview.sceneCount}\nPages: ${importPreview.pageCount}\nDock: ${importPreview.dockAction}")
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val json = importJson
+                        pendingImportPreview = null
+                        pendingImportJson = null
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    com.aisense.launcher.data.persistence.LayoutBackupManager.importJson(context, app.database, app, json).getOrThrow()
+                                }
+                                Toast.makeText(context, "Layout restored", Toast.LENGTH_SHORT).show()
+                            } catch (e: Exception) {
+                                Toast.makeText(context, "Restore failed: ${e.message ?: "invalid backup"}", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }) { Text("Restore") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingImportPreview = null; pendingImportJson = null }) { Text("Cancel") }
+                }
+            )
         }
 
         // Folder creation prompt

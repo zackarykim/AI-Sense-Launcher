@@ -34,6 +34,9 @@ object SettingsKeys {
     val DOCK_PHONE_PACKAGE = stringPreferencesKey("dock_phone_package")
     val DOCK_PHONE_COMPONENT = stringPreferencesKey("dock_phone_component")
     val HOME_LOCKED = booleanPreferencesKey("home_locked")
+    val GESTURE_SWIPE_UP_DRAWER = booleanPreferencesKey("gesture_swipe_up_drawer")
+    val GESTURE_SWIPE_DOWN_NOTIFICATIONS = booleanPreferencesKey("gesture_swipe_down_notifications")
+    val GESTURE_PINCH_LEAP = booleanPreferencesKey("gesture_pinch_leap")
 }
 
 data class LauncherSettings(
@@ -59,6 +62,9 @@ data class LauncherSettings(
     val dockPhonePackage: String = "",
     val dockPhoneComponent: String = "",
     val homeLocked: Boolean = false,
+    val gestureSwipeUpDrawer: Boolean = true,
+    val gestureSwipeDownNotifications: Boolean = true,
+    val gesturePinchLeap: Boolean = true,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -86,6 +92,9 @@ class SettingsRepository(private val context: Context) {
             dockPhonePackage = p[SettingsKeys.DOCK_PHONE_PACKAGE] ?: "",
             dockPhoneComponent = p[SettingsKeys.DOCK_PHONE_COMPONENT] ?: "",
             homeLocked = p[SettingsKeys.HOME_LOCKED] ?: false,
+        gestureSwipeUpDrawer = p[SettingsKeys.GESTURE_SWIPE_UP_DRAWER] ?: true,
+        gestureSwipeDownNotifications = p[SettingsKeys.GESTURE_SWIPE_DOWN_NOTIFICATIONS] ?: true,
+        gesturePinchLeap = p[SettingsKeys.GESTURE_PINCH_LEAP] ?: true,
         )
     }
 

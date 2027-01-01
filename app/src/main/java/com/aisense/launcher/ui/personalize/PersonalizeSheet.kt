@@ -60,6 +60,9 @@ fun PersonalizeSheet(
     onToggleSquircle: () -> Unit,
     onToggleHaptics: () -> Unit,
     onToggleHomeLocked: () -> Unit,
+    onToggleSwipeUpDrawer: () -> Unit,
+    onToggleSwipeDownNotifications: () -> Unit,
+    onTogglePinchLeap: () -> Unit,
     onManualCity: (String) -> Unit,
     onUseDeviceLocation: () -> Unit,
     onToggleAutoUpdateCheck: () -> Unit,
@@ -68,7 +71,9 @@ fun PersonalizeSheet(
     isDefaultHome: Boolean,
     onUnhideApp: (String) -> Unit = {},
     onHideApp: (String) -> Unit = {},
-    onSetDefaultHomePage: (Int) -> Unit = {},
+    onSetDefaultHomePage: (Int) -> Unit,
+    onExportLayout: () -> Unit,
+    onImportLayout: () -> Unit = {},
     currentPage: Int = 3,
     onCheckForUpdates: () -> Unit,
     onDownloadAndInstallUpdate: () -> Unit,
@@ -130,7 +135,7 @@ fun PersonalizeSheet(
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene, onRenameScene)
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, onAddFolder, onAddAndroidShortcut, apps)
-                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage)
+                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleSwipeUpDrawer, onToggleSwipeDownNotifications, onTogglePinchLeap, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage, onExportLayout, onImportLayout)
                 4 -> UpdatesTab(
                     settings = settings,
                     updateCheck = updateCheck,
@@ -458,13 +463,18 @@ private fun SettingsTab(
     onToggleSquircle: () -> Unit,
     onToggleHaptics: () -> Unit,
     onToggleHomeLocked: () -> Unit,
+    onToggleSwipeUpDrawer: () -> Unit,
+    onToggleSwipeDownNotifications: () -> Unit,
+    onTogglePinchLeap: () -> Unit,
     onToggleIconFrames: () -> Unit,
     onRequestDefaultHome: () -> Unit,
     onManualCity: (String) -> Unit,
     onUseDeviceLocation: () -> Unit,
     onUnhideApp: (String) -> Unit,
     onHideApp: (String) -> Unit,
-    onSetDefaultHomePage: (Int) -> Unit
+    onSetDefaultHomePage: (Int) -> Unit,
+    onExportLayout: () -> Unit,
+    onImportLayout: () -> Unit
 ) {
     var city by remember(settings.manualCity) { mutableStateOf(settings.manualCity) }
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -503,6 +513,10 @@ private fun SettingsTab(
         item { ToggleRow("Classic Sense Icon Frames", settings.iconFrames, onToggleIconFrames) }
         item { ToggleRow("Haptic feedback", settings.haptics, onToggleHaptics) }
         item { ToggleRow("Lock home screen", settings.homeLocked, onToggleHomeLocked) }
+        item { SectionLabel("Gestures") }
+        item { ToggleRow("Swipe up to open app drawer", settings.gestureSwipeUpDrawer, onToggleSwipeUpDrawer) }
+        item { ToggleRow("Swipe down for notifications", settings.gestureSwipeDownNotifications, onToggleSwipeDownNotifications) }
+        item { ToggleRow("Pinch for Leap view", settings.gesturePinchLeap, onTogglePinchLeap) }
         item { SectionLabel("Grid size") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -533,6 +547,16 @@ private fun SettingsTab(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { if (city.isNotBlank()) onManualCity(city.trim()) }, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Use city") }
                 OutlinedButton(onClick = onUseDeviceLocation) { Text("Use device location", color = Color.White) }
+            }
+        }
+        item { SectionLabel("Backup & restore") }
+        item {
+            Text("Export or import home layout, scenes, dock, and key settings as JSON.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = onExportLayout, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Export layout") }
+                OutlinedButton(onClick = onImportLayout) { Text("Import layout", color = Color.White) }
             }
         }
         item { SectionLabel("Hidden apps") }

@@ -88,6 +88,12 @@ interface SceneDao {
 
     @Query("DELETE FROM scene_items WHERE sceneId = :sceneId")
     suspend fun clearSceneItems(sceneId: String)
+
+    @Query("DELETE FROM scene_items")
+    suspend fun clearAllSceneItems()
+
+    @Query("DELETE FROM scenes")
+    suspend fun clearAllScenes()
 }
 
 @Dao
