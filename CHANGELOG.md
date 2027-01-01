@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.5.7 (2026-12-31) - versionCode 12
+
+- Home icon frame parity: shared Sense-style icon plate used for drawer and home app/folder icons; show-icon-frames toggle applies to both.
+- Clock flip refinement: fold 140ms + eased settle 110ms, deeper fold/fall shadows, unlock sequence 3 visible flips (~750ms total) with animation/conflict guard and real-time reconciliation; tap zones unchanged.
+
 ## v1.5.6 (2026-12-31) - versionCode 11
 
 - Folder popup polish: Sense-styled smoked-glass folder panel with animated open/close (180ms in / 140ms out), title row rename affordance, adaptive 2-4 column app grid, per-member remove, and empty-folder auto-close/removal.

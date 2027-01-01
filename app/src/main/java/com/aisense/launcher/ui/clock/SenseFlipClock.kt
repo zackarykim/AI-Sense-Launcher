@@ -99,24 +99,30 @@ fun SenseFlipClock(
     var hourFlipTrigger by remember { mutableIntStateOf(0) }
     var prevMinute by remember { mutableStateOf(minuteStr) }
     var prevHour by remember { mutableStateOf(hourStr) }
+    var unlockAnimating by remember { mutableStateOf(false) }
 
-    // Handle real minute changes
-    LaunchedEffect(hourStr, minuteStr) {
-        if (displayMinute != minuteStr) {
+    // Handle real minute/hour changes (guarded during unlock sequence).
+    LaunchedEffect(hourStr, minuteStr, unlockAnimating) {
+        if (unlockAnimating) return@LaunchedEffect
+        val realCal = Calendar.getInstance()
+        val realHour = hourString(realCal)
+        val realMinute = minuteString(realCal)
+        if (displayMinute != realMinute) {
             prevMinute = displayMinute
-            displayMinute = minuteStr
+            displayMinute = realMinute
             minuteFlipTrigger++
         }
-        if (displayHour != hourStr) {
+        if (displayHour != realHour) {
             prevHour = displayHour
-            displayHour = hourStr
+            displayHour = realHour
             hourFlipTrigger++
         }
     }
 
-    // Authentic unlock double-flip: hour flips once, minute flips twice in sequence (670ms total)
+    // Authentic unlock double-flip: hour flips once, minute flips twice in sequence (~720ms total).
     LaunchedEffect(unlockTick) {
         if (unlockTick == 0L || !clockRollback) return@LaunchedEffect
+        unlockAnimating = true
         val realCal = Calendar.getInstance()
         val realHour = hourString(realCal)
         val realMinute = minuteString(realCal)
@@ -129,30 +135,40 @@ fun SenseFlipClock(
         val minAlt1 = minuteString(minAlt1Cal)
         val minAlt2 = minuteString(minAlt2Cal)
 
-        // Total ~670ms: 3 flips x ~223ms. Each flip uses a quick tween.
-        // Flip 1 (hour) - 220ms
+        // Total ~750ms: 3 flips x ~250ms spacing.
+        // Flip 1 (hour)
         prevHour = if (displayHour == realHour) hourAlt else displayHour
         displayHour = realHour
         hourFlipTrigger++
-        delay(225)
+        delay(250)
 
-        // Flip 2 (minute) - 220ms
+        // Flip 2 (minute)
         prevMinute = if (displayMinute == minAlt2) minAlt1 else minAlt2
         displayMinute = minAlt2
         minuteFlipTrigger++
-        delay(225)
+        delay(250)
 
-        // Flip 3 (minute) - 220ms lands on real minute
+        // Flip 3 (minute) lands on real minute
         prevMinute = minAlt2
         displayMinute = realMinute
         minuteFlipTrigger++
+        delay(260)
 
-        // Ensure hour is also correct if it changed during animation
-        if (displayHour != realHour) {
+        // Reconcile to current real time (timezone/time change/unlock boundary).
+        val finalCal = Calendar.getInstance()
+        val finalHour = hourString(finalCal)
+        val finalMinute = minuteString(finalCal)
+        if (displayMinute != finalMinute) {
+            prevMinute = displayMinute
+            displayMinute = finalMinute
+            minuteFlipTrigger++
+        }
+        if (displayHour != finalHour) {
             prevHour = displayHour
-            displayHour = realHour
+            displayHour = finalHour
             hourFlipTrigger++
         }
+        unlockAnimating = false
     }
 
     val dayOfWeek = remember(now.get(Calendar.DAY_OF_YEAR), now.get(Calendar.YEAR)) {
@@ -357,17 +373,11 @@ private fun FlipCard(
         settledNew = newValue
         flipping = true
         anim.snapTo(0f)
-        // fold top half down: 0 -> -90 (fast)
-        anim.animateTo(-90f, animationSpec = tween(110, easing = FastOutSlowInEasing))
-        // swap to bottom-half falling: 90 -> 0 with bounce
+        // Fold top half down: readable fold (140ms).
+        anim.animateTo(-90f, animationSpec = tween(140, easing = FastOutSlowInEasing))
+        // Bottom half falls and settles (110ms eased) for mechanical catch.
         anim.snapTo(90f)
-        anim.animateTo(
-            0f,
-            animationSpec = spring(
-                dampingRatio = 0.58f,
-                stiffness = 520f
-            )
-        )
+        anim.animateTo(0f, animationSpec = tween(110, easing = androidx.compose.animation.core.EaseOutCubic))
         settledOld = newValue
         flipping = false
     }
@@ -420,7 +430,7 @@ private fun FlipCard(
                 FlipHalf(
                     text = settledOld,
                     isTop = true,
-                    darken = progress * 0.45f,
+                    darken = progress * 0.62f,
                     shadowSweep = progress,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -445,7 +455,7 @@ private fun FlipCard(
                 FlipHalf(
                     text = settledNew,
                     isTop = false,
-                    darken = progress * 0.20f,
+                    darken = progress * 0.38f,
                     shadowSweep = progress,
                     modifier = Modifier.fillMaxSize()
                 )
@@ -572,7 +582,7 @@ private fun FlipHalf(
 
         // Dynamic sweeping shadow gradient across the folding flap
         if (shadowSweep > 0f) {
-            val sweepAlpha = (0.10f + shadowSweep * 0.35f).coerceIn(0f, 0.55f)
+            val sweepAlpha = (0.12f + shadowSweep * 0.42f).coerceIn(0f, 0.62f)
             Box(
                 Modifier
                     .fillMaxSize()

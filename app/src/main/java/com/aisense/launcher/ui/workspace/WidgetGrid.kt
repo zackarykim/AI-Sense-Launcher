@@ -40,6 +40,7 @@ import com.aisense.launcher.data.persistence.WorkspaceItemEntity
 import com.aisense.launcher.data.weather.WeatherState
 import kotlinx.coroutines.withTimeoutOrNull
 import com.aisense.launcher.ui.clock.SenseFlipClock
+import com.aisense.launcher.ui.icons.SenseIconPlate
 import com.aisense.launcher.ui.theme.SenseColors
 import com.aisense.launcher.ui.widgets.SenseAnalogPhotoStackWidget
 import com.aisense.launcher.ui.widgets.SenseFriendStreamWidget
@@ -211,8 +212,8 @@ fun WidgetGridPage(
                     when (item.type) {
                         "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap) { onRemoveItem(item) }
                         "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
-                        "folder" -> FolderShortcut(item, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
-                        "app" -> AppShortcut(item, settings.iconSquircle, { onLaunchApp(item.packageName ?: "", item.componentName) }) { onRemoveItem(item) }
+                        "folder" -> FolderShortcut(item, settings.iconFrames, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
+                        "app" -> AppShortcut(item, settings.iconSquircle, settings.iconFrames, { onLaunchApp(item.packageName ?: "", item.componentName) }) { onRemoveItem(item) }
                     }
                 }
             }
@@ -320,6 +321,7 @@ private fun AppWidgetHostView(
 fun AppShortcut(
     item: WorkspaceItemEntity,
     iconSquircle: Boolean,
+    showIconFrames: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -337,12 +339,13 @@ fun AppShortcut(
         modifier = Modifier.width(84.dp).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier.size(56.dp).clip(if (iconSquircle) RoundedCornerShape(14.dp) else RoundedCornerShape(10.dp)).background(Color(0x33FFFFFF)),
-            contentAlignment = Alignment.Center
+        SenseIconPlate(
+            framed = showIconFrames,
+            size = 56.dp,
+            shape = if (iconSquircle) RoundedCornerShape(14.dp) else RoundedCornerShape(10.dp)
         ) {
             if (icon != null) {
-                AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(52.dp))
+                AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(44.dp))
             } else {
                 Text("?", color = Color.White, fontWeight = FontWeight.Bold)
             }
@@ -357,6 +360,7 @@ fun AppShortcut(
 @Composable
 private fun FolderShortcut(
     item: WorkspaceItemEntity,
+    showIconFrames: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -375,17 +379,10 @@ private fun FolderShortcut(
         modifier = Modifier.width(84.dp).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color(0xAA4A4F58), Color(0xCC1A1D22))
-                    )
-                )
-                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(14.dp)),
-            contentAlignment = Alignment.Center
+        SenseIconPlate(
+            framed = showIconFrames,
+            size = 56.dp,
+            shape = RoundedCornerShape(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 for (row in 0..1) {
@@ -393,11 +390,11 @@ private fun FolderShortcut(
                         for (col in 0..1) {
                             val idx = row * 2 + col
                             val icon = icons.getOrNull(idx)
-                            Box(Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
                                 if (icon != null) {
                                     AndroidView(
                                         factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } },
-                                        modifier = Modifier.size(18.dp)
+                                        modifier = Modifier.size(16.dp)
                                     )
                                 }
                             }

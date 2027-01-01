@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.aisense.launcher.ui.icons.SenseIconPlate
 import com.aisense.launcher.ui.theme.SenseColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -282,13 +283,10 @@ private fun DrawerAppIcon(
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .background(if (showIconFrames) Color(0x22FFFFFF) else Color(0x18FFFFFF))
-                .then(if (showIconFrames) Modifier.border(1.dp, Color(0x26FFFFFF), RoundedCornerShape(12.dp)) else Modifier),
-            contentAlignment = Alignment.Center
+        SenseIconPlate(
+            framed = showIconFrames,
+            size = 56.dp,
+            shape = RoundedCornerShape(14.dp)
         ) {
             if (entry.icon != null) {
                 AndroidView(
@@ -298,7 +296,7 @@ private fun DrawerAppIcon(
                             scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
                         }
                     },
-                    modifier = Modifier.size(50.dp)
+                    modifier = Modifier.size(44.dp)
                 )
             } else {
                 Text("?", color = Color.White)

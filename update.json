@@ -1,9 +1,9 @@
 {
-  "versionCode": 11,
-  "versionName": "1.5.6",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.6.apk",
-  "sha256": "136325aabbf1b87e31fa95d0f50b6505e4180c7d05fb6f8aa3ab149da6c73055",
+  "versionCode": 12,
+  "versionName": "1.5.7",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.7.apk",
+  "sha256": "047b7825f09fcdd806970673a6f4c6c3d6ff9d75e2059be4be3656440bc53d0c",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.5.6\n\n- Folder popup polish: Sense-styled smoked-glass folder panel with animated open/close, title row rename affordance, adaptive app grid, member removal, and empty-folder cleanup."
+  "notes": "AI Sense Launcher v1.5.7\n\n- Home icon frame parity: shared Sense-style icon plate applied to drawer and home app/folder icons, with icon-frame toggle affecting both immediately.\n- Clock flip refinement: clearer fold/settle timing and deeper flap shadows; unlock sequence keeps 3 visible flips (~750ms) and reconciles to real time with conflict guard."
 }
