@@ -209,10 +209,10 @@ fun WidgetGridPage(
                                 },
                                 onDragEnd = {
                                     val dragged = items.find { it.id == draggingId }
-                                    if (onStartHomeIconDrag != null) {
+                                    if (dragStarted && onStartHomeIconDrag != null) {
                                         onHomeDragEnd?.invoke()
                                         dragEnded = true
-                                    } else if (dragged != null && (onMoveItem2D != null || onMoveItem != null)) {
+                                    } else if (dragStarted && dragged != null && (onMoveItem2D != null || onMoveItem != null)) {
                                         val targetCol = (dragged.cellX + (dragDx / cellWPx).roundToInt()).coerceIn(0, (cols - dragged.spanX.coerceAtLeast(1)).coerceAtLeast(0))
                                         val targetRow = (dragged.cellY + (dragDy / cellHPx).roundToInt()).coerceIn(0, (rows - dragged.spanY.coerceAtLeast(1)).coerceAtLeast(0))
                                         if (targetCol != dragged.cellX || targetRow != dragged.cellY) {

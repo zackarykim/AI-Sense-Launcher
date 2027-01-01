@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.12 (2027-01-01) - versionCode 31
+
+- B1 fix (UAT): locked-home long-press now shows feedback only; drag-end/cancel callbacks are gated on `dragStarted` so no phantom home-drag end/cancel state is emitted.
+- Includes v1.8.11: P1 app-icon drag/drop gesture conflict fix, Lock home screen toggle, and Add-to-home Folder/Android Shortcut categories.
+
 ## v1.8.11 (2027-01-01) - versionCode 30
 
 - P1 (owner real-device follow-up): fixed app icon drag/drop gesture conflict. App/folder icons no longer use inner long-press remove handlers that competed with drag; outer long-press drag owns pickup so icons follow finger, drop to intended cell/page, and remove only via explicit moved+released-over-Remove target.

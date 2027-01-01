@@ -1,9 +1,9 @@
 {
-  "versionCode": 30,
-  "versionName": "1.8.11",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.11.apk",
-  "sha256": "dcca0bd113e1c768a23071ec3e675c4f4f6495d51758d5e17268e86b777cdba0",
+  "versionCode": 31,
+  "versionName": "1.8.12",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.12.apk",
+  "sha256": "480a270bb8da46e1150e04bd839be8e1c04dc162e34c6247c88c0394a011d091",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.11\n\n- P1: Fix app icon drag/drop gesture conflict (remove inner long-press remove handler; outer long-press drag owns pickup) so icons follow finger, drop, and remove only via explicit remove target.\n- New: Lock home screen toggle (Personalize > Settings) blocks drag/rearrange/remove/resize/placement edits with feedback; unlock restores editing; persists.\n- New: Add-to-home Shortcuts & Folder categories (create folder or add supported Android shortcut via placement mode; cancel adds nothing; persists safely)."
+  "notes": "AI Sense Launcher v1.8.12\n\n- B1 fix: blocked locked-home long-press no longer emits phantom drag-end callback (onDragEnd/onDragCancel gated on dragStarted).\n- Includes v1.8.11 P1 app-icon drag/drop gesture fix, Lock home screen, and Add-to-home Folder/Android Shortcut categories."
 }
