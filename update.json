@@ -1,9 +1,9 @@
 {
-  "versionCode": 28,
-  "versionName": "1.8.9",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.9.apk",
-  "sha256": "91d0e34fd5de253535284cfb494ef6bbab6615abbbad1417e241a387040969d1",
-  "publishedAt": "2026-12-31",
+  "versionCode": 29,
+  "versionName": "1.8.10",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.10.apk",
+  "sha256": "9635b2feff3fe6b85270b8d8ce835acb5850f2007c407275bad5db6218613f4b",
+  "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.9\n\n- P1: Home app/widget drag-and-drop gesture handoff hardened for real touch (detectDragGesturesAfterLongPress), with cancel-safe cleanup and moved-only remove gating."
+  "notes": "AI Sense Launcher v1.8.10\n\n- P1: Fix home app/widget drag not tracking finger (correct root-coordinate tracking + accumulated drag delta; stable during page auto-advance)."
 }

@@ -159,6 +159,7 @@ fun WidgetGridPage(
                 val wDp = cellW * spanX
                 val hDp = cellH * spanY
 
+                var itemRootTopLeft by remember(item.id) { mutableStateOf(Offset.Zero) }
                 Box(
                     modifier = Modifier
                         .offset(x = xDp, y = yDp)
@@ -167,10 +168,12 @@ fun WidgetGridPage(
                         .graphicsLayer { if (isDragging) { alpha = 0f } }
                         .padding(4.dp)
                         .then(if (resizeItemId == item.id && item.type == "widget") Modifier.border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)) else Modifier)
+                        .onGloballyPositioned { itemRootTopLeft = it.boundsInRoot().topLeft }
                         .pointerInput(item.id, item.cellX, item.cellY, item.spanX, item.spanY, forceDragItemId, resizeItemId, cols, rows) {
                             if (resizeItemId == item.id) return@pointerInput
                             var dragStarted = false
                             var dragEnded = false
+                            var dragStartRoot = Offset.Zero
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { offset ->
                                     if (item.type == "widget" && onAppWidgetLongPress != null && forceDragItemId != item.id) {
@@ -183,14 +186,15 @@ fun WidgetGridPage(
                                     dragDy = 0f
                                     dragStarted = true
                                     dragEnded = false
-                                    onStartHomeIconDrag?.invoke(item, Offset(pageBounds.left + offset.x, pageBounds.top + offset.y))
+                                    dragStartRoot = itemRootTopLeft + offset
+                                    onStartHomeIconDrag?.invoke(item, dragStartRoot)
                                 },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
                                     dragDx += dragAmount.x
                                     dragDy += dragAmount.y
                                     if (onStartHomeIconDrag != null) {
-                                        val rootPos = pageBounds.topLeft + change.position
+                                        val rootPos = dragStartRoot + Offset(dragDx, dragDy)
                                         onHomeDrag?.invoke(rootPos)
                                     }
                                 },

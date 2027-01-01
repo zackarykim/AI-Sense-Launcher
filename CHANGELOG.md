@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.8.10 (2027-01-01) - versionCode 29
+
+- P1 (owner real-device report): fixed home app/widget drag not tracking finger. Root cause was coordinate mismatch (page top-left + item-local pointer coords). Drag now uses item root position + accumulated drag delta from drag start, so overlay/hit-test follow the finger and remain stable during page auto-advance.
+
 ## v1.8.9 (2026-12-31) - versionCode 28
 
 - P1 (owner escalation): hardened home app/widget drag-and-drop for real touch by switching WidgetGrid drag to detectDragGesturesAfterLongPress with cancel-safe end/cancel handling; retained moved-only Remove gating and snap-back.
