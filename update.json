@@ -1,9 +1,9 @@
 {
-  "versionCode": 22,
-  "versionName": "1.8.3",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.3.apk",
-  "sha256": "dc9ee17fc33e64f47de2bf54b8447c3dd064b2860cf4c8c9fcdfcade54593d90",
+  "versionCode": 23,
+  "versionName": "1.8.4",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.4.apk",
+  "sha256": "188cd9fa17cc81c7e37833bbc43a03f9f3f0dc783daf52cf99a7cc0b7cac8b08",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.3\n\n- Fix: dock Phone pill long-press now opens the Phone/Contacts/Messages chooser (wiring fix).\n- Includes v1.8.2 dock customization, wallpaper tab parity, and real Quick Settings status."
+  "notes": "AI Sense Launcher v1.8.4\n\n- Personalize is now a full-screen Sense-style menu with preserved actions and deep-link tabs.\n- Fresh install seeds a Sense-like starter home layout (clock/weather, quick settings, common app shortcuts) without overwriting existing layouts.\n- Quick Settings keeps real-state indicators and safe fallbacks."
 }

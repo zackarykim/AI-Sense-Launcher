@@ -257,12 +257,13 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 val clean = SceneEntity(id = "scene_clean", name = "Clean", isActive = false, wallpaperName = "sense_grass")
                 db.sceneDao().upsert(classic); db.sceneDao().upsert(work); db.sceneDao().upsert(clean)
 
-                val defaults = defaultWorkspaceItems()
+                val defaults = defaultWorkspaceItems(context)
                 db.workspaceDao().upsertAll(defaults)
                 // snapshot classic
                 db.sceneDao().upsertSceneItems(defaults.map { it.toSceneItem("scene_classic") })
-                // work scene gets quick settings + clock
-                val workItems = defaults.filter { it.senseWidgetType == "clock_weather" || it.senseWidgetType == "quick_settings" || it.senseWidgetType == "friend_stream" }
+                // work scene gets quick settings + clock + first 2 app shortcuts
+                val workItems = defaults.filter { it.senseWidgetType == "clock_weather" || it.senseWidgetType == "quick_settings" || it.type == "app" }
+                    .take(6)
                     .map { it.copy(id = UUID.randomUUID().toString()).toSceneItem("scene_work") }
                 db.sceneDao().upsertSceneItems(workItems)
                 // clean scene gets just clock
@@ -1899,8 +1900,8 @@ private suspend fun loadWeather(app: AiSenseLauncherApp, settings: LauncherSetti
     }
 }
 
-private fun defaultWorkspaceItems(): List<WorkspaceItemEntity> {
-    return listOf(
+private fun defaultWorkspaceItems(context: android.content.Context? = null): List<WorkspaceItemEntity> {
+    val items = mutableListOf(
         WorkspaceItemEntity(
             id = UUID.randomUUID().toString(),
             page = 3, type = "sense_widget", senseWidgetType = "clock_weather",
@@ -1922,6 +1923,81 @@ private fun defaultWorkspaceItems(): List<WorkspaceItemEntity> {
             title = "Bookmarks", cellX = 0, cellY = 0, spanX = 4, spanY = 2
         )
     )
+
+    if (context != null) {
+        val seeded = resolveStarterApps(context)
+        // Place common shortcuts on page 3 below widgets (rows 3-4) in a 4-col grid.
+        val positions = listOf(0 to 3, 1 to 3, 2 to 3, 3 to 3, 0 to 4)
+        seeded.take(positions.size).forEachIndexed { index, app ->
+            val (col, row) = positions[index]
+            items += WorkspaceItemEntity(
+                id = UUID.randomUUID().toString(),
+                page = 3,
+                type = "app",
+                title = app.first,
+                packageName = app.second,
+                componentName = app.third,
+                cellX = col,
+                cellY = row,
+                spanX = 1,
+                spanY = 1
+            )
+        }
+    }
+    return items
+}
+
+private fun resolveStarterApps(context: android.content.Context): List<Triple<String, String, String>> {
+    val pm = context.packageManager
+    fun resolve(intent: Intent, fallbackLabel: String): Triple<String, String, String>? {
+        return try {
+            val ri = pm.resolveActivity(intent, android.content.pm.PackageManager.MATCH_DEFAULT_ONLY) ?: return null
+            val pkg = ri.activityInfo?.packageName ?: return null
+            val cls = ri.activityInfo?.name ?: return null
+            val label = try { ri.loadLabel(pm)?.toString()?.ifBlank { fallbackLabel } ?: fallbackLabel } catch (_: Exception) { fallbackLabel }
+            Triple(label, pkg, android.content.ComponentName(pkg, cls).flattenToString())
+        } catch (_: Exception) { null }
+    }
+
+    val out = mutableListOf<Triple<String, String, String>>()
+    val seen = mutableSetOf<String>()
+
+    fun add(item: Triple<String, String, String>?) {
+        if (item == null) return
+        if (seen.add(item.second + "|" + item.third)) out += item
+    }
+
+    add(resolve(Intent(Intent.ACTION_DIAL), "Phone"))
+    add(resolve(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com")).addCategory(Intent.CATEGORY_BROWSABLE), "Browser"))
+    add(run {
+        val pkg = android.provider.Telephony.Sms.getDefaultSmsPackage(context)
+        if (!pkg.isNullOrBlank()) {
+            val launch = pm.getLaunchIntentForPackage(pkg)
+            val cn = launch?.component
+            if (cn != null) Triple("Messages", cn.packageName, cn.flattenToString()) else null
+        } else resolve(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")), "Messages")
+    })
+    add(resolve(Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE), "Camera"))
+    add(resolve(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_EMAIL), "Mail"))
+
+    // Fallback: first launchable app not already added
+    if (out.size < 3) {
+        try {
+            val launch = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            val apps = pm.queryIntentActivities(launch, 0)
+            for (ri in apps) {
+                val pkg = ri.activityInfo?.packageName ?: continue
+                val cls = ri.activityInfo?.name ?: continue
+                val key = pkg + "|" + android.content.ComponentName(pkg, cls).flattenToString()
+                if (seen.contains(key)) continue
+                val label = try { ri.loadLabel(pm)?.toString() ?: pkg } catch (_: Exception) { pkg }
+                out += Triple(label, pkg, android.content.ComponentName(pkg, cls).flattenToString())
+                seen += key
+                if (out.size >= 5) break
+            }
+        } catch (_: Exception) {}
+    }
+    return out
 }
 
 private fun WorkspaceItemEntity.toSceneItem(sceneId: String): SceneItemEntity = SceneItemEntity(

@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.4 (2026-12-31) - versionCode 23
+
+- Personalize: full-screen Sense-style menu/panel (not bottom sheet) with preserved Scenes/Wallpaper/Widgets/Settings/Updates actions and deep-link tabs.
+- Fresh install: seeds Sense-like starter layout on empty DB (clock/weather + quick settings on page 3 and common app shortcuts) without overwriting existing layouts.
+- Quick Settings: verified real-state indicators and safe panel fallbacks.
+
 ## v1.8.3 (2026-12-31) - versionCode 22
 
 - Fix: wire dock Phone pill long-press to chooser handler (Phone/Contacts/Messages).

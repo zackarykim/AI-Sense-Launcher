@@ -77,26 +77,21 @@ fun PersonalizeSheet(
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color(0xAA000000))
-            .clickable(onClick = onDismiss),
-        contentAlignment = Alignment.BottomCenter
+            .background(Brush.verticalGradient(listOf(Color(0xFF1E2228), Color(0xFF101215))))
+            .clickable(enabled = false) {}
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .fillMaxHeight(0.86f)
-                .clip(RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp))
-                .background(Color(0xFF1A1D21))
-                .clickable(enabled = false) {}
-        ) {
+        Column(modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF2D3137), Color(0xFF16181C))))
-                    .padding(14.dp),
+                    .background(Brush.verticalGradient(listOf(Color(0xFF343A42), Color(0xFF1A1E23))))
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Personalize", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                Column(Modifier.weight(1f)) {
+                    Text("Personalize", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                    Text("Scenes, wallpaper, widgets, and settings", color = Color(0xFFBFC7D1), fontSize = 12.sp)
+                }
                 if (hasUpdate) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(SenseColors.SenseGreen))
                     Spacer(Modifier.width(8.dp))
@@ -106,21 +101,22 @@ fun PersonalizeSheet(
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x4DFFFFFF)))
             Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF08090A)))
 
-            Row(Modifier.fillMaxWidth().background(Brush.verticalGradient(listOf(Color(0xFF2D3137), Color(0xFF16181C)))).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.fillMaxWidth().background(Color(0xFF1A1E23)).padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 tabs.forEachIndexed { i, name ->
                     val selected = tab == i
                     Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(8.dp))
-                            .background(if (selected) SenseColors.SenseGreenDark else Color(0xFF3A3F46))
+                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
+                            .background(if (selected) Brush.verticalGradient(listOf(Color(0xFF8BC34A), Color(0xFF5F8F2F))) else Brush.verticalGradient(listOf(Color(0xFF3A4048), Color(0xFF2A2F36))))
+                            .border(1.dp, if (selected) Color(0x66D7FF9A) else Color(0x22FFFFFF), RoundedCornerShape(10.dp))
                             .clickable { tab = i }
-                            .padding(vertical = 8.dp),
+                            .padding(vertical = 10.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(name, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
                             if (name == "Updates" && hasUpdate) {
                                 Spacer(Modifier.width(4.dp))
-                                Box(Modifier.size(6.dp).clip(CircleShape).background(SenseColors.SenseGreen))
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
                             }
                         }
                     }
