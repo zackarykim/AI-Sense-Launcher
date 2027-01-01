@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.5.3 (2026-12-31) - versionCode 8
+
+- Drag/drop glide-back: invalid drop/cancel animates floating icon back to origin (~240ms ease-out cubic; instant return when reduced motion) then clears state; origin stays hidden until landing; valid drop paths unchanged.
+
 ## v1.5.2 (2026-12-31) - versionCode 7
 
 - Home-icon drag long-press uses explicit 350ms hold with <10dp movement slop guard (no platform-default timeout/slop).

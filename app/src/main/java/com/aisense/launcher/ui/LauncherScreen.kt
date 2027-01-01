@@ -116,6 +116,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     // Drag-and-drop state (drawer app -> home screen, or home icon move/remove)
     var drawerDragApp by remember { mutableStateOf<AppEntry?>(null) }
     var drawerDragPos by remember { mutableStateOf(Offset.Zero) }
+    var drawerDragStartPos by remember { mutableStateOf(Offset.Zero) }
     var drawerDragActive by remember { mutableStateOf(false) }
     var homeDragItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
     var homeDragPos by remember { mutableStateOf(Offset.Zero) }
@@ -127,6 +128,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var dragOverAppInfo by remember { mutableStateOf(false) }
     var dragOverUninstall by remember { mutableStateOf(false) }
     var workspaceBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
+    val glideX = remember { androidx.compose.animation.core.Animatable(0f) }
+    val glideY = remember { androidx.compose.animation.core.Animatable(0f) }
+    var glideBackActive by remember { mutableStateOf(false) }
 
     val updateRepo = remember { UpdateRepository(context) }
     var updateCheck by remember { mutableStateOf<UpdateCheckResult?>(null) }
@@ -362,6 +366,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         }
                     },
                     onStartHomeIconDrag = { item, startPos ->
+                        if (glideBackActive) return@WidgetGridPage
                         view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                         homeDragItem = item
                         homeDragPos = startPos
@@ -393,6 +398,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         val draggedItem = homeDragItem
                         val target = dragTargetCell
                         val wasTap = !homeDragMoved && !dragOverRemove && !dragOverAppInfo
+                        var shouldGlideBack = false
                         if (draggedItem != null) {
                             if (wasTap) {
                                 contextMenuItem = draggedItem
@@ -423,6 +429,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                         existing != null && existing.type == "app" && draggedItem.type == "app" -> {
                                             pendingFolderName = "Folder"
                                             pendingFolderDrop = Triple(draggedItem, existing, col to row)
+                                            // dialog handles; clear drag without glide
                                         }
                                         existing != null && existing.type == "folder" && draggedItem.type == "app" -> {
                                             scope.launch(Dispatchers.IO) {
@@ -447,24 +454,83 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                     }
                                 }
                                 else -> {
-                                    // invalid drop: animate back (snap back by clearing drag state only; origin icon reappears)
+                                    shouldGlideBack = true
                                 }
                             }
                         }
-                        homeDragItem = null
-                        homeDragActive = false
-                        dragTargetCell = null
-                        dragOverRemove = false
-                        dragOverAppInfo = false
-                        dragOverUninstall = false
+                        if (shouldGlideBack && draggedItem != null) {
+                            val from = homeDragPos
+                            val to = homeDragStartPos
+                            dragTargetCell = null
+                            dragOverRemove = false
+                            dragOverAppInfo = false
+                            dragOverUninstall = false
+                            glideBackActive = true
+                            val reduceMotion = android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                            scope.launch {
+                                glideX.snapTo(from.x)
+                                glideY.snapTo(from.y)
+                                if (!reduceMotion) {
+                                    scope.launch { glideX.animateTo(to.x, animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.EaseOutCubic)) }
+                                    glideY.animateTo(to.y, animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.EaseOutCubic))
+                                } else {
+                                    glideX.snapTo(to.x)
+                                    glideY.snapTo(to.y)
+                                }
+                                homeDragItem = null
+                                homeDragActive = false
+                                dragTargetCell = null
+                                dragOverRemove = false
+                                dragOverAppInfo = false
+                                dragOverUninstall = false
+                                glideBackActive = false
+                            }
+                        } else {
+                            homeDragItem = null
+                            homeDragActive = false
+                            dragTargetCell = null
+                            dragOverRemove = false
+                            dragOverAppInfo = false
+                            dragOverUninstall = false
+                        }
                     },
                     onHomeDragCancel = {
-                        homeDragItem = null
-                        homeDragActive = false
-                        dragTargetCell = null
-                        dragOverRemove = false
-                        dragOverAppInfo = false
-                        dragOverUninstall = false
+                        val draggedItem = homeDragItem
+                        if (draggedItem != null) {
+                            val from = homeDragPos
+                            val to = homeDragStartPos
+                            dragTargetCell = null
+                            dragOverRemove = false
+                            dragOverAppInfo = false
+                            dragOverUninstall = false
+                            glideBackActive = true
+                            val reduceMotion = android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                            scope.launch {
+                                glideX.snapTo(from.x)
+                                glideY.snapTo(from.y)
+                                if (!reduceMotion) {
+                                    scope.launch { glideX.animateTo(to.x, animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.EaseOutCubic)) }
+                                    glideY.animateTo(to.y, animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.EaseOutCubic))
+                                } else {
+                                    glideX.snapTo(to.x)
+                                    glideY.snapTo(to.y)
+                                }
+                                homeDragItem = null
+                                homeDragActive = false
+                                dragTargetCell = null
+                                dragOverRemove = false
+                                dragOverAppInfo = false
+                                dragOverUninstall = false
+                                glideBackActive = false
+                            }
+                        } else {
+                            homeDragItem = null
+                            homeDragActive = false
+                            dragTargetCell = null
+                            dragOverRemove = false
+                            dragOverAppInfo = false
+                            dragOverUninstall = false
+                        }
                     },
                     draggingItemId = if (homeDragActive) homeDragItem?.id else null,
                     dragTargetCell = if ((drawerDragActive || homeDragActive) && page == pagerState.currentPage) dragTargetCell else null,
@@ -574,8 +640,10 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                 },
                 onAppDragStart = { entry, startPos ->
+                    if (glideBackActive) return@SenseAppDrawer
                     drawerDragApp = entry
                     drawerDragPos = startPos
+                    drawerDragStartPos = startPos
                     drawerDragActive = true
                     dragTargetCell = null
                     drawerOpen = false // dismissed visually; kept mounted via visibility condition
@@ -598,6 +666,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 onAppDragEnd = {
                     val dragged = drawerDragApp
                     val target = dragTargetCell
+                    var shouldGlideBack = false
                     if (dragged != null) {
                         when {
                             dragOverRemove -> {
@@ -636,11 +705,11 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                     }
                                     existing != null -> {
                                         // occupied by non-app/non-folder: move existing to first empty cell, place dragged here (parity swap/make-room)
-                                        scope.launch(Dispatchers.IO) {
-                                            val occupied = workspaceItems.filter { it.page == pagerState.currentPage }.map { it.cellX to it.cellY }.toSet()
-                                            val empty = (0 until settings.gridRows).asSequence().flatMap { r -> (0 until settings.gridCols).asSequence().map { c -> c to r } }
-                                                .firstOrNull { (c, r2) -> (c to r2) !in occupied && !(c == col && r2 == row) }
-                                            if (empty != null) {
+                                        val occupied = workspaceItems.filter { it.page == pagerState.currentPage }.map { it.cellX to it.cellY }.toSet()
+                                        val empty = (0 until settings.gridRows).asSequence().flatMap { r -> (0 until settings.gridCols).asSequence().map { c -> c to r } }
+                                            .firstOrNull { (c, r2) -> (c to r2) !in occupied && !(c == col && r2 == row) }
+                                        if (empty != null) {
+                                            scope.launch(Dispatchers.IO) {
                                                 app.database.workspaceDao().upsert(existing.copy(cellX = empty.first, cellY = empty.second))
                                                 app.database.workspaceDao().upsert(
                                                     WorkspaceItemEntity(
@@ -657,8 +726,10 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                                     )
                                                 )
                                             }
+                                            Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
+                                        } else {
+                                            shouldGlideBack = true
                                         }
-                                        Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
                                     }
                                     else -> {
                                         scope.launch(Dispatchers.IO) {
@@ -681,22 +752,86 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                     }
                                 }
                             }
+                            else -> {
+                                shouldGlideBack = true
+                            }
                         }
+                    } else {
+                        shouldGlideBack = false
                     }
-                    drawerDragApp = null
-                    drawerDragActive = false
-                    dragTargetCell = null
-                    dragOverRemove = false
-                    dragOverAppInfo = false
-                    dragOverUninstall = false
+                    if (shouldGlideBack && dragged != null) {
+                        val from = drawerDragPos
+                        val to = drawerDragStartPos
+                        dragTargetCell = null
+                        dragOverRemove = false
+                        dragOverAppInfo = false
+                        dragOverUninstall = false
+                        glideBackActive = true
+                        val reduceMotion = android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                        scope.launch {
+                            glideX.snapTo(from.x)
+                            glideY.snapTo(from.y)
+                            if (!reduceMotion) {
+                                scope.launch { glideX.animateTo(to.x, animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.EaseOutCubic)) }
+                                glideY.animateTo(to.y, animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.EaseOutCubic))
+                            } else {
+                                glideX.snapTo(to.x)
+                                glideY.snapTo(to.y)
+                            }
+                            drawerDragApp = null
+                            drawerDragActive = false
+                            dragTargetCell = null
+                            dragOverRemove = false
+                            dragOverAppInfo = false
+                            dragOverUninstall = false
+                            glideBackActive = false
+                        }
+                    } else {
+                        drawerDragApp = null
+                        drawerDragActive = false
+                        dragTargetCell = null
+                        dragOverRemove = false
+                        dragOverAppInfo = false
+                        dragOverUninstall = false
+                    }
                 },
                 onAppDragCancel = {
-                    drawerDragApp = null
-                    drawerDragActive = false
-                    dragTargetCell = null
-                    dragOverRemove = false
-                    dragOverAppInfo = false
-                    dragOverUninstall = false
+                    val dragged = drawerDragApp
+                    if (dragged != null) {
+                        val from = drawerDragPos
+                        val to = drawerDragStartPos
+                        dragTargetCell = null
+                        dragOverRemove = false
+                        dragOverAppInfo = false
+                        dragOverUninstall = false
+                        glideBackActive = true
+                        val reduceMotion = android.provider.Settings.Global.getFloat(context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
+                        scope.launch {
+                            glideX.snapTo(from.x)
+                            glideY.snapTo(from.y)
+                            if (!reduceMotion) {
+                                scope.launch { glideX.animateTo(to.x, animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.EaseOutCubic)) }
+                                glideY.animateTo(to.y, animationSpec = androidx.compose.animation.core.tween(240, easing = androidx.compose.animation.core.EaseOutCubic))
+                            } else {
+                                glideX.snapTo(to.x)
+                                glideY.snapTo(to.y)
+                            }
+                            drawerDragApp = null
+                            drawerDragActive = false
+                            dragTargetCell = null
+                            dragOverRemove = false
+                            dragOverAppInfo = false
+                            dragOverUninstall = false
+                            glideBackActive = false
+                        }
+                    } else {
+                        drawerDragApp = null
+                        drawerDragActive = false
+                        dragTargetCell = null
+                        dragOverRemove = false
+                        dragOverAppInfo = false
+                        dragOverUninstall = false
+                    }
                 },
                 onClose = { drawerOpen = false; drawerPeekDy = 0f },
                 modifier = Modifier
@@ -997,8 +1132,12 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
 
             // Visual-only overlay (drawer drag tracked by drawer gesture; home drag by grid gesture)
             Box(Modifier.fillMaxSize()) {
-                // Floating icon being dragged (1.12x scale)
-                val pos = if (drawerDragActive) drawerDragPos else homeDragPos
+                // Floating icon being dragged (glides back on invalid drop/cancel)
+                val pos = when {
+                    glideBackActive -> Offset(glideX.value, glideY.value)
+                    drawerDragActive -> drawerDragPos
+                    else -> homeDragPos
+                }
                 val label = drawerDragApp?.label ?: homeDragItem?.title ?: ""
                 val iconDrawable = remember(drawerDragApp?.componentName, homeDragItem?.componentName) {
                     val pkg = drawerDragApp?.packageName ?: homeDragItem?.packageName
