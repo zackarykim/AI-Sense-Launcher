@@ -21,6 +21,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -89,6 +91,7 @@ import kotlinx.coroutines.flow.first
 import java.util.UUID
 
 @Composable
+@OptIn(ExperimentalFoundationApi::class)
 fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     val context = LocalContext.current
     val app = context.applicationContext as AiSenseLauncherApp
@@ -114,6 +117,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var drawerMenuApp by remember { mutableStateOf<com.aisense.launcher.ui.drawer.AppEntry?>(null) }
     var dockPhoneBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var dockPhoneDropTarget by remember { mutableStateOf(false) }
+    data class PendingPlacement(val type: String, val title: String, val packageName: String? = null, val componentName: String? = null, val widgetType: String? = null, val spanX: Int = 1, val spanY: Int = 1)
+    var pendingPlacement by remember { mutableStateOf<PendingPlacement?>(null) }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
@@ -1259,37 +1264,15 @@ dockPhoneDropTarget = false
                     ActionSheetRow("Add to home") {
                         val entry = drawerMenu
                         drawerMenuApp = null
-                        val page = pagerState.currentPage
-                        val pageItems = workspaceItems.filter { it.page == page }
-                        val exists = pageItems.any { it.type == "app" && (it.componentName == entry.componentName || (it.packageName == entry.packageName && it.componentName.isNullOrBlank())) }
-                        if (exists) {
-                            Toast.makeText(context, "Already on this page", Toast.LENGTH_SHORT).show()
-                        } else {
-                            fun occupied(c:Int,r:Int): Boolean = pageItems.any { c >= it.cellX && c < it.cellX + it.spanX.coerceAtLeast(1) && r >= it.cellY && r < it.cellY + it.spanY.coerceAtLeast(1) }
-                            val empty = (0 until settings.gridRows).asSequence().flatMap { r -> (0 until settings.gridCols).asSequence().map { c -> c to r } }
-                                .firstOrNull { (c,r) -> !occupied(c,r) }
-                            if (empty == null) {
-                                Toast.makeText(context, "No free space on this page", Toast.LENGTH_SHORT).show()
-                            } else {
-                                scope.launch(Dispatchers.IO) {
-                                    app.database.workspaceDao().upsert(
-                                        WorkspaceItemEntity(
-                                            id = UUID.randomUUID().toString(),
-                                            page = page,
-                                            type = "app",
-                                            title = entry.label,
-                                            packageName = entry.packageName,
-                                            componentName = entry.componentName,
-                                            cellX = empty.first,
-                                            cellY = empty.second,
-                                            spanX = 1,
-                                            spanY = 1
-                                        )
-                                    )
-                                }
-                                Toast.makeText(context, "Added ${entry.label}", Toast.LENGTH_SHORT).show()
-                            }
-                        }
+                        drawerOpen = false
+                        pendingPlacement = PendingPlacement(
+                            type = "app",
+                            title = entry.label,
+                            packageName = entry.packageName,
+                            componentName = entry.componentName,
+                            spanX = 1,
+                            spanY = 1
+                        )
                     }
                     ActionSheetRow("App info") {
                         openAppInfoOrUninstall(context, drawerMenu.packageName)
@@ -1423,35 +1406,25 @@ dockPhoneDropTarget = false
                     try { context.startActivity(Intent.createChooser(intent, "Choose wallpaper")) } catch (_: Exception) {}
                 },
                 onAddAppToHome = { entry ->
-                    scope.launch(Dispatchers.IO) {
-                        app.database.workspaceDao().upsert(
-                            WorkspaceItemEntity(
-                                id = UUID.randomUUID().toString(),
-                                page = pagerState.currentPage,
-                                type = "app",
-                                title = entry.label,
-                                packageName = entry.packageName,
-                                componentName = entry.componentName,
-                                cellX = 0, cellY = 2, spanX = 1, spanY = 1
-                            )
-                        )
-                    }
-                    Toast.makeText(context, "Added ${entry.label} to page ${pagerState.currentPage + 1}", Toast.LENGTH_SHORT).show()
+                    personalizeOpen = false
+                    pendingPlacement = PendingPlacement(
+                        type = "app",
+                        title = entry.label,
+                        packageName = entry.packageName,
+                        componentName = entry.componentName,
+                        spanX = 1,
+                        spanY = 1
+                    )
                 },
                 onAddSenseWidget = { type, spanX, spanY ->
-                    scope.launch(Dispatchers.IO) {
-                        app.database.workspaceDao().upsert(
-                            WorkspaceItemEntity(
-                                id = UUID.randomUUID().toString(),
-                                page = pagerState.currentPage,
-                                type = "sense_widget",
-                                senseWidgetType = type,
-                                title = type,
-                                cellX = 0, cellY = 1, spanX = spanX, spanY = spanY
-                            )
-                        )
-                    }
                     personalizeOpen = false
+                    pendingPlacement = PendingPlacement(
+                        type = "sense_widget",
+                        title = type.replace('_', ' ').replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
+                        widgetType = type,
+                        spanX = spanX,
+                        spanY = spanY
+                    )
                 },
                 onAddAndroidWidget = {
                     personalizeOpen = false
@@ -1565,6 +1538,124 @@ dockPhoneDropTarget = false
                                 .clickable { defaultHomePromptDismissed = true }
                                 .padding(horizontal = 18.dp, vertical = 10.dp)
                         ) { Text("Later", color = Color.White) }
+                    }
+                }
+            }
+        }
+
+        // Manual placement mode overlay
+        val placing = pendingPlacement
+        if (placing != null) {
+            val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+            val gridTopDp = statusTop + 8.dp
+            val gridBottomPad = 120.dp
+            val gridSidePad = 8.dp
+            Box(Modifier.fillMaxSize()) {
+                // dim outside grid hint
+                Column(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = statusTop + 4.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(0xDD1F2328))
+                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(12.dp))
+                        .padding(horizontal = 14.dp, vertical = 10.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text("Place ${placing.title}", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Tap a free cell to place. Use arrows to change page.", color = Color(0xFFCCCCCC), fontSize = 11.sp)
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3F46)).clickable { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage - 1).coerceAtLeast(0)) } }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("Prev", color = Color.White, fontSize = 12.sp)
+                        }
+                        Text("${pagerState.currentPage + 1}/${pageCount}", color = Color(0xFFDDDDDD), fontSize = 12.sp)
+                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3F46)).clickable { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0))) } }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("Next", color = Color.White, fontSize = 12.sp)
+                        }
+                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF5A2A2A)).clickable { pendingPlacement = null }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text("Cancel", color = Color.White, fontSize = 12.sp)
+                        }
+                    }
+                }
+
+                // Grid cell tap targets for current page
+                val b = workspaceBounds
+                if (b.width > 0f && b.height > 0f) {
+                    val densityVal = LocalDensity.current
+                    val left = with(densityVal) { (b.left.toDp()) }
+                    val top = with(densityVal) { b.top.toDp() + gridTopDp }
+                    val width = with(densityVal) { b.width.toDp() - gridSidePad * 2 }
+                    val height = with(densityVal) { b.height.toDp() - gridTopDp - gridBottomPad }
+                    val cellW = width / settings.gridCols
+                    val cellH = height / settings.gridRows
+                    val pageItems = workspaceItems.filter { it.page == pagerState.currentPage }
+                    fun occupied(c:Int,r:Int,spanX:Int,spanY:Int): Boolean = pageItems.any { other ->
+                        val r1 = c until (c + spanX); val r2 = other.cellX until (other.cellX + other.spanX.coerceAtLeast(1))
+                        val q1 = r until (r + spanY); val q2 = other.cellY until (other.cellY + other.spanY.coerceAtLeast(1))
+                        r1.any { it in r2 } && q1.any { it in q2 }
+                    }
+                    Box(Modifier.offset(x = with(densityVal) { b.left.toDp() } + gridSidePad, y = top).size(width, height)) {
+                        for (r in 0 until settings.gridRows) {
+                            for (c in 0 until settings.gridCols) {
+                                val canPlace = (c + placing.spanX <= settings.gridCols) && (r + placing.spanY <= settings.gridRows) && !occupied(c, r, placing.spanX, placing.spanY)
+                                Box(
+                                    Modifier
+                                        .offset(x = cellW * c, y = cellH * r)
+                                        .size(cellW, cellH)
+                                        .padding(3.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(if (canPlace) Color(0x334CAF50) else Color(0x11FFFFFF))
+                                        .border(1.dp, if (canPlace) Color(0x8855CC66) else Color(0x22FFFFFF), RoundedCornerShape(8.dp))
+                                        .clickable(enabled = canPlace) {
+                                            val p = placing
+                                            scope.launch(Dispatchers.IO) {
+                                                if (p.type == "app") {
+                                                    val exists = app.database.workspaceDao().getAll().any { it.page == pagerState.currentPage && it.type == "app" && (it.componentName == p.componentName || (it.packageName == p.packageName && it.componentName.isNullOrBlank())) }
+                                                    if (exists) {
+                                                        withContext(Dispatchers.Main) { Toast.makeText(context, "Already on this page", Toast.LENGTH_SHORT).show() }
+                                                        return@launch
+                                                    }
+                                                }
+                                                withContext(Dispatchers.Main) { pendingPlacement = null }
+                                                when (p.type) {
+                                                    "app" -> app.database.workspaceDao().upsert(
+                                                        WorkspaceItemEntity(
+                                                            id = UUID.randomUUID().toString(),
+                                                            page = pagerState.currentPage,
+                                                            type = "app",
+                                                            title = p.title,
+                                                            packageName = p.packageName,
+                                                            componentName = p.componentName,
+                                                            cellX = c,
+                                                            cellY = r,
+                                                            spanX = p.spanX,
+                                                            spanY = p.spanY
+                                                        )
+                                                    )
+                                                    "sense_widget" -> app.database.workspaceDao().upsert(
+                                                        WorkspaceItemEntity(
+                                                            id = UUID.randomUUID().toString(),
+                                                            page = pagerState.currentPage,
+                                                            type = "sense_widget",
+                                                            title = p.title,
+                                                            senseWidgetType = p.widgetType,
+                                                            cellX = c,
+                                                            cellY = r,
+                                                            spanX = p.spanX,
+                                                            spanY = p.spanY
+                                                        )
+                                                    )
+                                                }
+                                            }
+                                            Toast.makeText(context, "Placed ${p.title}", Toast.LENGTH_SHORT).show()
+                                        },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (canPlace) Text("+", color = Color(0xAAFFFFFF), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1785,6 +1876,8 @@ dockPhoneDropTarget = false
             val currentFolder = openFolderItem ?: lastFolderItem
             if (currentFolder != null) {
                 val members = com.aisense.launcher.data.model.decodeFolderMembers(currentFolder.componentName)
+                var arrangeMode by remember(currentFolder.id) { mutableStateOf(false) }
+                var memberMenu by remember(currentFolder.id) { mutableStateOf<com.aisense.launcher.data.model.FolderMember?>(null) }
                 // Empty folder: close and remove entry.
                 LaunchedEffect(currentFolder.id, members.size, openFolderItem?.id) {
                     if (openFolderItem?.id == currentFolder.id && members.isEmpty()) {
@@ -1805,7 +1898,7 @@ dockPhoneDropTarget = false
                     Column(
                         modifier = Modifier
                             .padding(24.dp)
-                            .fillMaxWidth(0.88f)
+                            .fillMaxWidth(0.9f)
                             .clip(RoundedCornerShape(20.dp))
                             .background(
                                 Brush.verticalGradient(
@@ -1824,6 +1917,7 @@ dockPhoneDropTarget = false
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.weight(1f)
                             )
+                            TextButton(onClick = { arrangeMode = !arrangeMode }) { Text(if (arrangeMode) "Done" else "Arrange", color = SenseColors.SenseGreen) }
                             TextButton(onClick = {
                                 contextMenuItem = currentFolder
                                 openFolderItem = null
@@ -1833,70 +1927,155 @@ dockPhoneDropTarget = false
                         if (members.isEmpty()) {
                             Text("Empty folder", color = Color(0xFFCCCCCC), fontSize = 13.sp)
                         } else {
-                            val columns = when {
-                                members.size <= 4 -> 2
-                                members.size <= 9 -> 3
-                                else -> 4
-                            }
-                            val rows = members.chunked(columns)
-                            rows.forEach { rowMembers ->
-                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    rowMembers.forEach { m ->
-                                        val icon = remember(m.packageName, m.componentName) {
-                                            try {
-                                                val cn = android.content.ComponentName.unflattenFromString(m.componentName)
-                                                if (cn != null) context.packageManager.getActivityIcon(cn) else context.packageManager.getApplicationIcon(m.packageName)
-                                            } catch (_: Exception) {
-                                                try { context.packageManager.getApplicationIcon(m.packageName) } catch (_: Exception) { null }
-                                            }
-                                        }
-                                        Column(
-                                            Modifier
-                                                .weight(1f)
-                                                .clip(RoundedCornerShape(12.dp))
-                                                .clickable {
+                            members.forEachIndexed { index, m ->
+                                val icon = remember(m.packageName, m.componentName) {
+                                    try {
+                                        val cn = android.content.ComponentName.unflattenFromString(m.componentName)
+                                        if (cn != null) context.packageManager.getActivityIcon(cn) else context.packageManager.getApplicationIcon(m.packageName)
+                                    } catch (_: Exception) {
+                                        try { context.packageManager.getApplicationIcon(m.packageName) } catch (_: Exception) { null }
+                                    }
+                                }
+                                Row(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .combinedClickable(
+                                            onClick = {
+                                                if (!arrangeMode) {
                                                     activity.launchApp(m.packageName, m.componentName)
                                                     openFolderItem = null
                                                 }
-                                                .padding(vertical = 10.dp, horizontal = 6.dp),
-                                            horizontalAlignment = Alignment.CenterHorizontally
-                                        ) {
-                                            Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
-                                                if (icon != null) {
-                                                    AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(40.dp))
-                                                } else {
-                                                    Text(m.title.take(1).ifBlank { "?" }, color = Color.White, fontWeight = FontWeight.Bold)
-                                                }
-                                            }
-                                            Spacer(Modifier.height(6.dp))
-                                            Text(m.title.ifBlank { m.packageName.ifBlank { "App" } }, color = Color.White, fontSize = 12.sp, maxLines = 1)
-                                            TextButton(onClick = {
+                                            },
+                                            onLongClick = { memberMenu = m }
+                                        )
+                                        .padding(horizontal = 8.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+                                        if (icon != null) {
+                                            AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(34.dp))
+                                        } else {
+                                            Text(m.title.take(1).ifBlank { "?" }, color = Color.White, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                    Spacer(Modifier.width(10.dp))
+                                    Text(m.title.ifBlank { m.packageName.ifBlank { "App" } }, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f), maxLines = 1)
+                                    if (arrangeMode) {
+                                        TextButton(onClick = {
+                                            if (index > 0) {
                                                 scope.launch(Dispatchers.IO) {
                                                     val latest = app.database.workspaceDao().getById(currentFolder.id) ?: return@launch
-                                                    val updated = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName)
-                                                        .filterNot { it.packageName == m.packageName && it.componentName == m.componentName && it.title == m.title }
-                                                    if (updated.isEmpty()) {
-                                                        app.database.workspaceDao().deleteById(latest.id)
-                                                        withContext(Dispatchers.Main) { openFolderItem = null }
-                                                    } else {
-                                                        val newEntity = latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(updated))
+                                                    val list = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName).toMutableList()
+                                                    val i = list.indexOfFirst { it.packageName == m.packageName && it.componentName == m.componentName && it.title == m.title }
+                                                    if (i > 0) {
+                                                        java.util.Collections.swap(list, i, i - 1)
+                                                        val newEntity = latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(list))
                                                         app.database.workspaceDao().upsert(newEntity)
                                                         withContext(Dispatchers.Main) { openFolderItem = newEntity }
                                                     }
                                                 }
-                                            }) { Text("Remove", color = Color(0xFFFF9A9A), fontSize = 11.sp) }
-                                        }
-                                    }
-                                    repeat(columns - rowMembers.size) {
-                                        Spacer(Modifier.weight(1f))
+                                            }
+                                        }, enabled = index > 0) { Text("Up", color = if (index > 0) Color(0xFFDDDDDD) else Color(0xFF666666)) }
+                                        TextButton(onClick = {
+                                            if (index < members.lastIndex) {
+                                                scope.launch(Dispatchers.IO) {
+                                                    val latest = app.database.workspaceDao().getById(currentFolder.id) ?: return@launch
+                                                    val list = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName).toMutableList()
+                                                    val i = list.indexOfFirst { it.packageName == m.packageName && it.componentName == m.componentName && it.title == m.title }
+                                                    if (i >= 0 && i < list.lastIndex) {
+                                                        java.util.Collections.swap(list, i, i + 1)
+                                                        val newEntity = latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(list))
+                                                        app.database.workspaceDao().upsert(newEntity)
+                                                        withContext(Dispatchers.Main) { openFolderItem = newEntity }
+                                                    }
+                                                }
+                                            }
+                                        }, enabled = index < members.lastIndex) { Text("Down", color = if (index < members.lastIndex) Color(0xFFDDDDDD) else Color(0xFF666666)) }
                                     }
                                 }
-                                Spacer(Modifier.height(4.dp))
                             }
                         }
                         Spacer(Modifier.height(8.dp))
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             TextButton(onClick = { openFolderItem = null }) { Text("Close", color = Color(0xFFDDDDDD)) }
+                        }
+                    }
+
+                    val selectedMember = memberMenu
+                    if (selectedMember != null) {
+                        Box(Modifier.fillMaxSize().background(Color(0x66000000)).clickable { memberMenu = null }, contentAlignment = Alignment.Center) {
+                            Column(
+                                modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                                    .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                                    .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(14.dp)).clickable(enabled = false) {}.padding(14.dp)
+                            ) {
+                                Text(selectedMember.title.ifBlank { "App" }, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Spacer(Modifier.height(8.dp))
+                                ActionSheetRow("Remove from folder") {
+                                    val m = selectedMember
+                                    memberMenu = null
+                                    scope.launch(Dispatchers.IO) {
+                                        val latest = app.database.workspaceDao().getById(currentFolder.id) ?: return@launch
+                                        val list = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName).toMutableList()
+                                        val idx = list.indexOfFirst { it.packageName == m.packageName && it.componentName == m.componentName && it.title == m.title }
+                                        if (idx < 0) return@launch
+                                        // remove rule: move shortcut back to home (current page first free 2D cell); if no free cell, keep in folder
+                                        val page = pagerState.currentPage
+                                        val pageItems = app.database.workspaceDao().getAll().filter { it.page == page }
+                                        fun occupied(c:Int,r:Int): Boolean = pageItems.any { c >= it.cellX && c < it.cellX + it.spanX.coerceAtLeast(1) && r >= it.cellY && r < it.cellY + it.spanY.coerceAtLeast(1) }
+                                        val empty = (0 until settings.gridRows).asSequence().flatMap { r -> (0 until settings.gridCols).asSequence().map { c -> c to r } }
+                                            .firstOrNull { (c,r) -> !occupied(c,r) }
+                                        if (empty == null) {
+                                            withContext(Dispatchers.Main) { Toast.makeText(context, "No free space", Toast.LENGTH_SHORT).show() }
+                                            return@launch
+                                        }
+                                        list.removeAt(idx)
+                                        app.database.workspaceDao().upsert(
+                                            WorkspaceItemEntity(
+                                                id = UUID.randomUUID().toString(),
+                                                page = page,
+                                                type = "app",
+                                                title = m.title,
+                                                packageName = m.packageName,
+                                                componentName = m.componentName,
+                                                cellX = empty.first,
+                                                cellY = empty.second,
+                                                spanX = 1,
+                                                spanY = 1
+                                            )
+                                        )
+                                        if (list.isEmpty()) {
+                                            app.database.workspaceDao().deleteById(latest.id)
+                                            withContext(Dispatchers.Main) { openFolderItem = null }
+                                        } else {
+                                            val newEntity = latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(list))
+                                            app.database.workspaceDao().upsert(newEntity)
+                                            withContext(Dispatchers.Main) { openFolderItem = newEntity }
+                                        }
+                                    }
+                                }
+                                ActionSheetRow("App info") {
+                                    openAppInfoOrUninstall(context, selectedMember.packageName)
+                                    memberMenu = null
+                                }
+                                val canUninstall = try {
+                                    val ai = context.packageManager.getApplicationInfo(selectedMember.packageName, 0)
+                                    (ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0
+                                } catch (_: Exception) { false }
+                                if (canUninstall) {
+                                    ActionSheetRow("Uninstall", danger = true) {
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", selectedMember.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                        } catch (_: Exception) {
+                                            openAppInfoOrUninstall(context, selectedMember.packageName)
+                                        }
+                                        memberMenu = null
+                                    }
+                                }
+                                Spacer(Modifier.height(6.dp))
+                                TextButton(onClick = { memberMenu = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                            }
                         }
                     }
                 }

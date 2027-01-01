@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## v1.8.7 (2026-12-31) - versionCode 26
+
+- P1 follow-up (drag/drop): hardened home icon drag gesture with cancel-safe cleanup to avoid stuck/failed drags; keeps moved-only Remove/App-info gating and snap-back for invalid/cancel drops.
+- Manual placement mode: drawer/personalize app and Sense-widget adds enter placement mode (highlighted free cells, page prev/next, tap cell to place, cancel places nothing; no auto-place default).
+- Folder contents management: member long-press menu (Remove from folder moves shortcut back to current page first free cell or shows "No free space", App info, Uninstall when removable), reorder up/down persists, rename/empty-folder behavior kept safe.
+- Quick Settings real-state/fallback behavior verified.
+
 ## v1.8.6 (2026-12-31) - versionCode 25
 
 - P1 fix: long-press home app enters move mode without accidental removal; remove happens only on explicit moved drop onto Remove bar, and invalid/cancel drops snap back.

@@ -1,9 +1,9 @@
 {
-  "versionCode": 25,
-  "versionName": "1.8.6",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.6.apk",
-  "sha256": "8034d3c8b44a726546e843ef3bc4d4da2fdb8e08f08cc684c48825fb1aa9c438",
+  "versionCode": 26,
+  "versionName": "1.8.7",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.7.apk",
+  "sha256": "7dbc1f0c518686a39e6730401fc6aa1f70a59fe40e37dbbea56295265a27630b",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.6\n\n- P1 fix: long-press home app drag no longer removes the app; remove only on explicit drop onto Remove bar.\n- Dock: drag an app onto the Phone slot to assign it (persists, safe fallback). All Apps/Personalize unchanged.\n- Widget picker: Sense widgets shown as styled cards with size/description/preview; Android widgets grouped separately.\n- Quick Settings real-state/fallback behavior verified."
+  "notes": "AI Sense Launcher v1.8.7\n\n- P1 follow-up: home icon drag/drop hardened (cancel-safe gesture handling, no accidental remove on normal drag/cancel).\n- Manual placement mode for drawer/personalize app and Sense-widget adds (pick page/cell, cancel = no placement).\n- Folder contents management: remove from folder returns shortcut to home, reorder persists, member App info/Uninstall actions.\n- Quick Settings real-state/fallback behavior verified."
 }
