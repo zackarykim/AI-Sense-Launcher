@@ -1,9 +1,9 @@
 {
-  "versionCode": 18,
-  "versionName": "1.7.2",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.7.2.apk",
-  "sha256": "72b9e2db06925ba62f65178ef5f40162cf8ecf702df259e45fe92c2e84d18167",
+  "versionCode": 19,
+  "versionName": "1.8.0",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.0.apk",
+  "sha256": "2334f6a2ecc93118f05b470817f92dceec49c5e59a2228ebcbaa34e427cea0c4",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.7.2\n\n- Dock: taller symmetrical arch (104dp edges / 136dp apex) with specular highlight; All Apps/Phone/Add sit fully inside dock body.\n- Page indicator: curved arc slider mirroring dock curvature, 7dp above highlight, 92% travel mapped by page progress.\n- Clock/weather: 104x76 weather art anchored bottom-end overlapping minutes tile quadrant; flip tiles get 1.5dp bezel, brighter specular faces, 1.5dp hinge line, compact hinge pins.\n- Quick Settings: 58dp min container, 46dp weighted tactile buttons with centered 20dp icons and 22x3.5dp LED bars.\n- Wallpaper/pager: overscroll edge tint removed so carbon weave stays pure dark charcoal edge-to-edge."
+  "notes": "AI Sense Launcher v1.8.0\n\n- True 2D workspace grid: items place/resize by cellX/cellY/spanX/spanY with 2D collision checks.\n- People widget: photo/initial tiles, contact open, long-press call/message action, and permission/empty CTA.\n- Bookmarks widget replaces dead Friend Stream stub; existing friend_stream items migrate to functional shortcuts/bookmarks."
 }

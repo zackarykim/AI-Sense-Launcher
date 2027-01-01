@@ -13,6 +13,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -44,7 +45,7 @@ import com.aisense.launcher.ui.clock.SenseFlipClock
 import com.aisense.launcher.ui.icons.SenseIconPlate
 import com.aisense.launcher.ui.theme.SenseColors
 import com.aisense.launcher.ui.widgets.SenseAnalogPhotoStackWidget
-import com.aisense.launcher.ui.widgets.SenseFriendStreamWidget
+import com.aisense.launcher.ui.widgets.SenseBookmarksWidget
 import com.aisense.launcher.ui.widgets.SenseHeadlinesWidget
 import com.aisense.launcher.ui.widgets.SenseMusicControllerWidget
 import com.aisense.launcher.ui.widgets.SensePeopleWidget
@@ -71,6 +72,7 @@ fun WidgetGridPage(
     onLongPressEmpty: () -> Unit,
     onPinchIn: () -> Unit,
     onMoveItem: ((WorkspaceItemEntity, Int, Int) -> Unit)? = null,
+    onMoveItem2D: ((WorkspaceItemEntity, Int, Int, Int) -> Unit)? = null,
     onStartHomeIconDrag: ((WorkspaceItemEntity, Offset) -> Unit)? = null,
     onHomeDrag: ((Offset) -> Unit)? = null,
     onHomeDragEnd: (() -> Unit)? = null,
@@ -80,11 +82,13 @@ fun WidgetGridPage(
     onForceDragConsumed: () -> Unit = {},
     resizeItemId: String? = null,
     onResizeSpanY: ((WorkspaceItemEntity, Int) -> Unit)? = null,
+    onResizeSpan: ((WorkspaceItemEntity, Int, Int) -> Unit)? = null,
     draggingItemId: String? = null,
     dragTargetCell: Pair<Int, Int>? = null,
     modifier: Modifier = Modifier
 ) {
     var draggingId by remember { mutableStateOf<String?>(null) }
+    var dragDx by remember { mutableFloatStateOf(0f) }
     var dragDy by remember { mutableFloatStateOf(0f) }
     var pageBounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val density = LocalDensity.current
@@ -134,36 +138,41 @@ fun WidgetGridPage(
             )
             .padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp, start = 8.dp, end = 8.dp, bottom = 120.dp)
     ) {
-        Column(modifier = Modifier.fillMaxSize()) {
-            val sorted = items.sortedWith(compareBy({ it.cellY }, { it.cellX }))
-            sorted.forEachIndexed { index, item ->
-                val cellUnitDp = 100.dp
-                val heightDp = when {
-                    item.type == "sense_widget" && item.senseWidgetType == "clock_weather" -> 210.dp
-                    item.type == "sense_widget" && item.senseWidgetType == "headlines" -> 210.dp
-                    item.type == "sense_widget" && item.senseWidgetType == "music_controller" -> 90.dp
-                    item.type == "sense_widget" && item.senseWidgetType == "photo_stack" && item.spanY >= 3 -> 280.dp
-                    item.type == "sense_widget" && item.senseWidgetType == "photo_stack" -> 180.dp
-                    item.type == "widget" -> (cellUnitDp.value * item.spanY.coerceAtLeast(1)).dp
-                    item.spanY == 1 && item.type == "sense_widget" -> 90.dp
-                    else -> 96.dp
-                }
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val cols = settings.gridCols.coerceAtLeast(1)
+            val rows = settings.gridRows.coerceAtLeast(1)
+            val cellW = maxWidth / cols
+            val cellH = maxHeight / rows
+            val cellWPx = with(density) { cellW.toPx() }
+            val cellHPx = with(density) { cellH.toPx() }
+
+            items.forEach { item ->
+                val spanX = item.spanX.coerceAtLeast(1)
+                val spanY = item.spanY.coerceAtLeast(1)
+                val maxX = (cols - spanX).coerceAtLeast(0)
+                val maxY = (rows - spanY).coerceAtLeast(0)
+                val cellX = item.cellX.coerceIn(0, maxX)
+                val cellY = item.cellY.coerceIn(0, maxY)
                 val isDragging = draggingId == item.id || draggingItemId == item.id
+                val xDp = cellW * cellX
+                val yDp = cellH * cellY
+                val wDp = cellW * spanX
+                val hDp = cellH * spanY
+
                 Box(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(heightDp)
-                        .offset { if (draggingId == item.id) IntOffset(0, dragDy.roundToInt()) else IntOffset.Zero }
+                        .offset(x = xDp, y = yDp)
+                        .size(width = wDp, height = hDp)
+                        .offset { if (draggingId == item.id) IntOffset(dragDx.roundToInt(), dragDy.roundToInt()) else IntOffset.Zero }
                         .graphicsLayer { if (isDragging) { alpha = 0f } }
                         .padding(4.dp)
                         .then(if (resizeItemId == item.id && item.type == "widget") Modifier.border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)) else Modifier)
-                        .pointerInput(item.id, sorted.size, forceDragItemId, resizeItemId) {
+                        .pointerInput(item.id, item.cellX, item.cellY, item.spanX, item.spanY, forceDragItemId, resizeItemId, cols, rows) {
                             val slopPx = 10.dp.toPx()
                             awaitEachGesture {
                                 val down = awaitFirstDown(requireUnconsumed = false)
                                 if (resizeItemId == item.id) return@awaitEachGesture
                                 val startPos = down.position
-                                // explicit 350ms long-press with <10dp movement slop guard
                                 val cancelled = withTimeoutOrNull(350L) {
                                     while (true) {
                                         val event = awaitPointerEvent()
@@ -176,13 +185,13 @@ fun WidgetGridPage(
                                 }
                                 if (cancelled != null) return@awaitEachGesture
 
-                                // 350ms elapsed with pointer still down and within 10dp slop
                                 if (item.type == "widget" && onAppWidgetLongPress != null && forceDragItemId != item.id) {
                                     onAppWidgetLongPress(item)
                                     return@awaitEachGesture
                                 }
                                 if (forceDragItemId == item.id) onForceDragConsumed()
                                 draggingId = item.id
+                                dragDx = 0f
                                 dragDy = 0f
                                 onStartHomeIconDrag?.invoke(item, Offset(pageBounds.left + startPos.x, pageBounds.top + startPos.y))
 
@@ -190,30 +199,35 @@ fun WidgetGridPage(
                                     val event = awaitPointerEvent()
                                     val change = event.changes.firstOrNull() ?: break
                                     if (!change.pressed) {
-                                        val dragged = sorted.find { it.id == draggingId }
+                                        val dragged = items.find { it.id == draggingId }
                                         if (onStartHomeIconDrag != null) {
                                             onHomeDragEnd?.invoke()
-                                        } else if (dragged != null && onMoveItem != null) {
-                                            val threshold = 80f
-                                            when {
-                                                dragDy < -threshold && index > 0 -> {
-                                                    val target = sorted[index - 1]
-                                                    onMoveItem(dragged, target.page, target.cellY)
-                                                    onMoveItem(target, dragged.page, dragged.cellY)
+                                        } else if (dragged != null && (onMoveItem2D != null || onMoveItem != null)) {
+                                            val targetCol = (dragged.cellX + (dragDx / cellWPx).roundToInt()).coerceIn(0, (cols - dragged.spanX.coerceAtLeast(1)).coerceAtLeast(0))
+                                            val targetRow = (dragged.cellY + (dragDy / cellHPx).roundToInt()).coerceIn(0, (rows - dragged.spanY.coerceAtLeast(1)).coerceAtLeast(0))
+                                            if (targetCol != dragged.cellX || targetRow != dragged.cellY) {
+                                                val collision = items.any { other ->
+                                                    if (other.id == dragged.id || other.page != dragged.page) return@any false
+                                                    val r1 = targetCol until (targetCol + dragged.spanX.coerceAtLeast(1))
+                                                    val q1 = targetRow until (targetRow + dragged.spanY.coerceAtLeast(1))
+                                                    val r2 = other.cellX until (other.cellX + other.spanX.coerceAtLeast(1))
+                                                    val q2 = other.cellY until (other.cellY + other.spanY.coerceAtLeast(1))
+                                                    r1.any { it in r2 } && q1.any { it in q2 }
                                                 }
-                                                dragDy > threshold && index < sorted.lastIndex -> {
-                                                    val target = sorted[index + 1]
-                                                    onMoveItem(dragged, target.page, target.cellY)
-                                                    onMoveItem(target, dragged.page, dragged.cellY)
+                                                if (!collision) {
+                                                    if (onMoveItem2D != null) onMoveItem2D(dragged, dragged.page, targetCol, targetRow)
+                                                    else onMoveItem?.invoke(dragged, dragged.page, targetRow)
                                                 }
                                             }
                                         }
                                         draggingId = null
+                                        dragDx = 0f
                                         dragDy = 0f
                                         break
                                     }
                                     val dragAmount = change.position - change.previousPosition
                                     change.consume()
+                                    dragDx += dragAmount.x
                                     dragDy += dragAmount.y
                                     if (onStartHomeIconDrag != null) {
                                         val rootPos = pageBounds.topLeft + change.position
@@ -230,32 +244,36 @@ fun WidgetGridPage(
                         "app" -> AppShortcut(item, settings.iconSquircle, settings.iconFrames, { bounds -> onLaunchApp(item.packageName ?: "", item.componentName, bounds) }) { onRemoveItem(item) }
                     }
                     if (resizeItemId == item.id && item.type == "widget") {
-                        // Visible resize frame (vertical-list layout: height/spanY is real; spanX not spatially applied)
                         Box(Modifier.matchParentSize().border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)))
-                        // corner handles
                         Box(Modifier.align(Alignment.TopStart).padding(2.dp).size(14.dp).background(SenseColors.SenseGreen, RoundedCornerShape(2.dp)))
                         Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(14.dp).background(SenseColors.SenseGreen, RoundedCornerShape(2.dp)))
                         Box(Modifier.align(Alignment.BottomStart).padding(2.dp).size(14.dp).background(SenseColors.SenseGreen, RoundedCornerShape(2.dp)))
+                        // bottom-end handle: drag to resize width+height
                         Box(
                             Modifier
                                 .align(Alignment.BottomEnd)
                                 .padding(2.dp)
                                 .size(28.dp)
                                 .background(SenseColors.SenseGreen, RoundedCornerShape(4.dp))
-                                .pointerInput(item.id, item.spanY) {
-                                    var acc = 0f
+                                .pointerInput(item.id, item.spanX, item.spanY, cellWPx, cellHPx) {
+                                    var accX = 0f
+                                    var accY = 0f
                                     detectDragGestures { change, dragAmount ->
                                         change.consume()
-                                        acc += dragAmount.y
-                                        val step = 100.dp.toPx()
-                                        val deltaRows = (acc / step).toInt()
-                                        if (deltaRows != 0) {
-                                            val next = (item.spanY + deltaRows).coerceIn(1, 6)
-                                            if (next != item.spanY) {
-                                                onResizeSpanY?.invoke(item, next)
-                                                acc -= deltaRows * step
+                                        accX += dragAmount.x
+                                        accY += dragAmount.y
+                                        val dCols = (accX / cellWPx).roundToInt()
+                                        val dRows = (accY / cellHPx).roundToInt()
+                                        if (dCols != 0 || dRows != 0) {
+                                            val nextX = (item.spanX + dCols).coerceIn(1, (cols - item.cellX).coerceAtLeast(1))
+                                            val nextY = (item.spanY + dRows).coerceIn(1, (rows - item.cellY).coerceAtLeast(1))
+                                            if (nextX != item.spanX || nextY != item.spanY) {
+                                                onResizeSpan?.invoke(item, nextX, nextY)
+                                                if (dCols != 0) accX -= dCols * cellWPx
+                                                if (dRows != 0) accY -= dRows * cellHPx
                                             } else {
-                                                acc = 0f
+                                                if (dCols != 0) accX = 0f
+                                                if (dRows != 0) accY = 0f
                                             }
                                         }
                                     }
@@ -268,7 +286,7 @@ fun WidgetGridPage(
                                 .background(Color(0xAA000000), RoundedCornerShape(8.dp))
                                 .padding(horizontal = 8.dp, vertical = 3.dp)
                         ) {
-                            Text("Resize: height ${item.spanY} row(s)", color = Color.White, fontSize = 10.sp)
+                            Text("Resize ${item.spanX}x${item.spanY}", color = Color.White, fontSize = 10.sp)
                         }
                     }
                 }
@@ -279,30 +297,22 @@ fun WidgetGridPage(
                     Text("Long-press to personalize\nPinch to Leap view", color = Color(0x88FFFFFF), fontSize = 14.sp, textAlign = TextAlign.Center)
                 }
             }
-        }
 
-        // Drop target highlight overlay for drawer drag / home icon drag
-        if (dragTargetCell != null) {
-            val (cols, rows) = settings.gridCols to settings.gridRows
-            val cellW = (pageBounds.width / cols.coerceAtLeast(1)).takeIf { it > 0f } ?: 0f
-            val topPad = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }
-            val gridH = (pageBounds.height - topPad - with(density) { 120.dp.toPx() }).coerceAtLeast(1f)
-            val cellH = gridH / rows.coerceAtLeast(1)
-            val (c, r) = dragTargetCell
-            val left = with(density) { 8.dp.toPx() } + c * cellW
-            val top = topPad + r * cellH
-            Box(
-                Modifier
-                    .offset { IntOffset(left.roundToInt(), top.roundToInt()) }
-                    .size(
-                        width = with(density) { cellW.toDp() },
-                        height = with(density) { cellH.toDp() }
-                    )
-                    .padding(6.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(Color(0x338BC34A))
-                    .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp))
-            )
+            // Drop target highlight overlay for drawer drag / home icon drag
+            if (dragTargetCell != null) {
+                val (c, r) = dragTargetCell
+                val safeC = c.coerceIn(0, cols - 1)
+                val safeR = r.coerceIn(0, rows - 1)
+                Box(
+                    Modifier
+                        .offset(x = cellW * safeC, y = cellH * safeR)
+                        .size(cellW, cellH)
+                        .padding(6.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color(0x338BC34A))
+                        .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp))
+                )
+            }
         }
     }
 }
@@ -341,7 +351,7 @@ private fun SenseWidgetHost(
         "music_controller" -> SenseMusicControllerWidget(modifier = Modifier.fillMaxSize())
         "quick_settings" -> SenseQuickSettingsWidget(modifier = Modifier.fillMaxSize())
         "people" -> SensePeopleWidget(modifier = Modifier.fillMaxSize())
-        "friend_stream" -> SenseFriendStreamWidget(modifier = Modifier.fillMaxSize())
+        "friend_stream", "bookmarks" -> SenseBookmarksWidget(modifier = Modifier.fillMaxSize())
         else -> Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)), contentAlignment = Alignment.Center) { Text("Unknown widget", color = Color.White) }
     }
 }

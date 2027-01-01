@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.0 (2026-12-31) - versionCode 19
+
+- True 2D workspace grid: items render by cellX/cellY with spanX/spanY sizing, 2D drag target mapping, and width+height resize with collision/bounds checks and AppWidget option updates.
+- People widget: Sense-style contact tiles with photo thumbnails or initial fallback, readable name overlay, tap-to-open contact, long-press call/message (or safe fallback), and permission/empty CTA.
+- Bookmarks widget: replaces dead Friend Stream stub with functional bookmark/shortcut targets and Open Browser action; existing `friend_stream` items render as Bookmarks.
+
 ## v1.7.2 (2026-12-31) - versionCode 18
 
 - Dock: symmetrical convex arch at 100% width (104dp edge / 136dp apex above nav bar) with specular silver highlight and upward shadow; All Apps/Phone/Add placed fully inside with >=14dp dock material above controls.

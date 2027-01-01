@@ -590,7 +590,34 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                     options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, newSpanY * 100)
                                     options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, newSpanY * 100)
                                     activity.appWidgetManager.updateAppWidgetOptions(wid, options)
-                                    activity.appWidgetHost.appWidgetIds // no-op touch; host view updates via AndroidView update block
+                                    activity.appWidgetHost.appWidgetIds
+                                } catch (_: Exception) {}
+                            }
+                        }
+                    },
+                    onResizeSpan = { item, newSpanX, newSpanY ->
+                        val pageItems = workspaceItems.filter { it.page == item.page && it.id != item.id }
+                        val collides = pageItems.any { other ->
+                            val r1 = item.cellX until (item.cellX + newSpanX)
+                            val r2 = other.cellX until (other.cellX + other.spanX.coerceAtLeast(1))
+                            val q1 = item.cellY until (item.cellY + newSpanY)
+                            val q2 = other.cellY until (other.cellY + other.spanY.coerceAtLeast(1))
+                            r1.any { it in r2 } && q1.any { it in q2 }
+                        }
+                        val inBounds = (item.cellX + newSpanX) <= settings.gridCols && (item.cellY + newSpanY) <= settings.gridRows
+                        if (!collides && inBounds) {
+                            val updated = item.copy(spanX = newSpanX, spanY = newSpanY)
+                            resizeWidgetItem = updated
+                            scope.launch(Dispatchers.IO) { app.database.workspaceDao().upsert(updated) }
+                            val wid = item.appWidgetId
+                            if (wid != null) {
+                                try {
+                                    val options = android.os.Bundle()
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, newSpanX * 100)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, newSpanX * 100)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, newSpanY * 100)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, newSpanY * 100)
+                                    activity.appWidgetManager.updateAppWidgetOptions(wid, options)
                                 } catch (_: Exception) {}
                             }
                         }
@@ -1001,9 +1028,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 ) {
                     Text("Resize widget", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
-                    Text("Size: ${spanX} x ${spanY} rows (min ${minW.coerceAtLeast(1)}x${minH.coerceAtLeast(1)}, max ${maxW}x${maxH})", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                    Text("Size: ${spanX} x ${spanY} cells (min ${minW.coerceAtLeast(1)}x${minH.coerceAtLeast(1)}, max ${maxW}x${maxH})", color = Color(0xFFCCCCCC), fontSize = 12.sp)
                     Spacer(Modifier.height(4.dp))
-                    Text("Vertical-list layout: height applies visually; width is saved for widget options but not spatially placed in a 2D grid. Collision check is vertical/bounds-based.", color = Color(0xFFB8D7B8), fontSize = 11.sp)
+                    Text("2D grid: width and height apply to placement and widget size.", color = Color(0xFFB8D7B8), fontSize = 11.sp)
                     Spacer(Modifier.height(12.dp))
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Width*", color = Color.White, modifier = Modifier.width(60.dp))
@@ -1818,8 +1845,8 @@ private fun defaultWorkspaceItems(): List<WorkspaceItemEntity> {
         ),
         WorkspaceItemEntity(
             id = UUID.randomUUID().toString(),
-            page = 4, type = "sense_widget", senseWidgetType = "friend_stream",
-            title = "Friend Stream", cellX = 0, cellY = 0, spanX = 4, spanY = 2
+            page = 4, type = "sense_widget", senseWidgetType = "bookmarks",
+            title = "Bookmarks", cellX = 0, cellY = 0, spanX = 4, spanY = 2
         )
     )
 }

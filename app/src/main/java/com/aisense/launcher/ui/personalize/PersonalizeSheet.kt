@@ -253,7 +253,7 @@ private fun WidgetsTab(
         item { WidgetAddRow("Sense Music Controller", "Album art and media controls") { onAddSense("music_controller", 4, 1) } }
         item { WidgetAddRow("Quick Settings", "Wi-Fi, BT, Flashlight, Brightness") { onAddSense("quick_settings", 4, 1) } }
         item { WidgetAddRow("People", "Favorite contacts") { onAddSense("people", 4, 2) } }
-        item { WidgetAddRow("Friend Stream", "Social updates placeholder") { onAddSense("friend_stream", 4, 2) } }
+        item { WidgetAddRow("Bookmarks", "Quick links and browser shortcuts") { onAddSense("bookmarks", 4, 2) } }
         item { SectionLabel("Android Widgets") }
         item {
             Button(onClick = onAddAndroid, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark), modifier = Modifier.fillMaxWidth()) {

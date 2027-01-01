@@ -10,6 +10,10 @@ import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -134,47 +138,103 @@ private fun toggleFlashlight(context: Context, on: Boolean): Boolean {
     }
 }
 
-data class ContactEntry(val name: String, val lookupKey: String?, val photoUri: String?)
+data class ContactEntry(val name: String, val lookupKey: String?, val photoUri: String?, val phone: String? = null)
 
 @Composable
 fun SensePeopleWidget(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var contacts by remember { mutableStateOf<List<ContactEntry>>(emptyList()) }
+    var permissionDenied by remember { mutableStateOf(false) }
+    var loaded by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        contacts = withContext(Dispatchers.IO) { loadFavoriteContacts(context) }
+        val result = withContext(Dispatchers.IO) { loadFavoriteContacts(context) }
+        contacts = result.first
+        permissionDenied = result.second
+        loaded = true
     }
 
     SenseWidgetFrame(title = "People", modifier = modifier) {
         if (contacts.isEmpty()) {
-            Box(Modifier.fillMaxWidth().padding(12.dp), contentAlignment = Alignment.Center) {
-                Text("No favorite contacts / permission needed", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+            Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    when {
+                        !loaded -> "Loading contacts..."
+                        permissionDenied -> "Allow contacts access"
+                        else -> "Add favorites"
+                    },
+                    color = Color(0xFFEEEEEE), fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    when {
+                        permissionDenied -> "Tap to open app permissions."
+                        !loaded -> ""
+                        else -> "Tap to open Contacts and star favorites."
+                    },
+                    color = Color(0xFFBBBBBB), fontSize = 11.sp
+                )
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0x33FFFFFF))
+                        .clickable {
+                            try {
+                                if (permissionDenied) {
+                                    val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + context.packageName))
+                                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    context.startActivity(i)
+                                } else {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                }
+                            } catch (_: Exception) {
+                                try { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                            }
+                        }
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(if (permissionDenied) "Allow contacts access" else "Open Contacts", color = SenseColors.SenseGreen, fontSize = 12.sp)
+                }
             }
         } else {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                contacts.take(4).forEach { c ->
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier.weight(1f).clickable {
-                            try {
-                                if (c.lookupKey != null) {
-                                    val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, c.lookupKey)
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            val shown = contacts.take(8)
+            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                shown.chunked(4).forEach { rowItems ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowItems.forEach { c ->
+                            ContactTile(
+                                contact = c,
+                                modifier = Modifier.weight(1f),
+                                onOpen = {
+                                    try {
+                                        if (c.lookupKey != null) {
+                                            val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, c.lookupKey)
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                        } else {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                        }
+                                    } catch (_: Exception) {}
+                                },
+                                onSecondary = {
+                                    val phone = c.phone
+                                    if (!phone.isNullOrBlank()) {
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                        } catch (_: Exception) {}
+                                    } else {
+                                        // no number: fall back to contact/open contacts
+                                        try {
+                                            if (c.lookupKey != null) {
+                                                val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, c.lookupKey)
+                                                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                            }
+                                        } catch (_: Exception) {}
+                                    }
                                 }
-                            } catch (_: Exception) {}
+                            )
                         }
-                    ) {
-                        Box(
-                            Modifier.size(44.dp).clip(CircleShape).background(Color(0xFF6A6F76)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(c.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold)
-                        }
-                        Spacer(Modifier.height(4.dp))
-                        Text(c.name, color = Color(0xFFEDEDED), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        repeat((4 - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                     }
                 }
             }
@@ -182,90 +242,234 @@ fun SensePeopleWidget(modifier: Modifier = Modifier) {
     }
 }
 
-private fun loadFavoriteContacts(context: Context): List<ContactEntry> {
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ContactTile(contact: ContactEntry, modifier: Modifier = Modifier, onOpen: () -> Unit, onSecondary: () -> Unit) {
+    val context = LocalContext.current
+    var bitmap by remember(contact.photoUri) { mutableStateOf<android.graphics.Bitmap?>(null) }
+    LaunchedEffect(contact.photoUri) {
+        val uriStr = contact.photoUri ?: return@LaunchedEffect
+        bitmap = withContext(Dispatchers.IO) {
+            try {
+                context.contentResolver.openInputStream(android.net.Uri.parse(uriStr))?.use { android.graphics.BitmapFactory.decodeStream(it) }
+            } catch (_: Exception) { null }
+        }
+    }
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier.combinedClickable(onClick = onOpen, onLongClick = onSecondary)
+    ) {
+        Box(
+            Modifier
+                .size(52.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF5A5F66)),
+            contentAlignment = Alignment.Center
+        ) {
+            val bmp = bitmap
+            if (bmp != null) {
+                androidx.compose.foundation.Image(
+                    bitmap = bmp.asImageBitmap(),
+                    contentDescription = contact.name,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = androidx.compose.ui.layout.ContentScale.Crop
+                )
+            } else {
+                Text(contact.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            }
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .background(Color(0x88000000))
+                    .padding(horizontal = 2.dp, vertical = 2.dp)
+            ) {
+                Text(contact.name, color = Color.White, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+private fun loadFavoriteContacts(context: Context): Pair<List<ContactEntry>, Boolean> {
     return try {
         val list = mutableListOf<ContactEntry>()
         val uri = ContactsContract.Contacts.CONTENT_URI
         val projection = arrayOf(
+            ContactsContract.Contacts._ID,
             ContactsContract.Contacts.DISPLAY_NAME_PRIMARY,
             ContactsContract.Contacts.LOOKUP_KEY,
             ContactsContract.Contacts.PHOTO_THUMBNAIL_URI,
             ContactsContract.Contacts.STARRED
         )
-        val cursor = context.contentResolver.query(
+        context.contentResolver.query(
             uri, projection, "${ContactsContract.Contacts.STARRED}=1", null,
             "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} ASC LIMIT 8"
-        )
-        cursor?.use {
+        )?.use {
+            val idIdx = it.getColumnIndex(ContactsContract.Contacts._ID)
             val nameIdx = it.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY)
             val keyIdx = it.getColumnIndex(ContactsContract.Contacts.LOOKUP_KEY)
             val photoIdx = it.getColumnIndex(ContactsContract.Contacts.PHOTO_THUMBNAIL_URI)
             while (it.moveToNext()) {
+                val id = if (idIdx >= 0) it.getLong(idIdx) else null
                 val name = if (nameIdx >= 0) it.getString(nameIdx) ?: "?" else "?"
                 val key = if (keyIdx >= 0) it.getString(keyIdx) else null
                 val photo = if (photoIdx >= 0) it.getString(photoIdx) else null
-                list += ContactEntry(name, key, photo)
+                val phone = id?.let { contactId -> lookupPhone(context, contactId) }
+                list += ContactEntry(name, key, photo, phone)
             }
         }
         if (list.isEmpty()) {
-            val c2 = context.contentResolver.query(
+            context.contentResolver.query(
                 uri,
-                arrayOf(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY, ContactsContract.Contacts.LOOKUP_KEY, ContactsContract.Contacts.PHOTO_THUMBNAIL_URI),
+                arrayOf(ContactsContract.Contacts._ID, ContactsContract.Contacts.DISPLAY_NAME_PRIMARY, ContactsContract.Contacts.LOOKUP_KEY, ContactsContract.Contacts.PHOTO_THUMBNAIL_URI),
                 "${ContactsContract.Contacts.HAS_PHONE_NUMBER}=1",
                 null,
-                "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} ASC LIMIT 4"
-            )
-            c2?.use {
+                "${ContactsContract.Contacts.DISPLAY_NAME_PRIMARY} ASC LIMIT 8"
+            )?.use {
+                val idIdx = it.getColumnIndex(ContactsContract.Contacts._ID)
                 val nameIdx = it.getColumnIndex(ContactsContract.Contacts.DISPLAY_NAME_PRIMARY)
                 val keyIdx = it.getColumnIndex(ContactsContract.Contacts.LOOKUP_KEY)
                 val photoIdx = it.getColumnIndex(ContactsContract.Contacts.PHOTO_THUMBNAIL_URI)
                 while (it.moveToNext()) {
+                    val id = if (idIdx >= 0) it.getLong(idIdx) else null
                     list += ContactEntry(
                         if (nameIdx >= 0) it.getString(nameIdx) ?: "?" else "?",
                         if (keyIdx >= 0) it.getString(keyIdx) else null,
-                        if (photoIdx >= 0) it.getString(photoIdx) else null
+                        if (photoIdx >= 0) it.getString(photoIdx) else null,
+                        id?.let { contactId -> lookupPhone(context, contactId) }
                     )
                 }
             }
         }
-        list
+        list to false
     } catch (_: SecurityException) {
-        emptyList()
+        emptyList<ContactEntry>() to true
     } catch (_: Exception) {
-        emptyList()
+        emptyList<ContactEntry>() to false
     }
+}
+
+private fun lookupPhone(context: Context, contactId: Long): String? {
+    return try {
+        context.contentResolver.query(
+            ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+            arrayOf(ContactsContract.CommonDataKinds.Phone.NUMBER),
+            "${ContactsContract.CommonDataKinds.Phone.CONTACT_ID}=?",
+            arrayOf(contactId.toString()),
+            "${ContactsContract.CommonDataKinds.Phone.IS_PRIMARY} DESC LIMIT 1"
+        )?.use { c ->
+            if (c.moveToFirst()) c.getString(0) else null
+        }
+    } catch (_: Exception) { null }
 }
 
 data class FeedItem(val source: String, val text: String, val time: String)
 
 @Composable
-fun SenseFriendStreamWidget(modifier: Modifier = Modifier) {
-    val items = remember {
-        listOf(
-            FeedItem("AI Sense", "Welcome to Friend Stream. Connect social accounts in Settings to see updates here.", "Just now"),
-            FeedItem("Weather", "Check the weather panel above for local conditions.", "Today"),
-            FeedItem("Tips", "Long-press home to personalize scenes, wallpapers, and widgets.", "Today")
-        )
+fun SenseBookmarksWidget(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var bookmarks by remember { mutableStateOf<List<BookmarkItem>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        bookmarks = withContext(Dispatchers.IO) { loadBookmarks(context) }
+        loaded = true
     }
-    SenseWidgetFrame(title = "Friend Stream", modifier = modifier) {
+
+    SenseWidgetFrame(title = "Bookmarks", modifier = modifier) {
         Column(Modifier.fillMaxWidth().padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items.forEach { item ->
-                Column(
-                    Modifier.fillMaxWidth()
+            if (bookmarks.isEmpty()) {
+                Text(
+                    if (loaded) "No bookmarks available." else "Loading bookmarks...",
+                    color = Color(0xFFDDDDDD), fontSize = 12.sp
+                )
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0x22FFFFFF))
-                        .padding(8.dp)
+                        .background(Color(0x33FFFFFF))
+                        .clickable {
+                            val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com"))
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            try { context.startActivity(intent) } catch (_: Exception) {
+                                try { context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                            }
+                        }
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(item.source, color = SenseColors.SenseGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                        Text(item.time, color = Color(0xAAFFFFFF), fontSize = 10.sp)
-                    }
-                    Spacer(Modifier.height(2.dp))
-                    Text(item.text, color = Color(0xFFEAEAEA), fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Box(Modifier.size(18.dp).clip(RoundedCornerShape(4.dp)).background(SenseColors.SenseGreen), contentAlignment = Alignment.Center) { Text("B", color = Color.Black, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+                    Spacer(Modifier.width(8.dp))
+                    Text("Open Browser", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
+            } else {
+                bookmarks.take(5).forEach { bm ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0x22FFFFFF))
+                            .clickable {
+                                val target = bm.url
+                                val intent = Intent(Intent.ACTION_VIEW, android.net.Uri.parse(target))
+                                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                try { context.startActivity(intent) } catch (_: Exception) {
+                                    try {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    } catch (_: Exception) {}
+                                }
+                            }
+                            .padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(Modifier.size(18.dp).clip(RoundedCornerShape(4.dp)).background(Color(0x44FFFFFF)), contentAlignment = Alignment.Center) { Text("★", color = SenseColors.SenseGreen, fontSize = 10.sp) }
+                        Spacer(Modifier.width(8.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(bm.title.ifBlank { bm.url }, color = Color(0xFFEAEAEA), fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(bm.url, color = Color(0xAAFFFFFF), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+                Spacer(Modifier.height(2.dp))
+                Text("Open Browser", color = SenseColors.SenseGreen, fontSize = 11.sp, modifier = Modifier.clickable {
+                    try { context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {
+                        try { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                    }
+                }.padding(horizontal = 4.dp, vertical = 4.dp))
             }
         }
     }
+}
+
+private data class BookmarkItem(val title: String, val url: String)
+
+private fun loadBookmarks(context: Context): List<BookmarkItem> {
+    val out = mutableListOf<BookmarkItem>()
+    // Best-effort legacy browser bookmarks (many devices/browsers won't expose this).
+    try {
+        val uri = android.net.Uri.parse("content://browser/bookmarks")
+        context.contentResolver.query(uri, arrayOf("title", "url"), "bookmark = 1", null, "date DESC")?.use { c ->
+            val t = c.getColumnIndex("title")
+            val u = c.getColumnIndex("url")
+            while (c.moveToNext() && out.size < 8) {
+                val url = if (u >= 0) c.getString(u) ?: "" else ""
+                val title = if (t >= 0) c.getString(t) ?: "" else ""
+                if (url.startsWith("http")) out.add(BookmarkItem(title, url))
+            }
+        }
+    } catch (_: Exception) { }
+
+    // Fallback: useful shortcut targets (functional, no dead stub)
+    if (out.isEmpty()) {
+        out.addAll(listOf(
+            BookmarkItem("Google", "https://www.google.com"),
+            BookmarkItem("YouTube", "https://www.youtube.com"),
+            BookmarkItem("News", "https://news.google.com"),
+            BookmarkItem("Maps", "https://maps.google.com")
+        ))
+    }
+    return out
 }
 
 @Composable
