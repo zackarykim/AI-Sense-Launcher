@@ -14,6 +14,9 @@ interface WorkspaceDao {
     @Query("SELECT * FROM workspace_items")
     suspend fun getAll(): List<WorkspaceItemEntity>
 
+    @Query("SELECT * FROM workspace_items WHERE id = :id LIMIT 1")
+    suspend fun getById(id: String): WorkspaceItemEntity?
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(item: WorkspaceItemEntity)
 

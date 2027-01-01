@@ -19,6 +19,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -258,8 +259,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         }
     }
 
-    BackHandler(enabled = drawerOpen || personalizeOpen || showLeap) {
+    BackHandler(enabled = openFolderItem != null || drawerOpen || personalizeOpen || showLeap) {
         when {
+            openFolderItem != null -> openFolderItem = null
             showLeap -> showLeap = false
             personalizeOpen -> personalizeOpen = false
             drawerOpen -> drawerOpen = false
@@ -1241,53 +1243,133 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             )
         }
 
-        // Folder popup
-        val folder = openFolderItem
-        if (folder != null) {
-            val members = com.aisense.launcher.data.model.decodeFolderMembers(folder.componentName)
-            Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { openFolderItem = null }, contentAlignment = Alignment.Center) {
-                Column(
-                    modifier = Modifier
-                        .padding(24.dp)
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xEE3A3E44), Color(0xEE1A1D21))))
-                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
-                        .clickable(enabled = false) {}
-                        .padding(16.dp)
+        // Folder popup (Sense-styled, animated)
+        var lastFolderItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
+        if (openFolderItem != null) lastFolderItem = openFolderItem
+        val folder = openFolderItem ?: lastFolderItem
+        androidx.compose.animation.AnimatedVisibility(
+            visible = openFolderItem != null && folder != null,
+            enter = fadeIn(animationSpec = tween(180, easing = androidx.compose.animation.core.EaseOutCubic)) +
+                scaleIn(initialScale = 0.88f, animationSpec = tween(180, easing = androidx.compose.animation.core.EaseOutCubic)),
+            exit = fadeOut(animationSpec = tween(140)) +
+                scaleOut(targetScale = 0.92f, animationSpec = tween(140))
+        ) {
+            val currentFolder = openFolderItem ?: lastFolderItem
+            if (currentFolder != null) {
+                val members = com.aisense.launcher.data.model.decodeFolderMembers(currentFolder.componentName)
+                // Empty folder: close and remove entry.
+                LaunchedEffect(currentFolder.id, members.size, openFolderItem?.id) {
+                    if (openFolderItem?.id == currentFolder.id && members.isEmpty()) {
+                        app.database.workspaceDao().deleteById(currentFolder.id)
+                        openFolderItem = null
+                    }
+                }
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .background(Color(0xAA000000))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { openFolderItem = null },
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(folder.title.ifBlank { "Folder" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(12.dp))
-                    if (members.isEmpty()) {
-                        Text("Empty folder", color = Color(0xFFCCCCCC), fontSize = 13.sp)
-                    } else {
-                        members.forEach { m ->
-                            val icon = try {
-                                val cn = android.content.ComponentName.unflattenFromString(m.componentName)
-                                if (cn != null) context.packageManager.getActivityIcon(cn) else context.packageManager.getApplicationIcon(m.packageName)
-                            } catch (_: Exception) { null }
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
-                                    activity.launchApp(m.packageName, m.componentName)
-                                    openFolderItem = null
-                                }.padding(horizontal = 10.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Box(Modifier.size(36.dp).clip(RoundedCornerShape(8.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
-                                    if (icon != null) {
-                                        AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(32.dp))
-                                    } else {
-                                        Text("?", color = Color.White)
+                    Column(
+                        modifier = Modifier
+                            .padding(24.dp)
+                            .fillMaxWidth(0.88f)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(
+                                Brush.verticalGradient(
+                                    listOf(Color(0xF03C4048), Color(0xF0181B20), Color(0xF0101216))
+                                )
+                            )
+                            .border(1.dp, Brush.verticalGradient(listOf(Color(0x88FFFFFF), Color(0x22FFFFFF))), RoundedCornerShape(20.dp))
+                            .clickable(enabled = false) {}
+                            .padding(18.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                currentFolder.title.ifBlank { "Folder" },
+                                color = Color.White,
+                                fontSize = 20.sp,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = {
+                                contextMenuItem = currentFolder
+                                openFolderItem = null
+                            }) { Text("Rename", color = SenseColors.SenseGreen) }
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        if (members.isEmpty()) {
+                            Text("Empty folder", color = Color(0xFFCCCCCC), fontSize = 13.sp)
+                        } else {
+                            val columns = when {
+                                members.size <= 4 -> 2
+                                members.size <= 9 -> 3
+                                else -> 4
+                            }
+                            val rows = members.chunked(columns)
+                            rows.forEach { rowMembers ->
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    rowMembers.forEach { m ->
+                                        val icon = remember(m.packageName, m.componentName) {
+                                            try {
+                                                val cn = android.content.ComponentName.unflattenFromString(m.componentName)
+                                                if (cn != null) context.packageManager.getActivityIcon(cn) else context.packageManager.getApplicationIcon(m.packageName)
+                                            } catch (_: Exception) {
+                                                try { context.packageManager.getApplicationIcon(m.packageName) } catch (_: Exception) { null }
+                                            }
+                                        }
+                                        Column(
+                                            Modifier
+                                                .weight(1f)
+                                                .clip(RoundedCornerShape(12.dp))
+                                                .clickable {
+                                                    activity.launchApp(m.packageName, m.componentName)
+                                                    openFolderItem = null
+                                                }
+                                                .padding(vertical = 10.dp, horizontal = 6.dp),
+                                            horizontalAlignment = Alignment.CenterHorizontally
+                                        ) {
+                                            Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+                                                if (icon != null) {
+                                                    AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(40.dp))
+                                                } else {
+                                                    Text(m.title.take(1).ifBlank { "?" }, color = Color.White, fontWeight = FontWeight.Bold)
+                                                }
+                                            }
+                                            Spacer(Modifier.height(6.dp))
+                                            Text(m.title.ifBlank { m.packageName.ifBlank { "App" } }, color = Color.White, fontSize = 12.sp, maxLines = 1)
+                                            TextButton(onClick = {
+                                                scope.launch(Dispatchers.IO) {
+                                                    val latest = app.database.workspaceDao().getById(currentFolder.id) ?: return@launch
+                                                    val updated = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName)
+                                                        .filterNot { it.packageName == m.packageName && it.componentName == m.componentName && it.title == m.title }
+                                                    if (updated.isEmpty()) {
+                                                        app.database.workspaceDao().deleteById(latest.id)
+                                                        withContext(Dispatchers.Main) { openFolderItem = null }
+                                                    } else {
+                                                        val newEntity = latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(updated))
+                                                        app.database.workspaceDao().upsert(newEntity)
+                                                        withContext(Dispatchers.Main) { openFolderItem = newEntity }
+                                                    }
+                                                }
+                                            }) { Text("Remove", color = Color(0xFFFF9A9A), fontSize = 11.sp) }
+                                        }
+                                    }
+                                    repeat(columns - rowMembers.size) {
+                                        Spacer(Modifier.weight(1f))
                                     }
                                 }
-                                Spacer(Modifier.width(10.dp))
-                                Text(m.title, color = Color.White, fontSize = 14.sp)
+                                Spacer(Modifier.height(4.dp))
                             }
                         }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { openFolderItem = null }) { Text("Close", color = Color(0xFFDDDDDD)) }
+                        Spacer(Modifier.height(8.dp))
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            TextButton(onClick = { openFolderItem = null }) { Text("Close", color = Color(0xFFDDDDDD)) }
+                        }
                     }
                 }
             }

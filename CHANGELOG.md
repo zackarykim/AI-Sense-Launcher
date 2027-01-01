@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.5.6 (2026-12-31) - versionCode 11
+
+- Folder popup polish: Sense-styled smoked-glass folder panel with animated open/close (180ms in / 140ms out), title row rename affordance, adaptive 2-4 column app grid, per-member remove, and empty-folder auto-close/removal.
+
 ## v1.5.5 (2026-12-31) - versionCode 10
 
 - Wallpaper parallax: wallpaper shifts subtly with pager swipe (frame-by-frame, ~8% total travel across 7 pages) with overscan to prevent edge gutters; static when reduced motion is enabled.
