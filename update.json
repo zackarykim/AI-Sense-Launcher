@@ -1,9 +1,9 @@
 {
-  "versionCode": 19,
-  "versionName": "1.8.0",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.0.apk",
-  "sha256": "2334f6a2ecc93118f05b470817f92dceec49c5e59a2228ebcbaa34e427cea0c4",
+  "versionCode": 20,
+  "versionName": "1.8.1",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.1.apk",
+  "sha256": "f6b1834e74c67884d54cc1b492b0a754ce4466fa27ce3a1fe6cd3aac7339199d",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.0\n\n- True 2D workspace grid: items place/resize by cellX/cellY/spanX/spanY with 2D collision checks.\n- People widget: photo/initial tiles, contact open, long-press call/message action, and permission/empty CTA.\n- Bookmarks widget replaces dead Friend Stream stub; existing friend_stream items migrate to functional shortcuts/bookmarks."
+  "notes": "AI Sense Launcher v1.8.1\n\n- Folder icons show Sense-style 2x2 member previews with icon/initial fallback.\n- Scenes tab: active badge, wallpaper swatch, rename, and delete confirmation with safe guards.\n- Home-drag drop collision uses span-overlap parity for multi-span items.\n- People widget long-press offers Call/Message when a number exists."
 }

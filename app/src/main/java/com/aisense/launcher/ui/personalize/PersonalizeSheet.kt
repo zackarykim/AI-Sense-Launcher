@@ -46,6 +46,7 @@ fun PersonalizeSheet(
     onApplyScene: (SceneEntity) -> Unit,
     onSaveScene: (String) -> Unit,
     onDeleteScene: (SceneEntity) -> Unit,
+    onRenameScene: (SceneEntity, String) -> Unit = { _, _ -> },
     onSetWallpaper: (type: String, name: String, uri: String?) -> Unit,
     onPickSystemWallpaper: () -> Unit,
     onAddAppToHome: (AppEntry) -> Unit,
@@ -127,7 +128,7 @@ fun PersonalizeSheet(
             }
 
             when (tab) {
-                0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene)
+                0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene, onRenameScene)
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, apps)
                 3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage)
@@ -152,13 +153,18 @@ private fun ScenesTab(
     scenes: List<SceneEntity>,
     onApply: (SceneEntity) -> Unit,
     onSave: (String) -> Unit,
-    onDelete: (SceneEntity) -> Unit
+    onDelete: (SceneEntity) -> Unit,
+    onRename: (SceneEntity, String) -> Unit = { _, _ -> }
 ) {
     var newName by remember { mutableStateOf("") }
+    var renameScene by remember { mutableStateOf<SceneEntity?>(null) }
+    var renameText by remember { mutableStateOf("") }
+    var deleteScene by remember { mutableStateOf<SceneEntity?>(null) }
+
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
             Text("Scenes", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            Text("Apply a scene to restore its layout and wallpaper.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+            Text("Apply restores this scene's layout and wallpaper.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -180,20 +186,73 @@ private fun ScenesTab(
             }
         }
         items(scenes, key = { it.id }) { scene ->
+            val active = scene.isActive
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF2A2E34))
-                    .border(if (scene.isActive) 2.dp else 0.dp, if (scene.isActive) SenseColors.SenseGreen else Color.Transparent, RoundedCornerShape(10.dp))
+                    .background(if (active) Color(0xFF2F3A2C) else Color(0xFF2A2E34))
+                    .border(if (active) 2.dp else 1.dp, if (active) SenseColors.SenseGreen else Color(0xFF44484E), RoundedCornerShape(10.dp))
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                Box(Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)).background(sceneWallpaperColor(scene.wallpaperName)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(8.dp)))
+                Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(scene.name, color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text(if (scene.isActive) "Active - ${wallpaperDisplayName(scene.wallpaperName)}" else wallpaperDisplayName(scene.wallpaperName), color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(scene.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        if (active) {
+                            Spacer(Modifier.width(8.dp))
+                            Text("ACTIVE", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(SenseColors.SenseGreen).padding(horizontal = 6.dp, vertical = 2.dp))
+                        }
+                    }
+                    Text(wallpaperDisplayName(scene.wallpaperName), color = Color(0xFFBBBBBB), fontSize = 11.sp)
                 }
-                TextButton(onClick = { onApply(scene) }) { Text("Apply", color = SenseColors.SenseGreen) }
-                if (!scene.isActive && scene.id !in setOf("scene_classic","scene_work","scene_clean")) {
-                    TextButton(onClick = { onDelete(scene) }) { Text("Delete", color = Color(0xFFFF8888)) }
+                Column(horizontalAlignment = Alignment.End) {
+                    TextButton(onClick = { onApply(scene) }) { Text("Apply", color = SenseColors.SenseGreen) }
+                    Row {
+                        TextButton(onClick = { renameScene = scene; renameText = scene.name }) { Text("Rename", color = Color(0xFFDDDDDD)) }
+                        val canDelete = scenes.size > 1 && !active
+                        TextButton(onClick = { if (canDelete) deleteScene = scene }) { Text("Delete", color = if (canDelete) Color(0xFFFF8888) else Color(0xFF777777)) }
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(8.dp)) }
+    }
+
+    val rs = renameScene
+    if (rs != null) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { renameScene = null }) {
+            Column(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF2A2E34)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(14.dp)).padding(16.dp)) {
+                Text("Rename scene", color = Color.White, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = renameText, onValueChange = { renameText = it }, singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedTextColor = Color.White, unfocusedTextColor = Color.White, focusedBorderColor = SenseColors.SenseGreen, unfocusedBorderColor = Color(0xFF666666)))
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { renameScene = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                    TextButton(onClick = {
+                        val n = renameText.trim()
+                        if (n.isNotBlank()) onRename(rs, n)
+                        renameScene = null
+                    }) { Text("Save", color = SenseColors.SenseGreen) }
+                }
+            }
+        }
+    }
+
+    val ds = deleteScene
+    if (ds != null) {
+        androidx.compose.ui.window.Dialog(onDismissRequest = { deleteScene = null }) {
+            Column(Modifier.clip(RoundedCornerShape(14.dp)).background(Color(0xFF2A2E34)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(14.dp)).padding(16.dp)) {
+                Text("Delete scene?", color = Color.White, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(8.dp))
+                Text("Delete \"${ds.name}\"? This cannot be undone.", color = Color(0xFFDDDDDD), fontSize = 13.sp)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = { deleteScene = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                    TextButton(onClick = {
+                        if (scenes.size > 1 && !ds.isActive) onDelete(ds)
+                        deleteScene = null
+                    }) { Text("Delete", color = Color(0xFFFF8888)) }
                 }
             }
         }
@@ -527,6 +586,13 @@ private fun UpdatesTab(
 
 
 
+
+private fun sceneWallpaperColor(name: String): Color = when (name) {
+    "crimson_streaks" -> Color(0xFF8A1F2D)
+    "carbon_fiber" -> Color(0xFF2B2F35)
+    "sense_grass" -> Color(0xFF4E8A3A)
+    else -> Color(0xFF555A62)
+}
 
 private fun wallpaperDisplayName(name: String): String = when (name) {
     "crimson_streaks" -> "Crimson Streaks"

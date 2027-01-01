@@ -451,12 +451,13 @@ private fun FolderShortcut(
     val context = LocalContext.current
     val pm = context.packageManager
     val members = remember(item.componentName) { com.aisense.launcher.data.model.decodeFolderMembers(item.componentName) }
-    val icons = remember(members) {
+    val preview = remember(members) {
         members.take(4).map { m ->
-            try {
+            val icon = try {
                 val cn = android.content.ComponentName.unflattenFromString(m.componentName)
                 if (cn != null) pm.getActivityIcon(cn) else pm.getApplicationIcon(m.packageName)
             } catch (_: Exception) { null }
+            icon to m.title
         }
     }
     Column(
@@ -473,13 +474,20 @@ private fun FolderShortcut(
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         for (col in 0..1) {
                             val idx = row * 2 + col
-                            val icon = icons.getOrNull(idx)
+                            val entry = preview.getOrNull(idx)
+                            val icon = entry?.first
+                            val label = entry?.second.orEmpty()
                             Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
-                                if (icon != null) {
-                                    AndroidView(
-                                        factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } },
-                                        modifier = Modifier.size(16.dp)
-                                    )
+                                when {
+                                    icon != null -> {
+                                        AndroidView(
+                                            factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } },
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                    }
+                                    label.isNotBlank() -> {
+                                        Text(label.take(1).uppercase(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
                         }

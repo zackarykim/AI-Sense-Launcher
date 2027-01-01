@@ -147,6 +147,7 @@ fun SensePeopleWidget(modifier: Modifier = Modifier) {
     var permissionDenied by remember { mutableStateOf(false) }
     var loaded by remember { mutableStateOf(false) }
 
+    var actionContact by remember { mutableStateOf<ContactEntry?>(null) }
     LaunchedEffect(Unit) {
         val result = withContext(Dispatchers.IO) { loadFavoriteContacts(context) }
         contacts = result.first
@@ -219,11 +220,8 @@ fun SensePeopleWidget(modifier: Modifier = Modifier) {
                                 onSecondary = {
                                     val phone = c.phone
                                     if (!phone.isNullOrBlank()) {
-                                        try {
-                                            context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                        } catch (_: Exception) {}
+                                        actionContact = c
                                     } else {
-                                        // no number: fall back to contact/open contacts
                                         try {
                                             if (c.lookupKey != null) {
                                                 val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, c.lookupKey)
@@ -236,6 +234,34 @@ fun SensePeopleWidget(modifier: Modifier = Modifier) {
                         }
                         repeat((4 - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
                     }
+                }
+            }
+        }
+        val ac = actionContact
+        if (ac != null && !ac.phone.isNullOrBlank()) {
+            val phone = ac.phone!!
+            androidx.compose.ui.window.Dialog(onDismissRequest = { actionContact = null }) {
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(14.dp))
+                        .padding(14.dp)
+                ) {
+                    Text(ac.name, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
+                        actionContact = null
+                        try { context.startActivity(Intent(Intent.ACTION_DIAL, android.net.Uri.parse("tel:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                    }.padding(10.dp)) { Text("Call", color = Color.White) }
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
+                        actionContact = null
+                        try { context.startActivity(Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {
+                            try { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse("sms:$phone")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                        }
+                    }.padding(10.dp)) { Text("Message", color = Color.White) }
+                    Spacer(Modifier.height(4.dp))
+                    Text("Cancel", color = Color(0xFFCCCCCC), modifier = Modifier.clickable { actionContact = null }.padding(10.dp))
                 }
             }
         }

@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## v1.8.1 (2026-12-31) - versionCode 20
+
+- Folder icons: 2x2 member preview with app icon or initial fallback; label/icon-frame parity preserved.
+- Scenes: active badge/highlight, wallpaper swatch, rename action, and delete confirmation (cannot delete last/active scene unsafely).
+- Drag/drop: home-drag and drawer-drop use span-overlap occupancy checks for multi-span collision parity.
+- People widget: long-press contact with phone number offers Call or Message; safe fallback when unavailable.
+
 ## v1.8.0 (2026-12-31) - versionCode 19
 
 - True 2D workspace grid: items render by cellX/cellY with spanX/spanY sizing, 2D drag target mapping, and width+height resize with collision/bounds checks and AppWidget option updates.

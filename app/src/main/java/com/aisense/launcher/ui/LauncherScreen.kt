@@ -455,32 +455,47 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                 }
                                 target != null -> {
                                     val (col, row) = target
-                                    val existing = workspaceItems.firstOrNull { it.page == pagerState.currentPage && it.cellX == col && it.cellY == row && it.id != draggedItem.id }
+                                    val spanX = draggedItem.spanX.coerceAtLeast(1)
+                                    val spanY = draggedItem.spanY.coerceAtLeast(1)
+                                    val maxCol = (settings.gridCols - spanX).coerceAtLeast(0)
+                                    val maxRow = (settings.gridRows - spanY).coerceAtLeast(0)
+                                    val placeCol = col.coerceIn(0, maxCol)
+                                    val placeRow = row.coerceIn(0, maxRow)
+                                    fun overlaps(aX:Int,aY:Int,aSX:Int,aSY:Int,bX:Int,bY:Int,bSX:Int,bSY:Int): Boolean {
+                                        val r1 = aX until (aX + aSX); val r2 = bX until (bX + bSX)
+                                        val q1 = aY until (aY + aSY); val q2 = bY until (bY + bSY)
+                                        return r1.any { it in r2 } && q1.any { it in q2 }
+                                    }
+                                    val overlapsList = workspaceItems.filter { it.page == pagerState.currentPage && it.id != draggedItem.id && overlaps(placeCol, placeRow, spanX, spanY, it.cellX, it.cellY, it.spanX.coerceAtLeast(1), it.spanY.coerceAtLeast(1)) }
+                                    val exact = overlapsList.firstOrNull { col >= it.cellX && col < it.cellX + it.spanX.coerceAtLeast(1) && row >= it.cellY && row < it.cellY + it.spanY.coerceAtLeast(1) }
                                     when {
-                                        existing != null && existing.type == "app" && draggedItem.type == "app" -> {
+                                        exact != null && exact.type == "app" && draggedItem.type == "app" && overlapsList.size == 1 -> {
                                             pendingFolderName = "Folder"
-                                            pendingFolderDrop = Triple(draggedItem, existing, col to row)
+                                            pendingFolderDrop = Triple(draggedItem, exact, placeCol to placeRow)
                                             // dialog handles; clear drag without glide
                                         }
-                                        existing != null && existing.type == "folder" && draggedItem.type == "app" -> {
+                                        exact != null && exact.type == "folder" && draggedItem.type == "app" && overlapsList.size == 1 -> {
                                             scope.launch(Dispatchers.IO) {
-                                                val members = com.aisense.launcher.data.model.decodeFolderMembers(existing.componentName).toMutableList()
+                                                val members = com.aisense.launcher.data.model.decodeFolderMembers(exact.componentName).toMutableList()
                                                 members.add(com.aisense.launcher.data.model.FolderMember(draggedItem.title, draggedItem.packageName ?: "", draggedItem.componentName ?: ""))
-                                                app.database.workspaceDao().upsert(existing.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(members)))
+                                                app.database.workspaceDao().upsert(exact.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(members)))
                                                 app.database.workspaceDao().deleteById(draggedItem.id)
                                             }
                                         }
-                                        existing != null -> {
-                                            // swap positions
+                                        overlapsList.size == 1 -> {
+                                            val existing = overlapsList.first()
                                             scope.launch(Dispatchers.IO) {
                                                 app.database.workspaceDao().upsert(existing.copy(page = draggedItem.page, cellX = draggedItem.cellX, cellY = draggedItem.cellY))
-                                                app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = col, cellY = row))
+                                                app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = placeCol, cellY = placeRow))
+                                            }
+                                        }
+                                        overlapsList.isEmpty() -> {
+                                            scope.launch(Dispatchers.IO) {
+                                                app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = placeCol, cellY = placeRow))
                                             }
                                         }
                                         else -> {
-                                            scope.launch(Dispatchers.IO) {
-                                                app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = col, cellY = row))
-                                            }
+                                            shouldGlideBack = true
                                         }
                                     }
                                 }
@@ -776,9 +791,15 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             }
                             target != null -> {
                                 val (col, row) = target
-                                val existing = workspaceItems.firstOrNull { it.page == pagerState.currentPage && it.cellX == col && it.cellY == row }
+                                fun overlaps(aX:Int,aY:Int,aSX:Int,aSY:Int,bX:Int,bY:Int,bSX:Int,bSY:Int): Boolean {
+                                    val r1 = aX until (aX + aSX); val r2 = bX until (bX + bSX)
+                                    val q1 = aY until (aY + aSY); val q2 = bY until (bY + bSY)
+                                    return r1.any { it in r2 } && q1.any { it in q2 }
+                                }
+                                val overlapsList = workspaceItems.filter { it.page == pagerState.currentPage && overlaps(col, row, 1, 1, it.cellX, it.cellY, it.spanX.coerceAtLeast(1), it.spanY.coerceAtLeast(1)) }
+                                val existing = overlapsList.firstOrNull()
                                 when {
-                                    existing != null && existing.type == "app" -> {
+                                    existing != null && existing.type == "app" && overlapsList.size == 1 -> {
                                         val draggedItem = WorkspaceItemEntity(
                                             id = UUID.randomUUID().toString(),
                                             page = pagerState.currentPage,
@@ -794,7 +815,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                         pendingFolderName = "Folder"
                                         pendingFolderDrop = Triple(draggedItem, existing, col to row)
                                     }
-                                    existing != null && existing.type == "folder" -> {
+                                    existing != null && existing.type == "folder" && overlapsList.size == 1 -> {
                                         scope.launch(Dispatchers.IO) {
                                             val members = com.aisense.launcher.data.model.decodeFolderMembers(existing.componentName).toMutableList()
                                             members.add(com.aisense.launcher.data.model.FolderMember(dragged.label, dragged.packageName, dragged.componentName))
@@ -802,11 +823,15 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                         }
                                         Toast.makeText(context, "Added ${dragged.label} to folder", Toast.LENGTH_SHORT).show()
                                     }
-                                    existing != null -> {
-                                        // occupied by non-app/non-folder: move existing to first empty cell, place dragged here (parity swap/make-room)
-                                        val occupied = workspaceItems.filter { it.page == pagerState.currentPage }.map { it.cellX to it.cellY }.toSet()
+                                    overlapsList.size == 1 && existing != null -> {
+                                        // occupied by one item: move existing to first empty 1x1 cell, place dragged here (parity swap/make-room)
+                                        fun cellOccupied(c:Int,r2:Int, ignoreId:String?): Boolean = workspaceItems.any { o ->
+                                            if (o.page != pagerState.currentPage) return@any false
+                                            if (ignoreId != null && o.id == ignoreId) return@any false
+                                            c >= o.cellX && c < o.cellX + o.spanX.coerceAtLeast(1) && r2 >= o.cellY && r2 < o.cellY + o.spanY.coerceAtLeast(1)
+                                        }
                                         val empty = (0 until settings.gridRows).asSequence().flatMap { r -> (0 until settings.gridCols).asSequence().map { c -> c to r } }
-                                            .firstOrNull { (c, r2) -> (c to r2) !in occupied && !(c == col && r2 == row) }
+                                            .firstOrNull { (c, r2) -> !cellOccupied(c,r2, existing.id) && !(c == col && r2 == row) }
                                         if (empty != null) {
                                             scope.launch(Dispatchers.IO) {
                                                 app.database.workspaceDao().upsert(existing.copy(cellX = empty.first, cellY = empty.second))
@@ -830,7 +855,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                             shouldGlideBack = true
                                         }
                                     }
-                                    else -> {
+                                    overlapsList.isEmpty() -> {
                                         scope.launch(Dispatchers.IO) {
                                             app.database.workspaceDao().upsert(
                                                 WorkspaceItemEntity(
@@ -848,6 +873,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                             )
                                         }
                                         Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
+                                    }
+                                    else -> {
+                                        shouldGlideBack = true
                                     }
                                 }
                             }
@@ -1169,6 +1197,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 },
                 onDeleteScene = { scene ->
                     scope.launch(Dispatchers.IO) { app.database.sceneDao().delete(scene.id) }
+                },
+                onRenameScene = { scene, name ->
+                    scope.launch(Dispatchers.IO) { app.database.sceneDao().upsert(scene.copy(name = name)) }
                 },
                 onSetWallpaper = { type, name, uri ->
                     scope.launch { app.settings.setWallpaper(type, name, uri) }
