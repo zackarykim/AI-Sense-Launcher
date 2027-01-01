@@ -77,7 +77,7 @@ class MainActivity : ComponentActivity() {
         try { unregisterReceiver(unlockReceiver) } catch (_: Exception) {}
     }
 
-    fun launchApp(packageName: String, componentName: String?) {
+    fun launchApp(packageName: String, componentName: String?, sourceBounds: android.graphics.Rect? = null) {
         try {
             val intent = if (componentName != null) {
                 Intent(Intent.ACTION_MAIN).apply {
@@ -88,7 +88,14 @@ class MainActivity : ComponentActivity() {
             } else {
                 packageManager.getLaunchIntentForPackage(packageName)
             }
-            if (intent != null) startActivity(intent)
+            if (intent != null) {
+                val opts = sourceBounds?.let {
+                    try {
+                        android.app.ActivityOptions.makeScaleUpAnimation(window.decorView, it.left, it.top, it.width().coerceAtLeast(1), it.height().coerceAtLeast(1)).toBundle()
+                    } catch (_: Exception) { null }
+                }
+                if (opts != null) startActivity(intent, opts) else startActivity(intent)
+            }
         } catch (_: Exception) {
             Toast.makeText(this, "Unable to launch app", Toast.LENGTH_SHORT).show()
         }

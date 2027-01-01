@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.6.0 (2026-12-31) - versionCode 15
+
+- App launch scale-up animation: home and drawer app launches use ActivityOptions scale-up from icon bounds (fallback to plain launch when bounds unavailable).
+- Leap workspace: open/close uses scale+fade zoom animation; page reorder uses explicit 350ms hold + <10dp slop guard before drag.
+- Drawer A-Z rail: vertical scrub maps touch Y to letter with transient bubble overlay and haptic tick on letter change (list/search mode).
+
 ## v1.5.9 (2026-12-31) - versionCode 14
 
 - Clock flip fix: pass reduced-motion flag to hour/minute FlipCard calls (instant snap when animator duration scale is 0). Retune to 130ms fold + 170ms eased settle (300ms/flip) with 3 visible unlock flips spaced 0/150/450ms for ~750ms total and real-time reconcile.

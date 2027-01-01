@@ -61,7 +61,7 @@ fun WidgetGridPage(
     clockRollback: Boolean,
     appWidgetHost: AppWidgetHost,
     appWidgetManager: AppWidgetManager,
-    onLaunchApp: (String, String?) -> Unit,
+    onLaunchApp: (String, String?, android.graphics.Rect?) -> Unit,
     onRemoveItem: (WorkspaceItemEntity) -> Unit,
     onWeatherTap: () -> Unit,
     onTemperatureTap: () -> Unit = {},
@@ -213,7 +213,7 @@ fun WidgetGridPage(
                         "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap) { onRemoveItem(item) }
                         "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
                         "folder" -> FolderShortcut(item, settings.iconFrames, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
-                        "app" -> AppShortcut(item, settings.iconSquircle, settings.iconFrames, { onLaunchApp(item.packageName ?: "", item.componentName) }) { onRemoveItem(item) }
+                        "app" -> AppShortcut(item, settings.iconSquircle, settings.iconFrames, { bounds -> onLaunchApp(item.packageName ?: "", item.componentName, bounds) }) { onRemoveItem(item) }
                     }
                 }
             }
@@ -322,11 +322,12 @@ fun AppShortcut(
     item: WorkspaceItemEntity,
     iconSquircle: Boolean,
     showIconFrames: Boolean,
-    onClick: () -> Unit,
+    onClick: (android.graphics.Rect?) -> Unit,
     onLongClick: () -> Unit
 ) {
     val context = LocalContext.current
     val pm = context.packageManager
+    var iconBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     val icon = remember(item.componentName, item.packageName) {
         try {
             if (item.componentName != null) {
@@ -336,7 +337,14 @@ fun AppShortcut(
         } catch (_: Exception) { null }
     }
     Column(
-        modifier = Modifier.width(84.dp).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
+        modifier = Modifier
+            .width(84.dp)
+            .onGloballyPositioned { coords ->
+                val pos = coords.boundsInRoot()
+                iconBounds = android.graphics.Rect(pos.left.toInt(), pos.top.toInt(), pos.right.toInt(), pos.bottom.toInt())
+            }
+            .combinedClickable(onClick = { onClick(iconBounds) }, onLongClick = onLongClick)
+            .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SenseIconPlate(

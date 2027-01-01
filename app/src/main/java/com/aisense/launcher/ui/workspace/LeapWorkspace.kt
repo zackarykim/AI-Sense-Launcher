@@ -3,7 +3,12 @@ package com.aisense.launcher.ui.workspace
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -82,23 +87,55 @@ fun LeapWorkspace(
                                 .background(Brush.verticalGradient(listOf(Color(0xFF3A3E45), Color(0xFF1E2127))))
                                 .border(if (isActive) 3.dp else 1.dp, if (isActive) SenseColors.SenseGreen else Color(0x55FFFFFF), RoundedCornerShape(10.dp))
                                 .pointerInput(page) {
-                                    detectDragGesturesAfterLongPress(
-                                        onDragStart = { draggingPage = page; dragOffset = Offset.Zero },
-                                        onDragEnd = {
-                                            val dragged = draggingPage
-                                            if (dragged != null) {
-                                                val bounds = pageBounds[dragged]
-                                                if (bounds != null) {
-                                                    val center = Offset(bounds.center.x + dragOffset.x, bounds.center.y + dragOffset.y)
-                                                    val target = pageBounds.entries.firstOrNull { (k, r) -> k != dragged && r.contains(center) }?.key
-                                                    if (target != null) onSwapPages(dragged, target)
-                                                }
+                                    val slop = 10.dp.toPx()
+                                    awaitEachGesture {
+                                        val down = awaitFirstDown(requireUnconsumed = false)
+                                        val startPos = down.position
+                                        var longPressed = false
+                                        while (true) {
+                                            val event = awaitPointerEvent(PointerEventPass.Main)
+                                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                            if (change.changedToUpIgnoreConsumed() || !change.pressed) {
+                                                return@awaitEachGesture
                                             }
-                                            draggingPage = null; dragOffset = Offset.Zero
-                                        },
-                                        onDragCancel = { draggingPage = null; dragOffset = Offset.Zero },
-                                        onDrag = { change, dragAmount -> change.consume(); dragOffset += dragAmount }
-                                    )
+                                            if ((change.position - startPos).getDistance() > slop) {
+                                                return@awaitEachGesture
+                                            }
+                                            if ((change.uptimeMillis - down.uptimeMillis) >= 350L) {
+                                                longPressed = true
+                                                change.consume()
+                                                break
+                                            }
+                                        }
+                                        if (!longPressed) return@awaitEachGesture
+                                        draggingPage = page
+                                        dragOffset = Offset.Zero
+                                        try {
+                                            while (true) {
+                                                val event = awaitPointerEvent()
+                                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                                if (change.changedToUpIgnoreConsumed()) {
+                                                    val dragged = draggingPage
+                                                    if (dragged != null) {
+                                                        val bounds = pageBounds[dragged]
+                                                        if (bounds != null) {
+                                                            val center = Offset(bounds.center.x + dragOffset.x, bounds.center.y + dragOffset.y)
+                                                            val target = pageBounds.entries.firstOrNull { (k, r) -> k != dragged && r.contains(center) }?.key
+                                                            if (target != null) onSwapPages(dragged, target)
+                                                        }
+                                                    }
+                                                    draggingPage = null
+                                                    dragOffset = Offset.Zero
+                                                    break
+                                                }
+                                                dragOffset += (change.position - change.previousPosition)
+                                                change.consume()
+                                            }
+                                        } catch (_: CancellationException) {
+                                            draggingPage = null
+                                            dragOffset = Offset.Zero
+                                        }
+                                    }
                                 }
                                 .clickable { if (draggingPage == null) onSelectPage(page) }
                         ) {

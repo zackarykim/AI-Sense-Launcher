@@ -31,7 +31,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
@@ -75,8 +77,9 @@ fun SenseAppDrawer(
     apps: List<AppEntry>,
     paginated: Boolean,
     showIconFrames: Boolean,
+    hapticsEnabled: Boolean = true,
     onToggleLayout: () -> Unit,
-    onAppClick: (AppEntry) -> Unit,
+    onAppClick: (AppEntry, android.graphics.Rect?) -> Unit,
     onAppLongPress: (AppEntry) -> Unit,
     onAppDragStart: ((AppEntry, androidx.compose.ui.geometry.Offset) -> Unit)? = null,
     onAppDrag: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null,
@@ -93,6 +96,10 @@ fun SenseAppDrawer(
     val letters = remember(filtered) { filtered.map { it.label.firstOrNull()?.uppercaseChar()?.takeIf { c -> c.isLetter() } ?: '#' }.distinct() }
     val gridState = rememberLazyGridState()
     val scope = rememberCoroutineScope()
+    val view = androidx.compose.ui.platform.LocalView.current
+    var scrubLetter by remember { mutableStateOf<String?>(null) }
+    var scrubBubbleVisible by remember { mutableStateOf(false) }
+    var scrubHideJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
 
     var dragOffsetY by remember { mutableFloatStateOf(0f) }
     val atTop by remember {
@@ -203,27 +210,90 @@ fun SenseAppDrawer(
                     }
                 }
 
-                // A-Z fast scroll rail
-                if (filtered.isNotEmpty()) {
+                // A-Z fast scroll rail (scrub + bubble)
+                if (filtered.isNotEmpty() && (!paginated || query.isNotBlank())) {
                     val alpha = ('A'..'Z').map { it.toString() } + "#"
+                    val onLetterSelected: (String) -> Unit = { letter ->
+                        val idx = filtered.indexOfFirst { e ->
+                            val c = e.label.firstOrNull()?.uppercaseChar() ?: '#'
+                            val key = if (c.isLetter()) c.toString() else "#"
+                            key == letter
+                        }
+                        if (idx >= 0) scope.launch { gridState.animateScrollToItem(idx) }
+                        if (scrubLetter != letter) {
+                            if (hapticsEnabled) {
+                                view.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK)
+                            }
+                            scrubLetter = letter
+                        }
+                        scrubBubbleVisible = true
+                        scrubHideJob?.cancel()
+                        scrubHideJob = scope.launch {
+                            kotlinx.coroutines.delay(550)
+                            scrubBubbleVisible = false
+                        }
+                    }
                     Column(
-                        modifier = Modifier.align(Alignment.CenterEnd).padding(end = 2.dp, top = 8.dp, bottom = 8.dp).width(18.dp),
+                        modifier = Modifier
+                            .align(Alignment.CenterEnd)
+                            .padding(end = 2.dp, top = 8.dp, bottom = 8.dp)
+                            .width(20.dp)
+                            .onGloballyPositioned { /* height available via size */ }
+                            .pointerInput(alpha, filtered, hapticsEnabled) {
+                                fun letterForY(y: Float, height: Float): String {
+                                    val clamped = y.coerceIn(0f, (height - 1f).coerceAtLeast(0f))
+                                    val idx = ((clamped / height.coerceAtLeast(1f)) * alpha.size).toInt().coerceIn(0, alpha.lastIndex)
+                                    return alpha[idx]
+                                }
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val h = size.height.toFloat().coerceAtLeast(1f)
+                                    onLetterSelected(letterForY(down.position.y, h))
+                                    down.consume()
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                        if (change.changedToUpIgnoreConsumed() || !change.pressed) {
+                                            scrubHideJob?.cancel()
+                                            scrubHideJob = scope.launch {
+                                                kotlinx.coroutines.delay(500)
+                                                scrubBubbleVisible = false
+                                            }
+                                            break
+                                        }
+                                        onLetterSelected(letterForY(change.position.y, h))
+                                        change.consume()
+                                    }
+                                }
+                            },
                         verticalArrangement = Arrangement.SpaceBetween,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         alpha.forEach { letter ->
+                            val hasMatch = letters.any { it.toString() == letter }
                             Text(
                                 text = letter,
-                                color = if (letter.first() in letters.map { it.toString().first() }) SenseColors.SenseGreen else Color(0x99FFFFFF),
-                                fontSize = 8.sp,
-                                modifier = Modifier.clickable {
-                                    val idx = filtered.indexOfFirst { e ->
-                                        val c = e.label.firstOrNull()?.uppercaseChar() ?: '#'
-                                        val key = if (c.isLetter()) c.toString() else "#"
-                                        key == letter
-                                    }
-                                    if (idx >= 0) scope.launch { gridState.animateScrollToItem(idx) }
-                                }
+                                color = if (hasMatch) SenseColors.SenseGreen else Color(0x99FFFFFF),
+                                fontSize = 8.sp
+                            )
+                        }
+                    }
+
+                    if (scrubBubbleVisible && scrubLetter != null) {
+                        Box(
+                            Modifier
+                                .align(Alignment.Center)
+                                .size(72.dp)
+                                .clip(RoundedCornerShape(16.dp))
+                                .background(Color(0xDD2A2D33))
+                                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = scrubLetter ?: "",
+                                color = SenseColors.SenseGreen,
+                                fontSize = 34.sp,
+                                fontWeight = FontWeight.Bold
                             )
                         }
                     }
@@ -254,7 +324,7 @@ fun SenseAppDrawer(
 private fun DrawerAppIcon(
     entry: AppEntry,
     showIconFrames: Boolean,
-    onClick: (AppEntry) -> Unit,
+    onClick: (AppEntry, android.graphics.Rect?) -> Unit,
     onLongClick: (AppEntry) -> Unit,
     onDragStart: ((AppEntry, androidx.compose.ui.geometry.Offset) -> Unit)? = null,
     onDrag: ((androidx.compose.ui.geometry.Offset) -> Unit)? = null,
@@ -262,9 +332,14 @@ private fun DrawerAppIcon(
     onDragCancel: (() -> Unit)? = null
 ) {
     var itemPos by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
+    var iconBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     Column(
         modifier = Modifier
-            .onGloballyPositioned { itemPos = it.localToRoot(androidx.compose.ui.geometry.Offset.Zero) }
+            .onGloballyPositioned {
+                itemPos = it.localToRoot(androidx.compose.ui.geometry.Offset.Zero)
+                val b = it.boundsInRoot()
+                iconBounds = android.graphics.Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
+            }
             .pointerInput(entry.componentName) {
                 detectDragGesturesAfterLongPress(
                     onDragStart = { offset ->
@@ -279,7 +354,7 @@ private fun DrawerAppIcon(
                     onDragCancel = { onDragCancel?.invoke() }
                 )
             }
-            .combinedClickable(onClick = { onClick(entry) }, onLongClick = { /* handled by drag gesture */ })
+            .combinedClickable(onClick = { onClick(entry, iconBounds) }, onLongClick = { /* handled by drag gesture */ })
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

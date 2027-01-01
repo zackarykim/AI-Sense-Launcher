@@ -1,9 +1,9 @@
 {
-  "versionCode": 14,
-  "versionName": "1.5.9",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.9.apk",
-  "sha256": "f8f1c9949ade6de023f8d65f8c83817e18d8b87044aa7ec57dd27c86c7f69e23",
+  "versionCode": 15,
+  "versionName": "1.6.0",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.6.0.apk",
+  "sha256": "5231cd5458ce1a5a3f7a396ff7d99e4f7dce7c7d56474256276ff7b48184f243",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.5.9\n\n- Clock flip fix: wires reduced-motion to clock flips (instant digit snap when animator duration scale is 0) and retunes flip timing to 130ms fold + 170ms eased settle with 3 visible unlock flips totaling ~750ms."
+  "notes": "AI Sense Launcher v1.6.0\n\n- App launch scale-up animation from icon bounds for home and drawer app launches (safe fallback when bounds unavailable).\n- Leap view open/close zoom+fade animation and explicit 350ms/<10dp long-press guard for page reorder.\n- Drawer A-Z scrubber with letter bubble overlay and haptic tick on letter change."
 }

@@ -359,7 +359,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     clockRollback = settings.clockRollback,
                     appWidgetHost = activity.appWidgetHost,
                     appWidgetManager = activity.appWidgetManager,
-                    onLaunchApp = { pkg, comp -> activity.launchApp(pkg, comp) },
+                    onLaunchApp = { pkg, comp, bounds -> activity.launchApp(pkg, comp, bounds) },
                     onRemoveItem = { item ->
                         scope.launch(Dispatchers.IO) {
                             if (item.appWidgetId != null) {
@@ -574,8 +574,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         // Leap overview
         AnimatedVisibility(
             visible = showLeap,
-            enter = fadeIn(tween(200)),
-            exit = fadeOut(tween(200))
+            enter = fadeIn(tween(180)) + scaleIn(initialScale = 1.08f, animationSpec = tween(180, easing = androidx.compose.animation.core.EaseOutCubic)),
+            exit = fadeOut(tween(140)) + scaleOut(targetScale = 1.08f, animationSpec = tween(140, easing = androidx.compose.animation.core.EaseOutCubic))
         ) {
             LeapWorkspace(
                 currentPage = pagerState.currentPage,
@@ -603,7 +603,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     clockRollback = settings.clockRollback,
                     appWidgetHost = activity.appWidgetHost,
                     appWidgetManager = activity.appWidgetManager,
-                    onLaunchApp = { _, _ -> },
+                    onLaunchApp = { _, _, _ -> },
                     onRemoveItem = { _ -> },
                     onWeatherTap = {},
                     onTemperatureTap = {},
@@ -647,11 +647,12 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 apps = apps,
                 paginated = settings.drawerPaginated,
                 showIconFrames = settings.iconFrames,
+                hapticsEnabled = settings.haptics,
                 onToggleLayout = {
                     scope.launch { app.settings.set(SettingsKeys.DRAWER_PAGINATED, !settings.drawerPaginated) }
                 },
-                onAppClick = { entry ->
-                    activity.launchApp(entry.packageName, entry.componentName)
+                onAppClick = { entry, bounds ->
+                    activity.launchApp(entry.packageName, entry.componentName, bounds)
                     drawerOpen = false
                 },
                 onAppLongPress = { entry ->
