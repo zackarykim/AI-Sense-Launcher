@@ -80,6 +80,9 @@ fun SenseFlipClock(
     }
 
     val is24 = DateFormat.is24HourFormat(context)
+    val reduceMotion = android.provider.Settings.Global.getFloat(
+        context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+    ) == 0f
     fun hourString(cal: Calendar): String {
         val h = if (is24) cal.get(Calendar.HOUR_OF_DAY) else {
             val v = cal.get(Calendar.HOUR)
@@ -355,7 +358,8 @@ private fun FlipCard(
     newValue: String,
     flipTrigger: Int,
     modifier: Modifier = Modifier,
-    amPm: String? = null
+    amPm: String? = null,
+    reduceMotion: Boolean = false
 ) {
     val density = LocalDensity.current
     val anim = remember { Animatable(0f) }
@@ -363,7 +367,7 @@ private fun FlipCard(
     var settledNew by remember { mutableStateOf(newValue) }
     var flipping by remember { mutableStateOf(false) }
 
-    LaunchedEffect(flipTrigger) {
+    LaunchedEffect(flipTrigger, reduceMotion) {
         if (flipTrigger == 0) {
             settledOld = newValue
             settledNew = newValue
@@ -371,13 +375,19 @@ private fun FlipCard(
         }
         settledOld = oldValue
         settledNew = newValue
+        if (reduceMotion) {
+            // Reduced motion: instant digit change, no flip animation.
+            anim.snapTo(0f)
+            settledOld = newValue
+            flipping = false
+            return@LaunchedEffect
+        }
         flipping = true
         anim.snapTo(0f)
-        // Fold top half down: readable fold (140ms).
-        anim.animateTo(-90f, animationSpec = tween(140, easing = FastOutSlowInEasing))
-        // Bottom half falls and settles (110ms eased) for mechanical catch.
+        // Fold top half down (80ms) then settle (170ms eased) = 250ms/flip; 3 flips ~750ms.
+        anim.animateTo(-90f, animationSpec = tween(80, easing = FastOutSlowInEasing))
         anim.snapTo(90f)
-        anim.animateTo(0f, animationSpec = tween(110, easing = androidx.compose.animation.core.EaseOutCubic))
+        anim.animateTo(0f, animationSpec = tween(170, easing = androidx.compose.animation.core.EaseOutCubic))
         settledOld = newValue
         flipping = false
     }

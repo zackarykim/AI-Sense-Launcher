@@ -1,9 +1,9 @@
 {
-  "versionCode": 12,
-  "versionName": "1.5.7",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.7.apk",
-  "sha256": "047b7825f09fcdd806970673a6f4c6c3d6ff9d75e2059be4be3656440bc53d0c",
+  "versionCode": 13,
+  "versionName": "1.5.8",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.8.apk",
+  "sha256": "2debe920d954c0273e59b3ad1d034053ee84d301b5f8943164dc72107fc871df",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.5.7\n\n- Home icon frame parity: shared Sense-style icon plate applied to drawer and home app/folder icons, with icon-frame toggle affecting both immediately.\n- Clock flip refinement: clearer fold/settle timing and deeper flap shadows; unlock sequence keeps 3 visible flips (~750ms) and reconciles to real time with conflict guard."
+  "notes": "AI Sense Launcher v1.5.8\n\n- Add-to-Home quick menu: long-press empty home area (or dock plus) opens a Sense-styled quick menu for Widgets, Wallpaper, Scene, and Settings.\n- Clock flip follow-up: settle tuned to 170ms eased with 3-flip unlock total ~750ms, and reduced motion snaps digits instantly (no flip animation)."
 }

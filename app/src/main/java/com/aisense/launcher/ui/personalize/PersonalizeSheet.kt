@@ -31,6 +31,7 @@ import java.util.Locale
 
 @Composable
 fun PersonalizeSheet(
+    initialTab: Int = 0,
     settings: LauncherSettings,
     scenes: List<SceneEntity>,
     apps: List<AppEntry>,
@@ -66,7 +67,7 @@ fun PersonalizeSheet(
     onCheckForUpdates: () -> Unit,
     onDownloadAndInstallUpdate: () -> Unit,
 ) {
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember(initialTab) { mutableIntStateOf(initialTab.coerceIn(0, 4)) }
     val hasUpdate = updateCheck?.updateAvailable == true
     val tabs = listOf("Scenes", "Wallpaper", "Widgets", "Settings", "Updates")
 

@@ -103,6 +103,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var drawerOpen by remember { mutableStateOf(false) }
     var drawerPeekDy by remember { mutableFloatStateOf(0f) }
     var personalizeOpen by remember { mutableStateOf(false) }
+    var personalizeInitialTab by remember { mutableIntStateOf(0) }
+    var quickMenuOpen by remember { mutableStateOf(false) }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
@@ -259,8 +261,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         }
     }
 
-    BackHandler(enabled = openFolderItem != null || drawerOpen || personalizeOpen || showLeap) {
+    BackHandler(enabled = quickMenuOpen || openFolderItem != null || drawerOpen || personalizeOpen || showLeap) {
         when {
+            quickMenuOpen -> quickMenuOpen = false
             openFolderItem != null -> openFolderItem = null
             showLeap -> showLeap = false
             personalizeOpen -> personalizeOpen = false
@@ -294,8 +297,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .pointerInput(drawerOpen, showLeap, personalizeOpen) {
-                    if (drawerOpen || showLeap || personalizeOpen) return@pointerInput
+                .pointerInput(drawerOpen, showLeap, personalizeOpen, quickMenuOpen) {
+                    if (drawerOpen || showLeap || personalizeOpen || quickMenuOpen) return@pointerInput
                     val threshold = with(density) { 24.dp.toPx() }
                     val openThreshold = with(density) { 120.dp.toPx() }
                     awaitEachGesture {
@@ -373,7 +376,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     onTemperatureTap = { showForecastSheet = true },
                     onCityTap = { showCityPicker = true },
                     onFolderOpen = { openFolderItem = it },
-                    onLongPressEmpty = { personalizeOpen = true },
+                    onLongPressEmpty = { if (!homeDragActive && !drawerDragActive) quickMenuOpen = true },
                     onPinchIn = { showLeap = true },
                     onMoveItem = { item, newPage, newCellY ->
                         scope.launch(Dispatchers.IO) {
@@ -628,7 +631,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 },
                 onPersonalizeClick = {
                     haptic(view, settings.haptics)
-                    personalizeOpen = true
+                    quickMenuOpen = true
                 }
             )
         }
@@ -860,6 +863,72 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             )
         }
 
+        // Add-to-Home quick menu (Sense-styled)
+        AnimatedVisibility(
+            visible = quickMenuOpen,
+            enter = fadeIn(animationSpec = tween(160, easing = androidx.compose.animation.core.EaseOutCubic)) +
+                scaleIn(initialScale = 0.92f, animationSpec = tween(160, easing = androidx.compose.animation.core.EaseOutCubic)),
+            exit = fadeOut(animationSpec = tween(130)) + scaleOut(targetScale = 0.96f, animationSpec = tween(130))
+        ) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(Color(0x88000000))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { quickMenuOpen = false },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 28.dp)
+                        .fillMaxWidth(0.82f)
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03C4048), Color(0xF0181B20), Color(0xF0101216))))
+                        .border(1.dp, Brush.verticalGradient(listOf(Color(0x88FFFFFF), Color(0x22FFFFFF))), RoundedCornerShape(18.dp))
+                        .clickable(enabled = false) {}
+                        .padding(18.dp)
+                ) {
+                    Text("Add to Home", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text("Personalize your home screen", color = Color(0xFFB8BDC5), fontSize = 12.sp)
+                    Spacer(Modifier.height(14.dp))
+                    val actions = listOf(
+                        Triple("Widgets", "Add Sense or Android widgets", 2),
+                        Triple("Wallpaper", "Change wallpaper style", 1),
+                        Triple("Scene", "Switch or save a scene", 0),
+                        Triple("Settings", "Home layout and behavior", 3)
+                    )
+                    actions.forEach { (label, subtitle, tabIndex) ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    quickMenuOpen = false
+                                    personalizeInitialTab = tabIndex
+                                    personalizeOpen = true
+                                }
+                                .padding(horizontal = 12.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                Modifier
+                                    .size(8.dp)
+                                    .clip(RoundedCornerShape(4.dp))
+                                    .background(SenseColors.SenseGreen)
+                            )
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                Text(subtitle, color = Color(0xFFB0B6BE), fontSize = 11.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // Personalize sheet
         AnimatedVisibility(
             visible = personalizeOpen,
@@ -867,6 +936,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             exit = slideOutVertically(targetOffsetY = { it / 2 }) + fadeOut()
         ) {
             PersonalizeSheet(
+                initialTab = personalizeInitialTab,
                 settings = settings,
                 scenes = scenes,
                 apps = allApps,

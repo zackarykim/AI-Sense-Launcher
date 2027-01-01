@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.5.8 (2026-12-31) - versionCode 13
+
+- Add-to-Home quick menu: long-press empty home area (and dock plus) opens a Sense-styled quick menu with Widgets/Wallpaper/Scene/Settings actions that open Personalize on the matching tab.
+- Clock flip follow-up: settle adjusted to 170ms eased (fold 80ms, 250ms/flip, 3-flip unlock ~750ms total) and reduced-motion mode snaps digits instantly with no flip animation.
+
 ## v1.5.7 (2026-12-31) - versionCode 12
 
 - Home icon frame parity: shared Sense-style icon plate used for drawer and home app/folder icons; show-icon-frames toggle applies to both.
