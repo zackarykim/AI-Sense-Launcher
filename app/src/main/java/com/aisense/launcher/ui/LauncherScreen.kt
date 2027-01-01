@@ -267,15 +267,28 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     }
 
     Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
-        // Wallpaper
+        // Wallpaper (subtle parallax tied to pager swipe; static when reduced motion)
+        val wallpaperReduceMotion = android.provider.Settings.Global.getFloat(
+            context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+        ) == 0f
         ProceduralWallpaper(
             name = settings.wallpaperName,
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    val offset = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 6f)
+                    val totalTravel = size.width * 0.08f
+                    translationX = if (wallpaperReduceMotion) 0f
+                    else -((offset / 6f) * totalTravel) + (totalTravel / 2f)
+                    // Overscan so no gutters at either edge across all 7 pages.
+                    scaleX = 1.10f
+                    scaleY = 1.10f
+                },
             systemUri = if (settings.wallpaperType == "system") settings.wallpaperUri else null
         )
 
         // Workspace pager
-        val pagerOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction
+        val pagerOffset = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 6f)
         Box(
             modifier = Modifier
                 .fillMaxSize()

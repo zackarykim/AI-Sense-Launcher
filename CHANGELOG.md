@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.5.5 (2026-12-31) - versionCode 10
+
+- Wallpaper parallax: wallpaper shifts subtly with pager swipe (frame-by-frame, ~8% total travel across 7 pages) with overscan to prevent edge gutters; static when reduced motion is enabled.
+
 ## v1.5.4 (2026-12-31) - versionCode 9
 
 - Drag/drop glide-back fix: drawer-drag dropped on the Remove bar now glides back to origin (240ms ease-out; instant when reduced motion) instead of clearing immediately; home-item Remove still commits removal.

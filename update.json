@@ -1,9 +1,9 @@
 {
-  "versionCode": 9,
-  "versionName": "1.5.4",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.4.apk",
-  "sha256": "5c35e52ec9a3e0df3c7846ae396e98cdd8a7020f7195b94d42455a827b914871",
+  "versionCode": 10,
+  "versionName": "1.5.5",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.5.apk",
+  "sha256": "88b80f06e82397c78c4a2844ce71c09a31ab14c5166852e89d8e1c1cf9f06457",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.5.4\n\n- Drag/drop glide-back fix: drawer-drag dropped on the Remove bar now glides back to origin (same 240ms ease-out / instant when reduced motion) instead of clearing immediately; home-item Remove still commits removal."
+  "notes": "AI Sense Launcher v1.5.5\n\n- Wallpaper parallax: wallpaper shifts subtly with pager swipe (frame-by-frame, ~8% total travel across 7 pages) with overscan to prevent edge gutters; static when reduced motion is enabled."
 }
