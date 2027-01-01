@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.8.3 (2026-12-31) - versionCode 22
+
+- Fix: wire dock Phone pill long-press to chooser handler (Phone/Contacts/Messages).
+
 ## v1.8.2 (2026-12-31) - versionCode 21
 
 - Dock Phone pill: long-press chooser (Phone/Contacts/Messages), persisted selection, tap launches selected target with safe dialer fallback.

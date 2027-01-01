@@ -313,7 +313,7 @@ fun RosieDock(
                 modifier = Modifier.weight(1.2f).fillMaxHeight(),
                 contentAlignment = Alignment.Center
             ) {
-                PhonePillButton(onClick = onPhoneClick)
+                PhonePillButton(onClick = onPhoneClick, onLongClick = onPhoneLongClick)
             }
 
             // Right: Personalize
