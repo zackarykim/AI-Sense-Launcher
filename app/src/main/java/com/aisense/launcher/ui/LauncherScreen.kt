@@ -117,7 +117,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var drawerMenuApp by remember { mutableStateOf<com.aisense.launcher.ui.drawer.AppEntry?>(null) }
     var dockPhoneBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var dockPhoneDropTarget by remember { mutableStateOf(false) }
-    data class PendingPlacement(val type: String, val title: String, val packageName: String? = null, val componentName: String? = null, val widgetType: String? = null, val spanX: Int = 1, val spanY: Int = 1, val appWidgetId: Int? = null, val appWidgetProvider: String? = null)
+    data class PendingPlacement(val type: String, val title: String, val packageName: String? = null, val componentName: String? = null, val widgetType: String? = null, val spanX: Int = 1, val spanY: Int = 1, val appWidgetId: Int? = null, val appWidgetProvider: String? = null, val shortcutIntent: String? = null)
     var pendingPlacement by remember { mutableStateOf<PendingPlacement?>(null) }
     val pendingWidget by app.pendingWidgetPlacement.collectAsState(initial = null)
     LaunchedEffect(pendingWidget?.appWidgetId) {
@@ -187,6 +187,24 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var defaultHomePromptDismissed by remember { mutableStateOf(false) }
     val roleRequestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         isDefaultHome = isDefaultHomeApp(context)
+    }
+    val shortcutPickLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == android.app.Activity.RESULT_OK) {
+            val data = result.data
+            val shortcutIntent: Intent? = data?.getParcelableExtra(Intent.EXTRA_SHORTCUT_INTENT)
+            val name = data?.getStringExtra(Intent.EXTRA_SHORTCUT_NAME) ?: "Shortcut"
+            if (shortcutIntent != null) {
+                pendingPlacement = PendingPlacement(
+                    type = "shortcut",
+                    title = name,
+                    shortcutIntent = shortcutIntent.toUri(0),
+                    spanX = 1,
+                    spanY = 1
+                )
+            } else {
+                Toast.makeText(context, "Shortcut not supported", Toast.LENGTH_SHORT).show()
+            }
+        }
     }
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
@@ -409,12 +427,29 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     appWidgetHost = activity.appWidgetHost,
                     appWidgetManager = activity.appWidgetManager,
                     onLaunchApp = { pkg, comp, bounds -> activity.launchApp(pkg, comp, bounds) },
-                    onRemoveItem = { item ->
-                        scope.launch(Dispatchers.IO) {
-                            if (item.appWidgetId != null) {
-                                try { activity.appWidgetHost.deleteAppWidgetId(item.appWidgetId) } catch (_: Exception) {}
+                    onLaunchShortcut = { item ->
+                        try {
+                            val uri = item.shortcutIntent
+                            if (!uri.isNullOrBlank()) {
+                                val intent = Intent.parseUri(uri!!, 0).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                context.startActivity(intent)
+                            } else {
+                                Toast.makeText(context, "Shortcut unavailable", Toast.LENGTH_SHORT).show()
                             }
-                            app.database.workspaceDao().deleteById(item.id)
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "Shortcut unavailable", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    onRemoveItem = { item ->
+                        if (settings.homeLocked) {
+                            Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                        } else {
+                            scope.launch(Dispatchers.IO) {
+                                if (item.appWidgetId != null) {
+                                    try { activity.appWidgetHost.deleteAppWidgetId(item.appWidgetId) } catch (_: Exception) {}
+                                }
+                                app.database.workspaceDao().deleteById(item.id)
+                            }
                         }
                     },
                     onWeatherTap = {
@@ -628,11 +663,19 @@ dockPhoneDropTarget = false
                             dragOverUninstall = false
                         }
                     },
-                    onAppWidgetLongPress = { item -> widgetActionItem = item },
+                    onAppWidgetLongPress = { item ->
+                        if (settings.homeLocked) Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                        else widgetActionItem = item
+                    },
                     forceDragItemId = forceDragWidgetId,
                     onForceDragConsumed = { forceDragWidgetId = null },
+                    homeLocked = settings.homeLocked,
+                    onBlockedEdit = { Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show() },
                     resizeItemId = resizeWidgetItem?.id,
                     onResizeSpanY = { item, newSpanY ->
+                        if (settings.homeLocked) {
+                            Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                        } else {
                         val pageItems = workspaceItems.filter { it.page == item.page && it.id != item.id }
                         val collides = pageItems.any { other ->
                             val r1 = item.cellX until (item.cellX + item.spanX.coerceAtLeast(1))
@@ -659,8 +702,12 @@ dockPhoneDropTarget = false
                                 } catch (_: Exception) {}
                             }
                         }
+                        }
                     },
                     onResizeSpan = { item, newSpanX, newSpanY ->
+                        if (settings.homeLocked) {
+                            Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                        } else {
                         val pageItems = workspaceItems.filter { it.page == item.page && it.id != item.id }
                         val collides = pageItems.any { other ->
                             val r1 = item.cellX until (item.cellX + newSpanX)
@@ -685,6 +732,7 @@ dockPhoneDropTarget = false
                                     activity.appWidgetManager.updateAppWidgetOptions(wid, options)
                                 } catch (_: Exception) {}
                             }
+                        }
                         }
                     },
                     draggingItemId = if (homeDragActive) homeDragItem?.id else null,
@@ -775,6 +823,7 @@ dockPhoneDropTarget = false
                     appWidgetHost = activity.appWidgetHost,
                     appWidgetManager = activity.appWidgetManager,
                     onLaunchApp = { _, _, _ -> },
+                    onLaunchShortcut = { _ -> },
                     onRemoveItem = { _ -> },
                     onWeatherTap = {},
                     onTemperatureTap = {},
@@ -838,6 +887,10 @@ dockPhoneDropTarget = false
                 },
                 onAppDragStart = { entry, startPos ->
                     if (glideBackActive) return@SenseAppDrawer
+                    if (settings.homeLocked) {
+                        Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                        return@SenseAppDrawer
+                    }
                     drawerMenuApp = null
                     drawerDragApp = entry
                     drawerDragPos = startPos
@@ -1284,15 +1337,19 @@ dockPhoneDropTarget = false
                     ActionSheetRow("Add to home") {
                         val entry = drawerMenu
                         drawerMenuApp = null
-                        drawerOpen = false
-                        pendingPlacement = PendingPlacement(
+                        if (settings.homeLocked) {
+                            Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                        } else {
+                            drawerOpen = false
+                            pendingPlacement = PendingPlacement(
                             type = "app",
                             title = entry.label,
                             packageName = entry.packageName,
                             componentName = entry.componentName,
                             spanX = 1,
                             spanY = 1
-                        )
+                            )
+                        }
                     }
                     ActionSheetRow("App info") {
                         openAppInfoOrUninstall(context, drawerMenu.packageName)
@@ -1426,35 +1483,69 @@ dockPhoneDropTarget = false
                     try { context.startActivity(Intent.createChooser(intent, "Choose wallpaper")) } catch (_: Exception) {}
                 },
                 onAddAppToHome = { entry ->
-                    personalizeOpen = false
-                    pendingPlacement = PendingPlacement(
+                    if (settings.homeLocked) {
+                        Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                    } else {
+                        personalizeOpen = false
+                        pendingPlacement = PendingPlacement(
                         type = "app",
                         title = entry.label,
                         packageName = entry.packageName,
                         componentName = entry.componentName,
                         spanX = 1,
                         spanY = 1
-                    )
+                        )
+                    }
                 },
                 onAddSenseWidget = { type, spanX, spanY ->
-                    personalizeOpen = false
-                    pendingPlacement = PendingPlacement(
+                    if (settings.homeLocked) {
+                        Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                    } else {
+                        personalizeOpen = false
+                        pendingPlacement = PendingPlacement(
                         type = "sense_widget",
                         title = type.replace('_', ' ').replaceFirstChar { if (it.isLowerCase()) it.titlecase() else it.toString() },
                         widgetType = type,
                         spanX = spanX,
                         spanY = spanY
-                    )
+                        )
+                    }
                 },
                 onAddAndroidWidget = {
-                    personalizeOpen = false
-                    activity.startWidgetPick()
+                    if (settings.homeLocked) {
+                        Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                    } else {
+                        personalizeOpen = false
+                        activity.startWidgetPick()
+                    }
+                },
+                onAddFolder = { name ->
+                    if (settings.homeLocked) {
+                        Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                    } else {
+                        personalizeOpen = false
+                        pendingPlacement = PendingPlacement(type = "folder", title = name.ifBlank { "Folder" }, spanX = 1, spanY = 1)
+                    }
+                },
+                onAddAndroidShortcut = {
+                    if (settings.homeLocked) {
+                        Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                    } else {
+                        try {
+                            val intent = Intent(Intent.ACTION_CREATE_SHORTCUT)
+                            shortcutPickLauncher.launch(intent)
+                            personalizeOpen = false
+                        } catch (_: Exception) {
+                            Toast.makeText(context, "Shortcut picker not available", Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 },
                 onSetGrid = { cols, rows -> scope.launch { app.settings.setGrid(cols, rows) } },
                 onToggleUnlockWeather = { scope.launch { app.settings.set(SettingsKeys.UNLOCK_WEATHER, !settings.unlockWeather) } },
                 onToggleClockRollback = { scope.launch { app.settings.set(SettingsKeys.CLOCK_ROLLBACK, !settings.clockRollback) } },
                 onToggleSquircle = { scope.launch { app.settings.set(SettingsKeys.ICON_SQUIRCLE, !settings.iconSquircle) } },
                 onToggleHaptics = { scope.launch { app.settings.set(SettingsKeys.HAPTICS, !settings.haptics) } },
+                onToggleHomeLocked = { scope.launch { app.settings.set(SettingsKeys.HOME_LOCKED, !settings.homeLocked) } },
                 onManualCity = { city ->
                     scope.launch {
                         app.settings.set(SettingsKeys.MANUAL_CITY, city)
@@ -1694,6 +1785,32 @@ dockPhoneDropTarget = false
                                                             cellY = r,
                                                             spanX = p.spanX,
                                                             spanY = p.spanY
+                                                        )
+                                                    )
+                                                    "folder" -> app.database.workspaceDao().upsert(
+                                                        WorkspaceItemEntity(
+                                                            id = UUID.randomUUID().toString(),
+                                                            page = pagerState.currentPage,
+                                                            type = "folder",
+                                                            title = p.title.ifBlank { "Folder" },
+                                                            componentName = "[]",
+                                                            cellX = c,
+                                                            cellY = r,
+                                                            spanX = 1,
+                                                            spanY = 1
+                                                        )
+                                                    )
+                                                    "shortcut" -> app.database.workspaceDao().upsert(
+                                                        WorkspaceItemEntity(
+                                                            id = UUID.randomUUID().toString(),
+                                                            page = pagerState.currentPage,
+                                                            type = "shortcut",
+                                                            title = p.title,
+                                                            shortcutIntent = p.shortcutIntent,
+                                                            cellX = c,
+                                                            cellY = r,
+                                                            spanX = 1,
+                                                            spanY = 1
                                                         )
                                                     )
                                                 }
@@ -2157,12 +2274,20 @@ dockPhoneDropTarget = false
                     Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Box(Modifier.clip(RoundedCornerShape(8.dp)).background(SenseColors.SenseGreenDark).clickable {
-                            scope.launch(Dispatchers.IO) { app.database.workspaceDao().upsert(menuItemFolder.copy(title = folderName.trim().ifBlank { "Folder" })) }
-                            contextMenuItem = null
+                            if (settings.homeLocked) {
+                                Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                            } else {
+                                scope.launch(Dispatchers.IO) { app.database.workspaceDao().upsert(menuItemFolder.copy(title = folderName.trim().ifBlank { "Folder" })) }
+                                contextMenuItem = null
+                            }
                         }.padding(horizontal = 14.dp, vertical = 10.dp)) { Text("Save", color = Color.White) }
                         Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF5A2A2A)).clickable {
-                            scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItemFolder.id) }
-                            contextMenuItem = null
+                            if (settings.homeLocked) {
+                                Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                            } else {
+                                scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItemFolder.id) }
+                                contextMenuItem = null
+                            }
                         }.padding(horizontal = 14.dp, vertical = 10.dp)) { Text("Remove", color = Color.White) }
                         Spacer(Modifier.weight(1f))
                         TextButton(onClick = { contextMenuItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
@@ -2227,8 +2352,12 @@ dockPhoneDropTarget = false
                         contextMenuItem = null
                     }.padding(12.dp)) { Text("Uninstall", color = Color.White, fontSize = 14.sp) }
                     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
-                        scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItem.id) }
-                        contextMenuItem = null
+                        if (settings.homeLocked) {
+                            Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                        } else {
+                            scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItem.id) }
+                            contextMenuItem = null
+                        }
                     }.padding(12.dp)) { Text("Remove", color = Color(0xFFFF8A80), fontSize = 14.sp) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                         TextButton(onClick = { contextMenuItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
@@ -2405,7 +2534,7 @@ private fun WorkspaceItemEntity.toSceneItem(sceneId: String): SceneItemEntity = 
     id = UUID.randomUUID().toString(),
     sceneId = sceneId, page = page, type = type, title = title,
     packageName = packageName, componentName = componentName, appWidgetId = appWidgetId,
-    senseWidgetType = senseWidgetType, cellX = cellX, cellY = cellY, spanX = spanX, spanY = spanY
+    senseWidgetType = senseWidgetType, shortcutIntent = shortcutIntent, cellX = cellX, cellY = cellY, spanX = spanX, spanY = spanY
 )
 
 private suspend fun applyScene(db: LauncherDatabase, scene: SceneEntity) {
@@ -2415,7 +2544,7 @@ private suspend fun applyScene(db: LauncherDatabase, scene: SceneEntity) {
         WorkspaceItemEntity(
             id = UUID.randomUUID().toString(), page = it.page, type = it.type, title = it.title,
             packageName = it.packageName, componentName = it.componentName, appWidgetId = it.appWidgetId,
-            senseWidgetType = it.senseWidgetType, cellX = it.cellX, cellY = it.cellY, spanX = it.spanX, spanY = it.spanY
+            senseWidgetType = it.senseWidgetType, shortcutIntent = it.shortcutIntent, cellX = it.cellX, cellY = it.cellY, spanX = it.spanX, spanY = it.spanY
         )
     })
     db.sceneDao().activate(scene.id)

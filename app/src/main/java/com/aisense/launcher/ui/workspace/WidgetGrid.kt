@@ -7,6 +7,7 @@ import android.widget.FrameLayout
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -15,6 +16,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -64,6 +66,7 @@ fun WidgetGridPage(
     appWidgetHost: AppWidgetHost,
     appWidgetManager: AppWidgetManager,
     onLaunchApp: (String, String?, android.graphics.Rect?) -> Unit,
+    onLaunchShortcut: (WorkspaceItemEntity) -> Unit = {},
     onRemoveItem: (WorkspaceItemEntity) -> Unit,
     onWeatherTap: () -> Unit,
     onTemperatureTap: () -> Unit = {},
@@ -85,6 +88,8 @@ fun WidgetGridPage(
     onResizeSpan: ((WorkspaceItemEntity, Int, Int) -> Unit)? = null,
     draggingItemId: String? = null,
     dragTargetCell: Pair<Int, Int>? = null,
+    homeLocked: Boolean = false,
+    onBlockedEdit: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     var draggingId by remember { mutableStateOf<String?>(null) }
@@ -176,6 +181,10 @@ fun WidgetGridPage(
                             var dragStartRoot = Offset.Zero
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { offset ->
+                                    if (homeLocked) {
+                                        onBlockedEdit?.invoke()
+                                        return@detectDragGesturesAfterLongPress
+                                    }
                                     if (item.type == "widget" && onAppWidgetLongPress != null && forceDragItemId != item.id) {
                                         onAppWidgetLongPress(item)
                                         return@detectDragGesturesAfterLongPress
@@ -240,6 +249,7 @@ fun WidgetGridPage(
                         "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap) { onRemoveItem(item) }
                         "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
                         "folder" -> FolderShortcut(item, settings.iconFrames, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
+                        "shortcut" -> ShortcutIcon(item, settings.iconSquircle, settings.iconFrames, onClick = { onLaunchShortcut(item) }, onLongClick = {})
                         "app" -> AppShortcut(item, settings.iconSquircle, settings.iconFrames, { bounds -> onLaunchApp(item.packageName ?: "", item.componentName, bounds) }) { onRemoveItem(item) }
                     }
                     if (resizeItemId == item.id && item.type == "widget") {
@@ -391,7 +401,32 @@ private fun AppWidgetHostView(
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShortcutIcon(
+    item: WorkspaceItemEntity,
+    squircle: Boolean,
+    showFrame: Boolean,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit
+) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
+        val shape = if (squircle) RoundedCornerShape(18.dp) else CircleShape
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .then(if (showFrame) Modifier.border(1.dp, Color(0x55FFFFFF), shape) else Modifier)
+                .clip(shape)
+                .background(Color(0xFF3A4A5A))
+                .clickable(onClick = onClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(item.title.take(1).ifBlank { "S" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1)
+    }
+}
+
 @Composable
 fun AppShortcut(
     item: WorkspaceItemEntity,
@@ -418,7 +453,7 @@ fun AppShortcut(
                 val pos = coords.boundsInRoot()
                 iconBounds = android.graphics.Rect(pos.left.toInt(), pos.top.toInt(), pos.right.toInt(), pos.bottom.toInt())
             }
-            .combinedClickable(onClick = { onClick(iconBounds) }, onLongClick = onLongClick)
+            .clickable(onClick = { onClick(iconBounds) })
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
@@ -439,7 +474,6 @@ fun AppShortcut(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FolderShortcut(
     item: WorkspaceItemEntity,
@@ -460,7 +494,7 @@ private fun FolderShortcut(
         }
     }
     Column(
-        modifier = Modifier.width(84.dp).combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(4.dp),
+        modifier = Modifier.width(84.dp).clickable(onClick = onClick).padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SenseIconPlate(

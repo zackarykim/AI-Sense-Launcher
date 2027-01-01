@@ -14,6 +14,7 @@ data class WorkspaceItemEntity(
     val componentName: String? = null,
     val appWidgetId: Int? = null,
     val senseWidgetType: String? = null, // "quick_settings","people","friend_stream","clock_weather"
+    val shortcutIntent: String? = null, // persisted shortcut intent URI for type="shortcut"
     val cellX: Int = 0,
     val cellY: Int = 0,
     val spanX: Int = 1,
@@ -42,6 +43,7 @@ data class SceneItemEntity(
     val componentName: String? = null,
     val appWidgetId: Int? = null,
     val senseWidgetType: String? = null,
+    val shortcutIntent: String? = null,
     val cellX: Int = 0,
     val cellY: Int = 0,
     val spanX: Int = 1,

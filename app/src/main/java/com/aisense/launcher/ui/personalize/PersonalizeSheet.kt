@@ -52,11 +52,14 @@ fun PersonalizeSheet(
     onAddAppToHome: (AppEntry) -> Unit,
     onAddSenseWidget: (type: String, spanX: Int, spanY: Int) -> Unit,
     onAddAndroidWidget: () -> Unit,
+    onAddFolder: (String) -> Unit,
+    onAddAndroidShortcut: () -> Unit,
     onSetGrid: (cols: Int, rows: Int) -> Unit,
     onToggleUnlockWeather: () -> Unit,
     onToggleClockRollback: () -> Unit,
     onToggleSquircle: () -> Unit,
     onToggleHaptics: () -> Unit,
+    onToggleHomeLocked: () -> Unit,
     onManualCity: (String) -> Unit,
     onUseDeviceLocation: () -> Unit,
     onToggleAutoUpdateCheck: () -> Unit,
@@ -126,8 +129,8 @@ fun PersonalizeSheet(
             when (tab) {
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene, onRenameScene)
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
-                2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, apps)
-                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage)
+                2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, onAddFolder, onAddAndroidShortcut, apps)
+                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage)
                 4 -> UpdatesTab(
                     settings = settings,
                     updateCheck = updateCheck,
@@ -325,6 +328,8 @@ private fun WidgetsTab(
     onAddSense: (String, Int, Int) -> Unit,
     onAddAndroid: () -> Unit,
     onAddApp: (AppEntry) -> Unit,
+    onAddFolder: (String) -> Unit,
+    onAddAndroidShortcut: () -> Unit,
     apps: List<AppEntry>
 ) {
     var showApps by remember { mutableStateOf(false) }
@@ -355,6 +360,34 @@ private fun WidgetsTab(
                 Button(onClick = onAddAndroid, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) {
                     Text("Pick")
                 }
+            }
+        }
+        item { SectionLabel("Shortcuts & folders") }
+        item {
+            var folderName by remember { mutableStateOf("New folder") }
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2E34)).padding(12.dp)) {
+                Text("Folder", color = Color.White, fontWeight = FontWeight.SemiBold)
+                Text("Create an empty folder and place it on home", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                Spacer(Modifier.height(8.dp))
+                OutlinedTextField(value = folderName, onValueChange = { folderName = it }, singleLine = true, label = { Text("Folder name") })
+                Spacer(Modifier.height(8.dp))
+                Button(onClick = { onAddFolder(folderName.ifBlank { "Folder" }) }, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Add folder") }
+            }
+        }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF3A3F46)), contentAlignment = Alignment.Center) {
+                    Text("↗", color = Color(0xFFDDDDDD), fontSize = 20.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Android shortcut", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Add a supported app shortcut", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                }
+                Button(onClick = onAddAndroidShortcut, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Pick") }
             }
         }
         item { SectionLabel("App Shortcuts") }
@@ -422,6 +455,7 @@ private fun SettingsTab(
     onToggleClockRollback: () -> Unit,
     onToggleSquircle: () -> Unit,
     onToggleHaptics: () -> Unit,
+    onToggleHomeLocked: () -> Unit,
     onToggleIconFrames: () -> Unit,
     onRequestDefaultHome: () -> Unit,
     onManualCity: (String) -> Unit,
@@ -466,6 +500,7 @@ private fun SettingsTab(
         item { ToggleRow("Squircle icons", settings.iconSquircle, onToggleSquircle) }
         item { ToggleRow("Classic Sense Icon Frames", settings.iconFrames, onToggleIconFrames) }
         item { ToggleRow("Haptic feedback", settings.haptics, onToggleHaptics) }
+        item { ToggleRow("Lock home screen", settings.homeLocked, onToggleHomeLocked) }
         item { SectionLabel("Grid size") }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

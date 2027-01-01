@@ -33,6 +33,7 @@ object SettingsKeys {
     val DOCK_PHONE_ACTION = stringPreferencesKey("dock_phone_action")
     val DOCK_PHONE_PACKAGE = stringPreferencesKey("dock_phone_package")
     val DOCK_PHONE_COMPONENT = stringPreferencesKey("dock_phone_component")
+    val HOME_LOCKED = booleanPreferencesKey("home_locked")
 }
 
 data class LauncherSettings(
@@ -57,6 +58,7 @@ data class LauncherSettings(
     val dockPhoneAction: String = "phone",
     val dockPhonePackage: String = "",
     val dockPhoneComponent: String = "",
+    val homeLocked: Boolean = false,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -83,6 +85,7 @@ class SettingsRepository(private val context: Context) {
             dockPhoneAction = p[SettingsKeys.DOCK_PHONE_ACTION] ?: "phone",
             dockPhonePackage = p[SettingsKeys.DOCK_PHONE_PACKAGE] ?: "",
             dockPhoneComponent = p[SettingsKeys.DOCK_PHONE_COMPONENT] ?: "",
+            homeLocked = p[SettingsKeys.HOME_LOCKED] ?: false,
         )
     }
 

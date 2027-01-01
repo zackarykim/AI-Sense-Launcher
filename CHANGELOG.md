@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.11 (2027-01-01) - versionCode 30
+
+- P1 (owner real-device follow-up): fixed app icon drag/drop gesture conflict. App/folder icons no longer use inner long-press remove handlers that competed with drag; outer long-press drag owns pickup so icons follow finger, drop to intended cell/page, and remove only via explicit moved+released-over-Remove target.
+- New: Lock home screen toggle (Personalize > Settings). When locked, drag/rearrange/remove/resize/placement edits are blocked with clear feedback; tap-to-launch, open folder, swipe pages, open drawer, and normal widget tap actions still work. Unlock restores editing. Persists across relaunch.
+- New: Add-to-home supports Folder and Android Shortcut categories (alongside app/widget). Folder creates a named folder placed via placement mode; Shortcut uses the Android shortcut picker where supported and places via placement mode. Cancel adds nothing; shortcut/folder items persist safely.
+
 ## v1.8.10 (2027-01-01) - versionCode 29
 
 - P1 (owner real-device report): fixed home app/widget drag not tracking finger. Root cause was coordinate mismatch (page top-left + item-local pointer coords). Drag now uses item root position + accumulated drag delta from drag start, so overlay/hit-test follow the finger and remain stable during page auto-advance.

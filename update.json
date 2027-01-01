@@ -1,9 +1,9 @@
 {
-  "versionCode": 29,
-  "versionName": "1.8.10",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.10.apk",
-  "sha256": "9635b2feff3fe6b85270b8d8ce835acb5850f2007c407275bad5db6218613f4b",
+  "versionCode": 30,
+  "versionName": "1.8.11",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.11.apk",
+  "sha256": "dcca0bd113e1c768a23071ec3e675c4f4f6495d51758d5e17268e86b777cdba0",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.10\n\n- P1: Fix home app/widget drag not tracking finger (correct root-coordinate tracking + accumulated drag delta; stable during page auto-advance)."
+  "notes": "AI Sense Launcher v1.8.11\n\n- P1: Fix app icon drag/drop gesture conflict (remove inner long-press remove handler; outer long-press drag owns pickup) so icons follow finger, drop, and remove only via explicit remove target.\n- New: Lock home screen toggle (Personalize > Settings) blocks drag/rearrange/remove/resize/placement edits with feedback; unlock restores editing; persists.\n- New: Add-to-home Shortcuts & Folder categories (create folder or add supported Android shortcut via placement mode; cancel adds nothing; persists safely)."
 }
