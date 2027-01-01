@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.8.9 (2026-12-31) - versionCode 28
+
+- P1 (owner escalation): hardened home app/widget drag-and-drop for real touch by switching WidgetGrid drag to detectDragGesturesAfterLongPress with cancel-safe end/cancel handling; retained moved-only Remove gating and snap-back.
+
 ## v1.8.8 (2026-12-31) - versionCode 27
 
 - Fix B1: Back cancels manual placement mode (no placement) and cleans up pending Android widget IDs.

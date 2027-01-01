@@ -1,9 +1,9 @@
 {
-  "versionCode": 27,
-  "versionName": "1.8.8",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.8.apk",
-  "sha256": "ca6b42bde3cbf7b14e18ae815bb3e2655da79281f98d112e7c258aa0485f5ef0",
+  "versionCode": 28,
+  "versionName": "1.8.9",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.9.apk",
+  "sha256": "91d0e34fd5de253535284cfb494ef6bbab6615abbbad1417e241a387040969d1",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.8\n\n- P1 follow-up: home icon drag/drop hardened (cancel-safe gesture handling, moved-only remove, snap-back).\n- Manual placement mode for app/Sense-widget adds and Android system widgets (pick page/cell, Back/cancel no placement).\n- Folder contents management: remove from folder returns shortcut to home, reorder persists, member App info/Uninstall actions.\n- Quick Settings real-state/fallback behavior verified."
+  "notes": "AI Sense Launcher v1.8.9\n\n- P1: Home app/widget drag-and-drop gesture handoff hardened for real touch (detectDragGesturesAfterLongPress), with cancel-safe cleanup and moved-only remove gating."
 }

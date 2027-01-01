@@ -168,78 +168,60 @@ fun WidgetGridPage(
                         .padding(4.dp)
                         .then(if (resizeItemId == item.id && item.type == "widget") Modifier.border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)) else Modifier)
                         .pointerInput(item.id, item.cellX, item.cellY, item.spanX, item.spanY, forceDragItemId, resizeItemId, cols, rows) {
-                            val slopPx = 10.dp.toPx()
-                            awaitEachGesture {
-                                val down = awaitFirstDown(requireUnconsumed = false)
-                                if (resizeItemId == item.id) return@awaitEachGesture
-                                val startPos = down.position
-                                val cancelled = withTimeoutOrNull(350L) {
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull() ?: return@withTimeoutOrNull true
-                                        if (!change.pressed) return@withTimeoutOrNull true
-                                        if ((change.position - startPos).getDistance() >= slopPx) return@withTimeoutOrNull true
+                            if (resizeItemId == item.id) return@pointerInput
+                            var dragStarted = false
+                            var dragEnded = false
+                            detectDragGesturesAfterLongPress(
+                                onDragStart = { offset ->
+                                    if (item.type == "widget" && onAppWidgetLongPress != null && forceDragItemId != item.id) {
+                                        onAppWidgetLongPress(item)
+                                        return@detectDragGesturesAfterLongPress
                                     }
-                                    @Suppress("UNREACHABLE_CODE")
-                                    true
-                                }
-                                if (cancelled != null) return@awaitEachGesture
-
-                                if (item.type == "widget" && onAppWidgetLongPress != null && forceDragItemId != item.id) {
-                                    onAppWidgetLongPress(item)
-                                    return@awaitEachGesture
-                                }
-                                if (forceDragItemId == item.id) onForceDragConsumed()
-                                draggingId = item.id
-                                dragDx = 0f
-                                dragDy = 0f
-                                var dragStarted = false
-                                var dragEnded = false
-                                try {
-                                    onStartHomeIconDrag?.invoke(item, Offset(pageBounds.left + startPos.x, pageBounds.top + startPos.y))
+                                    if (forceDragItemId == item.id) onForceDragConsumed()
+                                    draggingId = item.id
+                                    dragDx = 0f
+                                    dragDy = 0f
                                     dragStarted = true
-
-                                    while (true) {
-                                        val event = awaitPointerEvent()
-                                        val change = event.changes.firstOrNull() ?: break
-                                        if (!change.pressed) {
-                                            val dragged = items.find { it.id == draggingId }
-                                            if (onStartHomeIconDrag != null) {
-                                                onHomeDragEnd?.invoke()
-                                                dragEnded = true
-                                            } else if (dragged != null && (onMoveItem2D != null || onMoveItem != null)) {
-                                                val targetCol = (dragged.cellX + (dragDx / cellWPx).roundToInt()).coerceIn(0, (cols - dragged.spanX.coerceAtLeast(1)).coerceAtLeast(0))
-                                                val targetRow = (dragged.cellY + (dragDy / cellHPx).roundToInt()).coerceIn(0, (rows - dragged.spanY.coerceAtLeast(1)).coerceAtLeast(0))
-                                                if (targetCol != dragged.cellX || targetRow != dragged.cellY) {
-                                                    val collision = items.any { other ->
-                                                        if (other.id == dragged.id || other.page != dragged.page) return@any false
-                                                        val r1 = targetCol until (targetCol + dragged.spanX.coerceAtLeast(1))
-                                                        val q1 = targetRow until (targetRow + dragged.spanY.coerceAtLeast(1))
-                                                        val r2 = other.cellX until (other.cellX + other.spanX.coerceAtLeast(1))
-                                                        val q2 = other.cellY until (other.cellY + other.spanY.coerceAtLeast(1))
-                                                        r1.any { it in r2 } && q1.any { it in q2 }
-                                                    }
-                                                    if (!collision) {
-                                                        if (onMoveItem2D != null) onMoveItem2D(dragged, dragged.page, targetCol, targetRow)
-                                                        else onMoveItem?.invoke(dragged, dragged.page, targetRow)
-                                                    }
-                                                }
+                                    dragEnded = false
+                                    onStartHomeIconDrag?.invoke(item, Offset(pageBounds.left + offset.x, pageBounds.top + offset.y))
+                                },
+                                onDrag = { change, dragAmount ->
+                                    change.consume()
+                                    dragDx += dragAmount.x
+                                    dragDy += dragAmount.y
+                                    if (onStartHomeIconDrag != null) {
+                                        val rootPos = pageBounds.topLeft + change.position
+                                        onHomeDrag?.invoke(rootPos)
+                                    }
+                                },
+                                onDragEnd = {
+                                    val dragged = items.find { it.id == draggingId }
+                                    if (onStartHomeIconDrag != null) {
+                                        onHomeDragEnd?.invoke()
+                                        dragEnded = true
+                                    } else if (dragged != null && (onMoveItem2D != null || onMoveItem != null)) {
+                                        val targetCol = (dragged.cellX + (dragDx / cellWPx).roundToInt()).coerceIn(0, (cols - dragged.spanX.coerceAtLeast(1)).coerceAtLeast(0))
+                                        val targetRow = (dragged.cellY + (dragDy / cellHPx).roundToInt()).coerceIn(0, (rows - dragged.spanY.coerceAtLeast(1)).coerceAtLeast(0))
+                                        if (targetCol != dragged.cellX || targetRow != dragged.cellY) {
+                                            val collision = items.any { other ->
+                                                if (other.id == dragged.id || other.page != dragged.page) return@any false
+                                                val r1 = targetCol until (targetCol + dragged.spanX.coerceAtLeast(1))
+                                                val q1 = targetRow until (targetRow + dragged.spanY.coerceAtLeast(1))
+                                                val r2 = other.cellX until (other.cellX + other.spanX.coerceAtLeast(1))
+                                                val q2 = other.cellY until (other.cellY + other.spanY.coerceAtLeast(1))
+                                                r1.any { it in r2 } && q1.any { it in q2 }
                                             }
-                                            draggingId = null
-                                            dragDx = 0f
-                                            dragDy = 0f
-                                            break
-                                        }
-                                        val dragAmount = change.position - change.previousPosition
-                                        change.consume()
-                                        dragDx += dragAmount.x
-                                        dragDy += dragAmount.y
-                                        if (onStartHomeIconDrag != null) {
-                                            val rootPos = pageBounds.topLeft + change.position
-                                            onHomeDrag?.invoke(rootPos)
+                                            if (!collision) {
+                                                if (onMoveItem2D != null) onMoveItem2D(dragged, dragged.page, targetCol, targetRow)
+                                                else onMoveItem?.invoke(dragged, dragged.page, targetRow)
+                                            }
                                         }
                                     }
-                                } finally {
+                                    draggingId = null
+                                    dragDx = 0f
+                                    dragDy = 0f
+                                },
+                                onDragCancel = {
                                     if (dragStarted && !dragEnded && onStartHomeIconDrag != null) {
                                         onHomeDragCancel?.invoke()
                                     }
@@ -247,7 +229,7 @@ fun WidgetGridPage(
                                     dragDx = 0f
                                     dragDy = 0f
                                 }
-                            }
+                            )
                         }
                 ) {
                     when (item.type) {
