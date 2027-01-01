@@ -1,9 +1,9 @@
 {
-  "versionCode": 23,
-  "versionName": "1.8.4",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.4.apk",
-  "sha256": "188cd9fa17cc81c7e37833bbc43a03f9f3f0dc783daf52cf99a7cc0b7cac8b08",
+  "versionCode": 24,
+  "versionName": "1.8.5",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.5.apk",
+  "sha256": "38d58cabc648357c178537ea658b8e01883cb305ed3555c9a13596cd3c1ee69a",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.4\n\n- Personalize is now a full-screen Sense-style menu with preserved actions and deep-link tabs.\n- Fresh install seeds a Sense-like starter home layout (clock/weather, quick settings, common app shortcuts) without overwriting existing layouts.\n- Quick Settings keeps real-state indicators and safe fallbacks."
+  "notes": "AI Sense Launcher v1.8.5\n\n- Home panel management: add/remove panels (1-7) from Leap view with safe removal (no silent item loss).\n- Drawer app long-press action menu: Add to home, App info, Uninstall (removable apps), with drag-to-home preserved.\n- Quick Settings real-state indicators verified."
 }

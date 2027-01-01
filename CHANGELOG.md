@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.5 (2026-12-31) - versionCode 24
+
+- Home panel management: persisted page count (1-7), Leap add/remove controls, safe remove (blocked when panel has items; pages above removed panel shift down) and default/current page clamping.
+- Drawer app long-press menu: Add to home (first free cell on current page, duplicate prevented with message), App info, Uninstall (removable apps), Cancel; drag-to-home preserved.
+- Quick Settings: real-state indicators/fallbacks verified.
+
 ## v1.8.4 (2026-12-31) - versionCode 23
 
 - Personalize: full-screen Sense-style menu/panel (not bottom sheet) with preserved Scenes/Wallpaper/Widgets/Settings/Updates actions and deep-link tabs.

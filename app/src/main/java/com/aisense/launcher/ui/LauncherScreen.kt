@@ -111,6 +111,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var forceDragWidgetId by remember { mutableStateOf<String?>(null) }
     var resizeWidgetItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
     var dockPhoneChooserOpen by remember { mutableStateOf(false) }
+    var drawerMenuApp by remember { mutableStateOf<com.aisense.launcher.ui.drawer.AppEntry?>(null) }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
@@ -147,12 +148,17 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var updateDownloadProgress by remember { mutableIntStateOf(-1) }
     var updateStatus by remember { mutableStateOf("") }
 
-    val pagerState = rememberPagerState(initialPage = 3, pageCount = { 7 })
+    val pageCount = settings.pageCount.coerceIn(1, 7)
+    val pagerState = rememberPagerState(initialPage = 3, pageCount = { pageCount })
     var homeApplied by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        val home = app.settings.getDefaultHomePage().coerceIn(0, 6)
+    LaunchedEffect(pageCount) {
+        val home = app.settings.getDefaultHomePage().coerceIn(0, (pageCount - 1).coerceAtLeast(0))
         if (home != pagerState.currentPage) pagerState.scrollToPage(home)
         homeApplied = true
+    }
+    LaunchedEffect(pageCount, pagerState.currentPage) {
+        val max = (pageCount - 1).coerceAtLeast(0)
+        if (pagerState.currentPage > max) pagerState.scrollToPage(max)
     }
     val density = LocalDensity.current
     val statusBarTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
@@ -674,17 +680,45 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         ) {
             LeapWorkspace(
                 currentPage = pagerState.currentPage,
-                pageCount = 7,
-                defaultHomePage = settings.defaultHomePage,
+                pageCount = pageCount,
+                defaultHomePage = settings.defaultHomePage.coerceIn(0, (pageCount - 1).coerceAtLeast(0)),
+                canAddPage = pageCount < 7,
+                canRemovePage = pageCount > 1,
                 onSelectPage = { page ->
                     scope.launch {
-                        pagerState.scrollToPage(page)
+                        pagerState.scrollToPage(page.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
                         showLeap = false
                     }
                 },
                 onSwapPages = { a, b ->
                     scope.launch(Dispatchers.IO) {
                         swapPagesInDb(app.database, a, b)
+                    }
+                },
+                onAddPage = {
+                    scope.launch { app.settings.setPageCount((pageCount + 1).coerceAtMost(7)) }
+                },
+                onRemovePage = { page ->
+                    val itemsOnPage = workspaceItems.filter { it.page == page }
+                    if (itemsOnPage.isNotEmpty()) {
+                        Toast.makeText(context, "Panel not empty. Move or remove items first.", Toast.LENGTH_SHORT).show()
+                    } else {
+                        scope.launch {
+                            val removed = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+                            val newCount = (pageCount - 1).coerceAtLeast(1)
+                            withContext(Dispatchers.IO) {
+                                val db = app.database
+                                val all = db.workspaceDao().getAll()
+                                // shift pages above removed page down by 1 (keeps items; removed page already empty)
+                                all.filter { it.page > removed }.forEach { item ->
+                                    db.workspaceDao().upsert(item.copy(page = item.page - 1))
+                                }
+                            }
+                            app.settings.setPageCount(newCount)
+                            val target = (removed - 1).coerceIn(0, (newCount - 1).coerceAtLeast(0))
+                            pagerState.scrollToPage(target)
+                            showLeap = false
+                        }
                     }
                 },
                 onDismiss = { showLeap = false }
@@ -715,7 +749,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         Box(modifier = Modifier.align(Alignment.BottomCenter)) {
             RosieDock(
                 pagerState = pagerState,
-                pageCount = 7,
+                pageCount = pageCount,
                 drawerOpen = drawerOpen,
                 onAllAppsClick = {
                     haptic(view, settings.haptics)
@@ -757,9 +791,11 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 },
                 onAppLongPress = { entry ->
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                    drawerMenuApp = entry
                 },
                 onAppDragStart = { entry, startPos ->
                     if (glideBackActive) return@SenseAppDrawer
+                    drawerMenuApp = null
                     drawerDragApp = entry
                     drawerDragPos = startPos
                     drawerDragStartPos = startPos
@@ -1140,6 +1176,77 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     }
                     Spacer(Modifier.height(6.dp))
                     TextButton(onClick = { dockPhoneChooserOpen = false }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                }
+            }
+        }
+
+        val drawerMenu = drawerMenuApp
+        if (drawerMenu != null) {
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { drawerMenuApp = null }, contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(enabled = false) {}
+                        .padding(14.dp)
+                ) {
+                    Text(drawerMenu.label, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    ActionSheetRow("Add to home") {
+                        val entry = drawerMenu
+                        drawerMenuApp = null
+                        val page = pagerState.currentPage
+                        val pageItems = workspaceItems.filter { it.page == page }
+                        val exists = pageItems.any { it.type == "app" && (it.componentName == entry.componentName || (it.packageName == entry.packageName && it.componentName.isNullOrBlank())) }
+                        if (exists) {
+                            Toast.makeText(context, "Already on this page", Toast.LENGTH_SHORT).show()
+                        } else {
+                            fun occupied(c:Int,r:Int): Boolean = pageItems.any { c >= it.cellX && c < it.cellX + it.spanX.coerceAtLeast(1) && r >= it.cellY && r < it.cellY + it.spanY.coerceAtLeast(1) }
+                            val empty = (0 until settings.gridRows).asSequence().flatMap { r -> (0 until settings.gridCols).asSequence().map { c -> c to r } }
+                                .firstOrNull { (c,r) -> !occupied(c,r) }
+                            if (empty == null) {
+                                Toast.makeText(context, "No free space on this page", Toast.LENGTH_SHORT).show()
+                            } else {
+                                scope.launch(Dispatchers.IO) {
+                                    app.database.workspaceDao().upsert(
+                                        WorkspaceItemEntity(
+                                            id = UUID.randomUUID().toString(),
+                                            page = page,
+                                            type = "app",
+                                            title = entry.label,
+                                            packageName = entry.packageName,
+                                            componentName = entry.componentName,
+                                            cellX = empty.first,
+                                            cellY = empty.second,
+                                            spanX = 1,
+                                            spanY = 1
+                                        )
+                                    )
+                                }
+                                Toast.makeText(context, "Added ${entry.label}", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    ActionSheetRow("App info") {
+                        openAppInfoOrUninstall(context, drawerMenu.packageName)
+                        drawerMenuApp = null
+                    }
+                    val canUninstall = try {
+                        val ai = context.packageManager.getApplicationInfo(drawerMenu.packageName, 0)
+                        (ai.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0
+                    } catch (_: Exception) { false }
+                    if (canUninstall) {
+                        ActionSheetRow("Uninstall", danger = true) {
+                            try {
+                                context.startActivity(Intent(Intent.ACTION_DELETE, Uri.fromParts("package", drawerMenu.packageName, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            } catch (_: Exception) {
+                                openAppInfoOrUninstall(context, drawerMenu.packageName)
+                            }
+                            drawerMenuApp = null
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(onClick = { drawerMenuApp = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
                 }
             }
         }

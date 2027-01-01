@@ -29,6 +29,7 @@ object SettingsKeys {
     val UPDATE_LAST_JSON = stringPreferencesKey("update_last_json")
     val ICON_FRAMES = booleanPreferencesKey("icon_frames")
     val DEFAULT_HOME_PAGE = intPreferencesKey("default_home_page")
+    val PAGE_COUNT = intPreferencesKey("home_page_count")
     val DOCK_PHONE_ACTION = stringPreferencesKey("dock_phone_action")
     val DOCK_PHONE_PACKAGE = stringPreferencesKey("dock_phone_package")
     val DOCK_PHONE_COMPONENT = stringPreferencesKey("dock_phone_component")
@@ -52,6 +53,7 @@ data class LauncherSettings(
     val updateLastJson: String = "",
     val iconFrames: Boolean = false,
     val defaultHomePage: Int = 3,
+    val pageCount: Int = 7,
     val dockPhoneAction: String = "phone",
     val dockPhonePackage: String = "",
     val dockPhoneComponent: String = "",
@@ -77,6 +79,7 @@ class SettingsRepository(private val context: Context) {
             updateLastJson = p[SettingsKeys.UPDATE_LAST_JSON] ?: "",
             iconFrames = p[SettingsKeys.ICON_FRAMES] ?: false,
             defaultHomePage = (p[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, 6),
+            pageCount = (p[SettingsKeys.PAGE_COUNT] ?: 7).coerceIn(1, 7),
             dockPhoneAction = p[SettingsKeys.DOCK_PHONE_ACTION] ?: "phone",
             dockPhonePackage = p[SettingsKeys.DOCK_PHONE_PACKAGE] ?: "",
             dockPhoneComponent = p[SettingsKeys.DOCK_PHONE_COMPONENT] ?: "",
@@ -107,7 +110,22 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun getDefaultHomePage(): Int {
-        return (context.launcherDataStore.data.first()[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, 6)
+        val p = context.launcherDataStore.data.first()
+        val count = (p[SettingsKeys.PAGE_COUNT] ?: 7).coerceIn(1, 7)
+        return (p[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, (count - 1).coerceAtLeast(0))
+    }
+
+    suspend fun getPageCount(): Int {
+        return (context.launcherDataStore.data.first()[SettingsKeys.PAGE_COUNT] ?: 7).coerceIn(1, 7)
+    }
+
+    suspend fun setPageCount(count: Int) {
+        val safe = count.coerceIn(1, 7)
+        context.launcherDataStore.edit {
+            it[SettingsKeys.PAGE_COUNT] = safe
+            val home = (it[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, 6)
+            it[SettingsKeys.DEFAULT_HOME_PAGE] = home.coerceIn(0, (safe - 1).coerceAtLeast(0))
+        }
     }
 
     suspend fun setDockPhoneAction(action: String, pkg: String = "", component: String = "") {

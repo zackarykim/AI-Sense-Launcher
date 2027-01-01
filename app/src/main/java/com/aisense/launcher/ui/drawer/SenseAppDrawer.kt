@@ -341,20 +341,25 @@ private fun DrawerAppIcon(
                 iconBounds = android.graphics.Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
             }
             .pointerInput(entry.componentName) {
+                var dragStarted = false
                 detectDragGesturesAfterLongPress(
                     onDragStart = { offset ->
+                        dragStarted = false
                         onLongClick(entry)
-                        onDragStart?.invoke(entry, itemPos + offset)
                     },
-                    onDrag = { change, dragAmount ->
+                    onDrag = { change, _ ->
                         change.consume()
+                        if (!dragStarted) {
+                            dragStarted = true
+                            onDragStart?.invoke(entry, itemPos + change.position)
+                        }
                         onDrag?.invoke(itemPos + change.position)
                     },
-                    onDragEnd = { onDragEnd?.invoke() },
-                    onDragCancel = { onDragCancel?.invoke() }
+                    onDragEnd = { if (dragStarted) onDragEnd?.invoke() },
+                    onDragCancel = { if (dragStarted) onDragCancel?.invoke() }
                 )
             }
-            .combinedClickable(onClick = { onClick(entry, iconBounds) }, onLongClick = { /* handled by drag gesture */ })
+            .combinedClickable(onClick = { onClick(entry, iconBounds) }, onLongClick = { onLongClick(entry) })
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {

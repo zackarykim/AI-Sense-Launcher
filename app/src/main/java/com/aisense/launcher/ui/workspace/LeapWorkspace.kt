@@ -38,8 +38,12 @@ fun LeapWorkspace(
     currentPage: Int,
     pageCount: Int = 7,
     defaultHomePage: Int = 3,
+    canAddPage: Boolean = true,
+    canRemovePage: Boolean = true,
     onSelectPage: (Int) -> Unit,
     onSwapPages: (Int, Int) -> Unit,
+    onAddPage: () -> Unit = {},
+    onRemovePage: (Int) -> Unit = {},
     onDismiss: () -> Unit,
     pageContent: @Composable (page: Int) -> Unit
 ) {
@@ -65,7 +69,28 @@ fun LeapWorkspace(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("LEAP VIEW", color = Color(0xCCFFFFFF), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
-            val rows = listOf(listOf(0, 1, 2), listOf(3), listOf(4, 5, 6))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (canAddPage) {
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3F46)).clickable { onAddPage() }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text("Add panel", color = Color.White, fontSize = 12.sp)
+                    }
+                }
+                if (canRemovePage) {
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF5A2E2E)).clickable { onRemovePage(currentPage) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text("Remove current", color = Color(0xFFFFD7D7), fontSize = 12.sp)
+                    }
+                }
+            }
+            val pages = (0 until pageCount.coerceIn(1, 7)).toList()
+            val rows = when (pages.size) {
+                1 -> listOf(pages)
+                2 -> listOf(pages)
+                3 -> listOf(pages.take(2), pages.drop(2))
+                4 -> listOf(pages.take(2), pages.drop(2))
+                5 -> listOf(pages.take(3), pages.drop(3))
+                6 -> listOf(pages.take(3), pages.drop(3))
+                else -> listOf(pages.take(3), pages.drop(3).take(1), pages.drop(4))
+            }
             rows.forEach { rowPages ->
                 Row(
                     modifier = Modifier.fillMaxWidth().weight(1f),
