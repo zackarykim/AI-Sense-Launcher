@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.widgets
+package com.aisense.launcher.ui.widgets
 
 import android.content.Intent
 import android.net.Uri
@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -42,6 +41,12 @@ fun SenseAnalogPhotoStackWidget(modifier: Modifier = Modifier) {
     val offsetX = remember { Animatable(0f) }
     val rotation = remember { Animatable(0f) }
 
+    fun persist(list: List<String>) {
+        photos = list
+        if (index >= list.size) index = (list.size - 1).coerceAtLeast(0)
+        savePhotoUris(storeFile, list)
+    }
+
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             val resolver = context.contentResolver
@@ -52,10 +57,23 @@ fun SenseAnalogPhotoStackWidget(modifier: Modifier = Modifier) {
                 uri.toString()
             }
             if (kept.isNotEmpty()) {
-                photos = kept
+                persist(kept)
                 index = 0
-                savePhotoUris(storeFile, kept)
             }
+        }
+    }
+
+    fun animateTo(nextIndex: Int) {
+        if (photos.isEmpty()) return
+        val safeNext = ((nextIndex % photos.size) + photos.size) % photos.size
+        scope.launch {
+            offsetX.animateTo(420f, tween(160))
+            rotation.animateTo(10f, tween(160))
+            index = safeNext
+            offsetX.snapTo(-120f)
+            rotation.snapTo(-6f)
+            offsetX.animateTo(0f, tween(160))
+            rotation.animateTo(0f, tween(160))
         }
     }
 
@@ -84,7 +102,6 @@ fun SenseAnalogPhotoStackWidget(modifier: Modifier = Modifier) {
                         ) { Text("Select photos", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                     }
                 } else {
-                    // Back frames
                     Box(
                         Modifier
                             .fillMaxSize(0.86f)
@@ -100,8 +117,8 @@ fun SenseAnalogPhotoStackWidget(modifier: Modifier = Modifier) {
                             .background(Color(0xFFFAFAFA), RoundedCornerShape(4.dp))
                     )
 
-                    // Front photo
-                    val photoUri = photos[index % photos.size]
+                    val safeIndex = if (photos.isEmpty()) 0 else index % photos.size
+                    val photoUri = photos[safeIndex]
                     Box(
                         modifier = Modifier
                             .fillMaxSize(0.92f)
@@ -114,18 +131,20 @@ fun SenseAnalogPhotoStackWidget(modifier: Modifier = Modifier) {
                             .border(1.dp, Color(0xFFE0E0E0), RoundedCornerShape(4.dp))
                             .padding(8.dp)
                             .clickable {
-                                if (photos.size > 1) {
-                                    scope.launch {
-                                        offsetX.animateTo(420f, tween(180))
-                                        rotation.animateTo(10f, tween(180))
-                                        index = (index + 1) % photos.size
-                                        offsetX.snapTo(-120f)
-                                        rotation.snapTo(-6f)
-                                        offsetX.animateTo(0f, tween(180))
-                                        rotation.animateTo(0f, tween(180))
+                                try {
+                                    val uri = Uri.parse(photoUri)
+                                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                                        setDataAndType(uri, "image/*")
+                                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }
-                                } else {
-                                    picker.launch(arrayOf("image/*"))
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    try {
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(photoUri)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    } catch (_: Exception) {
+                                        android.widget.Toast.makeText(context, "Unable to open photo", android.widget.Toast.LENGTH_SHORT).show()
+                                    }
                                 }
                             }
                     ) {
@@ -143,28 +162,22 @@ fun SenseAnalogPhotoStackWidget(modifier: Modifier = Modifier) {
                                 .background(Color(0x88000000))
                                 .padding(horizontal = 6.dp, vertical = 3.dp)
                         ) {
-                            Text("/", color = Color.White, fontSize = 10.sp)
+                            Text("${safeIndex + 1}/${photos.size}", color = Color.White, fontSize = 10.sp)
                         }
                     }
                 }
             }
             if (photos.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SmallAction("Next") {
-                        if (photos.size > 1) {
-                            scope.launch {
-                                offsetX.animateTo(420f, tween(180))
-                                rotation.animateTo(10f, tween(180))
-                                index = (index + 1) % photos.size
-                                offsetX.snapTo(-120f)
-                                rotation.snapTo(-6f)
-                                offsetX.animateTo(0f, tween(180))
-                                rotation.animateTo(0f, tween(180))
-                            }
-                        }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SmallAction("Prev") { if (photos.size > 1) animateTo(index - 1) }
+                    SmallAction("Next") { if (photos.size > 1) animateTo(index + 1) }
+                    SmallAction("Replace") { picker.launch(arrayOf("image/*")) }
+                    SmallAction("Remove") {
+                        val safeIndex = if (photos.isEmpty()) 0 else index % photos.size
+                        val next = photos.toMutableList().also { if (it.isNotEmpty()) it.removeAt(safeIndex) }
+                        persist(next)
                     }
-                    SmallAction("Photos") { picker.launch(arrayOf("image/*")) }
                 }
             }
         }
@@ -179,8 +192,8 @@ private fun SmallAction(label: String, onClick: () -> Unit) {
             .background(Color(0xCC2A2E34))
             .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(8.dp))
             .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-    ) { Text(label, color = Color.White, fontSize = 11.sp) }
+            .padding(horizontal = 8.dp, vertical = 6.dp)
+    ) { Text(label, color = Color.White, fontSize = 10.sp) }
 }
 
 private fun loadPhotoUris(file: File): List<String> {

@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.16 (2027-01-01) - versionCode 35
+
+- P1 Photo widget: gallery picker with persisted URI grants, stacked photo view with prev/next, tap to open viewer, remove/replace actions, and safe missing/empty handling.
+- P2 Drawer: added Hide app quick action to drawer long-press menu (toast feedback); hidden apps remain manageable in Personalize.
+- Refinement: no drag/drop logic change (correctness preserved).
+
 ## v1.8.15 (2027-01-01) - versionCode 34
 
 - P1 Music widget parity: tap artwork/title opens active music app (safe fallback), clearer no-session state while keeping play/pause/next/prev and notification-access CTA.

@@ -1,9 +1,9 @@
 {
-  "versionCode": 34,
-  "versionName": "1.8.15",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.15.apk",
-  "sha256": "d30659c114db92d5e3d48dbd7406eba03e3250f21020c8d4e68f0b83103d3289",
+  "versionCode": 35,
+  "versionName": "1.8.16",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.16.apk",
+  "sha256": "d885ad094da0c05b0875d2295d6957d72a6fdd30321ac601098cc9e2c2f09efd",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.15\n\n- Music widget: tap artwork/title opens active music app; clearer no-session/notification-access states.\n- Weather/clock: manual refresh with last-updated/error state and manual-city/location fallback guidance; stale data preserved on failed refresh.\n- Drag/drop: small edge auto-advance feel polish (no correctness regression)."
+  "notes": "AI Sense Launcher v1.8.16\n\n- Photo widget: real gallery pick with persisted URI grants, prev/next, tap to open viewer, remove/replace, safe empty/missing-URI handling.\n- Drawer long-press menu: Hide app action with feedback; hidden apps remain manageable in Personalize."
 }

@@ -1368,6 +1368,12 @@ dockPhoneDropTarget = false
                             )
                         }
                     }
+                    ActionSheetRow("Hide app") {
+                        val entry = drawerMenu
+                        drawerMenuApp = null
+                        scope.launch(Dispatchers.IO) { app.database.hiddenAppsDao().hide(HiddenAppEntity(entry.componentName)) }
+                        Toast.makeText(context, "Hidden ${entry.label}", Toast.LENGTH_SHORT).show()
+                    }
                     ActionSheetRow("App info") {
                         openAppInfoOrUninstall(context, drawerMenu.packageName)
                         drawerMenuApp = null
