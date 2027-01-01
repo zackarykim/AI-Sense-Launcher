@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## v1.8.8 (2026-12-31) - versionCode 27
+
+- Fix B1: Back cancels manual placement mode (no placement) and cleans up pending Android widget IDs.
+- Fix B2: Android system-widget add routes through manual placement mode after pick/config; cancel/back does not place widget.
+- Fix B3: Occupied/out-of-bounds placement cells show explicit rejection feedback.
+- Keeps v1.8.7 P1 drag/drop hardening, manual placement for apps/Sense widgets, and folder contents management.
+
 ## v1.8.7 (2026-12-31) - versionCode 26
 
 - P1 follow-up (drag/drop): hardened home icon drag gesture with cancel-safe cleanup to avoid stuck/failed drags; keeps moved-only Remove/App-info gating and snap-back for invalid/cancel drops.

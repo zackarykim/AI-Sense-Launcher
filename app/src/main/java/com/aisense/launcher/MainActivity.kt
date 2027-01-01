@@ -167,24 +167,16 @@ class MainActivity : ComponentActivity() {
     private fun addWidgetToWorkspace(widgetId: Int) {
         val info = appWidgetManager.getAppWidgetInfo(widgetId) ?: return
         val app = application as AiSenseLauncherApp
-        val db = app.database
-        val item = WorkspaceItemEntity(
-            id = UUID.randomUUID().toString(),
-            page = 3, // center hub
-            type = "widget",
-            title = info.loadLabel(packageManager),
-            packageName = info.provider.packageName,
-            componentName = info.provider.flattenToString(),
+        val spanX = minOf(4, ((info.minWidth / 80).coerceAtLeast(2)))
+        val spanY = minOf(3, ((info.minHeight / 80).coerceAtLeast(1)))
+        app.pendingWidgetPlacement.value = PendingWidgetPlacement(
             appWidgetId = widgetId,
-            cellX = 0,
-            cellY = 2,
-            spanX = minOf(4, ((info.minWidth / 80).coerceAtLeast(2))),
-            spanY = minOf(3, ((info.minHeight / 80).coerceAtLeast(1)))
+            provider = info.provider.flattenToString(),
+            spanX = spanX,
+            spanY = spanY,
+            title = info.loadLabel(packageManager).toString()
         )
-        CoroutineScope(Dispatchers.IO).launch {
-            db.workspaceDao().upsert(item)
-        }
-        Toast.makeText(this, "Widget added to center screen", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "Widget selected. Choose a home position.", Toast.LENGTH_SHORT).show()
     }
 }
 

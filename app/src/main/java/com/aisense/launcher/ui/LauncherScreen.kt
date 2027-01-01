@@ -117,8 +117,21 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var drawerMenuApp by remember { mutableStateOf<com.aisense.launcher.ui.drawer.AppEntry?>(null) }
     var dockPhoneBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var dockPhoneDropTarget by remember { mutableStateOf(false) }
-    data class PendingPlacement(val type: String, val title: String, val packageName: String? = null, val componentName: String? = null, val widgetType: String? = null, val spanX: Int = 1, val spanY: Int = 1)
+    data class PendingPlacement(val type: String, val title: String, val packageName: String? = null, val componentName: String? = null, val widgetType: String? = null, val spanX: Int = 1, val spanY: Int = 1, val appWidgetId: Int? = null, val appWidgetProvider: String? = null)
     var pendingPlacement by remember { mutableStateOf<PendingPlacement?>(null) }
+    val pendingWidget by app.pendingWidgetPlacement.collectAsState(initial = null)
+    LaunchedEffect(pendingWidget?.appWidgetId) {
+        val w = pendingWidget ?: return@LaunchedEffect
+        pendingPlacement = PendingPlacement(
+            type = "android_widget",
+            title = w.title,
+            spanX = w.spanX,
+            spanY = w.spanY,
+            appWidgetId = w.appWidgetId,
+            appWidgetProvider = w.provider
+        )
+        app.pendingWidgetPlacement.value = null
+    }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
@@ -287,8 +300,15 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         }
     }
 
-    BackHandler(enabled = quickMenuOpen || openFolderItem != null || drawerOpen || personalizeOpen || showLeap) {
+    BackHandler(enabled = pendingPlacement != null || quickMenuOpen || openFolderItem != null || drawerOpen || personalizeOpen || showLeap) {
         when {
+            pendingPlacement != null -> {
+                val p = pendingPlacement
+                if (p?.type == "android_widget" && p.appWidgetId != null) {
+                    try { activity.appWidgetHost.deleteAppWidgetId(p.appWidgetId) } catch (_: Exception) {}
+                }
+                pendingPlacement = null
+            }
             quickMenuOpen -> quickMenuOpen = false
             openFolderItem != null -> openFolderItem = null
             showLeap -> showLeap = false
@@ -1573,7 +1593,13 @@ dockPhoneDropTarget = false
                         Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3F46)).clickable { scope.launch { pagerState.animateScrollToPage((pagerState.currentPage + 1).coerceAtMost((pageCount - 1).coerceAtLeast(0))) } }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Text("Next", color = Color.White, fontSize = 12.sp)
                         }
-                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF5A2A2A)).clickable { pendingPlacement = null }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF5A2A2A)).clickable {
+                            val p = pendingPlacement
+                            if (p?.type == "android_widget" && p.appWidgetId != null) {
+                                try { activity.appWidgetHost.deleteAppWidgetId(p.appWidgetId) } catch (_: Exception) {}
+                            }
+                            pendingPlacement = null
+                        }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                             Text("Cancel", color = Color.White, fontSize = 12.sp)
                         }
                     }
@@ -1598,16 +1624,25 @@ dockPhoneDropTarget = false
                     Box(Modifier.offset(x = with(densityVal) { b.left.toDp() } + gridSidePad, y = top).size(width, height)) {
                         for (r in 0 until settings.gridRows) {
                             for (c in 0 until settings.gridCols) {
-                                val canPlace = (c + placing.spanX <= settings.gridCols) && (r + placing.spanY <= settings.gridRows) && !occupied(c, r, placing.spanX, placing.spanY)
+                                val inBounds = (c + placing.spanX <= settings.gridCols) && (r + placing.spanY <= settings.gridRows)
+                                val canPlace = inBounds && !occupied(c, r, placing.spanX, placing.spanY)
                                 Box(
                                     Modifier
                                         .offset(x = cellW * c, y = cellH * r)
                                         .size(cellW, cellH)
                                         .padding(3.dp)
                                         .clip(RoundedCornerShape(8.dp))
-                                        .background(if (canPlace) Color(0x334CAF50) else Color(0x11FFFFFF))
-                                        .border(1.dp, if (canPlace) Color(0x8855CC66) else Color(0x22FFFFFF), RoundedCornerShape(8.dp))
-                                        .clickable(enabled = canPlace) {
+                                        .background(if (canPlace) Color(0x334CAF50) else Color(0x22FF5555))
+                                        .border(1.dp, if (canPlace) Color(0x8855CC66) else Color(0x55FF7777), RoundedCornerShape(8.dp))
+                                        .clickable {
+                                            if (!inBounds) {
+                                                Toast.makeText(context, "Out of bounds for this widget size", Toast.LENGTH_SHORT).show()
+                                                return@clickable
+                                            }
+                                            if (!canPlace) {
+                                                Toast.makeText(context, "Cell is occupied", Toast.LENGTH_SHORT).show()
+                                                return@clickable
+                                            }
                                             val p = placing
                                             scope.launch(Dispatchers.IO) {
                                                 if (p.type == "app") {
@@ -1646,9 +1681,24 @@ dockPhoneDropTarget = false
                                                             spanY = p.spanY
                                                         )
                                                     )
+                                                    "android_widget" -> app.database.workspaceDao().upsert(
+                                                        WorkspaceItemEntity(
+                                                            id = UUID.randomUUID().toString(),
+                                                            page = pagerState.currentPage,
+                                                            type = "widget",
+                                                            title = p.title,
+                                                            packageName = p.appWidgetProvider?.substringBefore('/'),
+                                                            componentName = p.appWidgetProvider,
+                                                            appWidgetId = p.appWidgetId,
+                                                            cellX = c,
+                                                            cellY = r,
+                                                            spanX = p.spanX,
+                                                            spanY = p.spanY
+                                                        )
+                                                    )
                                                 }
+                                                withContext(Dispatchers.Main) { Toast.makeText(context, "Placed ${p.title}", Toast.LENGTH_SHORT).show() }
                                             }
-                                            Toast.makeText(context, "Placed ${p.title}", Toast.LENGTH_SHORT).show()
                                         },
                                     contentAlignment = Alignment.Center
                                 ) {
