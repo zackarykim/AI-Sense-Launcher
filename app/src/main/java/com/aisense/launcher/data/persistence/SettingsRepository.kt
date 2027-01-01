@@ -29,6 +29,9 @@ object SettingsKeys {
     val UPDATE_LAST_JSON = stringPreferencesKey("update_last_json")
     val ICON_FRAMES = booleanPreferencesKey("icon_frames")
     val DEFAULT_HOME_PAGE = intPreferencesKey("default_home_page")
+    val DOCK_PHONE_ACTION = stringPreferencesKey("dock_phone_action")
+    val DOCK_PHONE_PACKAGE = stringPreferencesKey("dock_phone_package")
+    val DOCK_PHONE_COMPONENT = stringPreferencesKey("dock_phone_component")
 }
 
 data class LauncherSettings(
@@ -49,6 +52,9 @@ data class LauncherSettings(
     val updateLastJson: String = "",
     val iconFrames: Boolean = false,
     val defaultHomePage: Int = 3,
+    val dockPhoneAction: String = "phone",
+    val dockPhonePackage: String = "",
+    val dockPhoneComponent: String = "",
 )
 
 class SettingsRepository(private val context: Context) {
@@ -71,6 +77,9 @@ class SettingsRepository(private val context: Context) {
             updateLastJson = p[SettingsKeys.UPDATE_LAST_JSON] ?: "",
             iconFrames = p[SettingsKeys.ICON_FRAMES] ?: false,
             defaultHomePage = (p[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, 6),
+            dockPhoneAction = p[SettingsKeys.DOCK_PHONE_ACTION] ?: "phone",
+            dockPhonePackage = p[SettingsKeys.DOCK_PHONE_PACKAGE] ?: "",
+            dockPhoneComponent = p[SettingsKeys.DOCK_PHONE_COMPONENT] ?: "",
         )
     }
 
@@ -99,6 +108,14 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun getDefaultHomePage(): Int {
         return (context.launcherDataStore.data.first()[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, 6)
+    }
+
+    suspend fun setDockPhoneAction(action: String, pkg: String = "", component: String = "") {
+        context.launcherDataStore.edit {
+            it[SettingsKeys.DOCK_PHONE_ACTION] = action
+            it[SettingsKeys.DOCK_PHONE_PACKAGE] = pkg
+            it[SettingsKeys.DOCK_PHONE_COMPONENT] = component
+        }
     }
 }
 

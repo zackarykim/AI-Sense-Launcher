@@ -9,6 +9,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import android.provider.ContactsContract
 import android.view.HapticFeedbackConstants
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
@@ -109,6 +110,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var widgetActionItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
     var forceDragWidgetId by remember { mutableStateOf<String?>(null) }
     var resizeWidgetItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
+    var dockPhoneChooserOpen by remember { mutableStateOf(false) }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
@@ -720,7 +722,11 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 },
                 onPhoneClick = {
                     haptic(view, settings.haptics)
-                    activity.launchDialer()
+                    launchDockPhoneAction(context, activity, settings)
+                },
+                onPhoneLongClick = {
+                    haptic(view, settings.haptics)
+                    dockPhoneChooserOpen = true
                 },
                 onPersonalizeClick = {
                     haptic(view, settings.haptics)
@@ -1097,6 +1103,42 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             resizeWidgetItem = null
                         }) { Text("Apply", color = if (canApply) SenseColors.SenseGreen else Color(0xFF777777)) }
                     }
+                }
+            }
+        }
+
+        if (dockPhoneChooserOpen) {
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { dockPhoneChooserOpen = false }, contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(enabled = false) {}
+                        .padding(14.dp)
+                ) {
+                    Text("Phone button", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    listOf(
+                        Triple("phone", "Phone", "Dialer"),
+                        Triple("contacts", "Contacts", "Open contacts"),
+                        Triple("messages", "Messages", "Open messages")
+                    ).forEach { (action, label, desc) ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable {
+                                scope.launch { app.settings.setDockPhoneAction(action) }
+                                dockPhoneChooserOpen = false
+                            }.padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(label, color = Color.White, fontSize = 15.sp)
+                                Text(desc, color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                            }
+                            if (settings.dockPhoneAction == action) Text("Selected", color = SenseColors.SenseGreen, fontSize = 12.sp)
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(onClick = { dockPhoneChooserOpen = false }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
                 }
             }
         }
@@ -1998,5 +2040,38 @@ private fun ActionSheetRow(label: String, danger: Boolean = false, onClick: () -
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, color = if (danger) Color(0xFFFF9A9A) else Color.White, fontSize = 15.sp)
+    }
+}
+
+
+private fun launchDockPhoneAction(context: android.content.Context, activity: MainActivity, settings: LauncherSettings) {
+    fun launchDialerFallback() {
+        try { activity.launchDialer() } catch (_: Exception) {
+            try { context.startActivity(Intent(Intent.ACTION_DIAL).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+        }
+    }
+    try {
+        when (settings.dockPhoneAction) {
+            "contacts" -> {
+                val intent = Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                context.startActivity(intent)
+            }
+            "messages" -> {
+                val pkg = android.provider.Telephony.Sms.getDefaultSmsPackage(context)
+                if (!pkg.isNullOrBlank()) {
+                    val intent = context.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    if (intent != null) context.startActivity(intent) else {
+                        val smsIntent = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(smsIntent)
+                    }
+                } else {
+                    val smsIntent = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    context.startActivity(smsIntent)
+                }
+            }
+            else -> launchDialerFallback()
+        }
+    } catch (_: Exception) {
+        launchDialerFallback()
     }
 }

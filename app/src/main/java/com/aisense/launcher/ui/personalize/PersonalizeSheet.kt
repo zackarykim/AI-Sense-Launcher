@@ -266,31 +266,60 @@ private fun WallpaperTab(settings: LauncherSettings, onSet: (String, String, Str
         Triple("procedural", "carbon_fiber", "Brushed Carbon"),
         Triple("procedural", "sense_grass", "Sense Grass")
     )
+    val currentName = when {
+        settings.wallpaperType == "system" -> "System wallpaper"
+        else -> wallpaperDisplayName(settings.wallpaperName)
+    }
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        item { Text("Wallpaper", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
+        item {
+            Text("Wallpaper", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+            Text("Current: $currentName", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+            Text("Tap a wallpaper to apply it.", color = Color(0xFF999999), fontSize = 11.sp)
+        }
         items(options) { (type, name, label) ->
             val selected = settings.wallpaperType == type && settings.wallpaperName == name
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF2A2E34))
-                    .border(if (selected) 2.dp else 0.dp, if (selected) SenseColors.SenseGreen else Color.Transparent, RoundedCornerShape(10.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) Color(0xFF2F3A2C) else Color(0xFF2A2E34))
+                    .border(if (selected) 2.dp else 1.dp, if (selected) SenseColors.SenseGreen else Color(0xFF44484E), RoundedCornerShape(12.dp))
                     .clickable { onSet(type, name, null) }
-                    .padding(12.dp),
+                    .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))) {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp))) {
                     ProceduralWallpaper(name = name, modifier = Modifier.fillMaxSize())
                 }
                 Spacer(Modifier.width(12.dp))
-                Text(label, color = Color.White, modifier = Modifier.weight(1f))
-                if (selected) Text("*", color = SenseColors.SenseGreen, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f)) {
+                    Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(if (selected) "Selected" else "Tap to apply", color = if (selected) SenseColors.SenseGreen else Color(0xFFAAAAAA), fontSize = 11.sp)
+                }
+                if (selected) {
+                    Text("ACTIVE", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(SenseColors.SenseGreen).padding(horizontal = 6.dp, vertical = 2.dp))
+                }
             }
         }
         item {
-            Button(onClick = onPickSystem, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A3F46)), modifier = Modifier.fillMaxWidth()) {
-                Text("Choose from gallery")
+            val selected = settings.wallpaperType == "system"
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                    .background(if (selected) Color(0xFF2F3A2C) else Color(0xFF2A2E34))
+                    .border(if (selected) 2.dp else 1.dp, if (selected) SenseColors.SenseGreen else Color(0xFF44484E), RoundedCornerShape(12.dp))
+                    .padding(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF555A62)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
+                    Text("SYS", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("System wallpaper", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(if (selected) "Selected from gallery/system" else "Choose from gallery", color = if (selected) SenseColors.SenseGreen else Color(0xFFAAAAAA), fontSize = 11.sp)
+                }
+                Button(onClick = onPickSystem, colors = ButtonDefaults.buttonColors(containerColor = if (selected) SenseColors.SenseGreenDark else Color(0xFF3A3F46))) {
+                    Text(if (selected) "Change" else "Pick")
+                }
             }
-            Text("Uses the system wallpaper picker.", color = Color(0xFF999999), fontSize = 11.sp)
         }
     }
 }

@@ -48,7 +48,62 @@ import kotlinx.coroutines.withContext
 fun SenseQuickSettingsWidget(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var wifiActive by remember { mutableStateOf(false) }
+    var btActive by remember { mutableStateOf(false) }
     var flashlightOn by remember { mutableStateOf(false) }
+    var soundActive by remember { mutableStateOf(false) }
+    var brightnessHigh by remember { mutableStateOf(false) }
+
+    fun refresh() {
+        wifiActive = try {
+            val wm = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? android.net.wifi.WifiManager
+            wm?.isWifiEnabled == true
+        } catch (_: Exception) { false }
+        btActive = try {
+            val bm = context.getSystemService(Context.BLUETOOTH_SERVICE) as? android.bluetooth.BluetoothManager
+            bm?.adapter?.isEnabled == true
+        } catch (_: Exception) { false }
+        soundActive = try {
+            val am = context.getSystemService(Context.AUDIO_SERVICE) as? android.media.AudioManager
+            val mode = am?.ringerMode
+            mode == android.media.AudioManager.RINGER_MODE_NORMAL || mode == android.media.AudioManager.RINGER_MODE_VIBRATE
+        } catch (_: Exception) { false }
+        brightnessHigh = try {
+            val cr = context.contentResolver
+            val mode = android.provider.Settings.System.getInt(cr, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE, android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_MANUAL)
+            val level = android.provider.Settings.System.getInt(cr, android.provider.Settings.System.SCREEN_BRIGHTNESS, 0)
+            mode == android.provider.Settings.System.SCREEN_BRIGHTNESS_MODE_AUTOMATIC || level >= 128
+        } catch (_: Exception) { false }
+    }
+
+    DisposableEffect(context) {
+        refresh()
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(c: Context?, intent: Intent?) { refresh() }
+        }
+        val filter = android.content.IntentFilter().apply {
+            addAction(android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION)
+            addAction(android.bluetooth.BluetoothAdapter.ACTION_STATE_CHANGED)
+            addAction(android.media.AudioManager.RINGER_MODE_CHANGED_ACTION)
+        }
+        try { context.registerReceiver(receiver, filter) } catch (_: Exception) {}
+        val lifecycleOwner = context as? androidx.lifecycle.LifecycleOwner
+        val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+            if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) refresh()
+        }
+        lifecycleOwner?.lifecycle?.addObserver(observer)
+
+        val camMgr = context.getSystemService(Context.CAMERA_SERVICE) as? CameraManager
+        val torchCb = object : CameraManager.TorchCallback() {
+            override fun onTorchModeChanged(cameraId: String, enabled: Boolean) { flashlightOn = enabled }
+        }
+        try { camMgr?.registerTorchCallback(torchCb, null) } catch (_: Exception) {}
+
+        onDispose {
+            try { context.unregisterReceiver(receiver) } catch (_: Exception) {}
+            lifecycleOwner?.lifecycle?.removeObserver(observer)
+            try { camMgr?.unregisterTorchCallback(torchCb) } catch (_: Exception) {}
+        }
+    }
 
     SenseWidgetFrame(title = "Quick Settings", modifier = modifier) {
         Box(
@@ -72,19 +127,22 @@ fun SenseQuickSettingsWidget(modifier: Modifier = Modifier) {
                     } catch (_: Exception) {
                         try { context.startActivity(Intent(Settings.ACTION_WIFI_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
                     }
-                    wifiActive = !wifiActive
+                    refresh()
                 }
-                QuickToggle("Bluetooth", Icons.Rounded.Bluetooth, active = false, modifier = Modifier.weight(1f)) {
+                QuickToggle("Bluetooth", Icons.Rounded.Bluetooth, active = btActive, modifier = Modifier.weight(1f)) {
                     try { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                    refresh()
                 }
                 QuickToggle("Flashlight", Icons.Rounded.FlashlightOn, active = flashlightOn, modifier = Modifier.weight(1f)) {
                     flashlightOn = toggleFlashlight(context, !flashlightOn)
                 }
-                QuickToggle("Brightness", Icons.Rounded.BrightnessHigh, active = false, modifier = Modifier.weight(1f)) {
+                QuickToggle("Brightness", Icons.Rounded.BrightnessHigh, active = brightnessHigh, modifier = Modifier.weight(1f)) {
                     try { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                    refresh()
                 }
-                QuickToggle("Volume", Icons.Rounded.VolumeUp, active = false, modifier = Modifier.weight(1f)) {
+                QuickToggle("Volume", Icons.Rounded.VolumeUp, active = soundActive, modifier = Modifier.weight(1f)) {
                     try { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                    refresh()
                 }
             }
         }

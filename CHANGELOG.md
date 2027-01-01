@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.2 (2026-12-31) - versionCode 21
+
+- Dock Phone pill: long-press chooser (Phone/Contacts/Messages), persisted selection, tap launches selected target with safe dialer fallback.
+- Wallpaper tab: current wallpaper label, selected preview cards/badge, and clearer apply/pick-system actions.
+- Quick Settings: real status for Wi-Fi/Bluetooth/ringer/brightness/flashlight with receiver/lifecycle refresh; no fake toggles for system panels.
+
 ## v1.8.1 (2026-12-31) - versionCode 20
 
 - Folder icons: 2x2 member preview with app icon or initial fallback; label/icon-frame parity preserved.

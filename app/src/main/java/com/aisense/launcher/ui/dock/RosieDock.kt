@@ -5,6 +5,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -41,6 +42,7 @@ fun RosieDock(
     drawerOpen: Boolean,
     onAllAppsClick: () -> Unit,
     onPhoneClick: () -> Unit,
+    onPhoneLongClick: () -> Unit = {},
     onPersonalizeClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -421,8 +423,9 @@ private fun DockSideButton(
     }
 }
 
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun PhonePillButton(onClick: () -> Unit) {
+private fun PhonePillButton(onClick: () -> Unit, onLongClick: () -> Unit = {}) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressDarken by animateFloatAsState(if (pressed) 0.15f else 0f, label = "press")
@@ -432,7 +435,7 @@ private fun PhonePillButton(onClick: () -> Unit) {
             .width(148.dp)
             .height(52.dp)
             .clip(RoundedCornerShape(50))
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
+            .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.fillMaxSize()) {

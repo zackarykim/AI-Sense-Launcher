@@ -1,9 +1,9 @@
 {
-  "versionCode": 20,
-  "versionName": "1.8.1",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.1.apk",
-  "sha256": "f6b1834e74c67884d54cc1b492b0a754ce4466fa27ce3a1fe6cd3aac7339199d",
+  "versionCode": 21,
+  "versionName": "1.8.2",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.2.apk",
+  "sha256": "18e7d86e8600d71d2bbe3b4591d632292192a627cd3b4209617e1f24ea7058fd",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.1\n\n- Folder icons show Sense-style 2x2 member previews with icon/initial fallback.\n- Scenes tab: active badge, wallpaper swatch, rename, and delete confirmation with safe guards.\n- Home-drag drop collision uses span-overlap parity for multi-span items.\n- People widget long-press offers Call/Message when a number exists."
+  "notes": "AI Sense Launcher v1.8.2\n\n- Dock Phone pill is customizable (Phone/Contacts/Messages) with long-press chooser and safe dialer fallback.\n- Wallpaper tab shows current selection with Sense-style preview cards and clear apply/pick actions.\n- Quick Settings reflects real Wi-Fi/Bluetooth/ringer/brightness/flashlight state and refreshes on resume/receiver updates."
 }
