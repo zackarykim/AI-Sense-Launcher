@@ -1,9 +1,9 @@
 {
-  "versionCode": 31,
-  "versionName": "1.8.12",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.12.apk",
-  "sha256": "480a270bb8da46e1150e04bd839be8e1c04dc162e34c6247c88c0394a011d091",
+  "versionCode": 32,
+  "versionName": "1.8.13",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.13.apk",
+  "sha256": "0cf0fefb6c8de012317403ab30154265aeb5f6da97544962d8fc1acbe355c03f",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.12\n\n- B1 fix: blocked locked-home long-press no longer emits phantom drag-end callback (onDragEnd/onDragCancel gated on dragStarted).\n- Includes v1.8.11 P1 app-icon drag/drop gesture fix, Lock home screen, and Add-to-home Folder/Android Shortcut categories."
+  "notes": "AI Sense Launcher v1.8.13\n\n- New: Sense-style Agenda widget (upcoming calendar events grouped by day, permission CTA/fallback, tap event/header opens calendar).\n- New: Sense-style Search bar widget (4x1, tap opens global/web search safely; no keyboard focus on home).\n- Polish: minor drag/drop feel tuning (kept correctness/persistence)."
 }

@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.8.13 (2027-01-01) - versionCode 32
+
+- New (P1): Sense-style Agenda widget (2x4/4x2) showing upcoming calendar events grouped by day (title/time/location). Tap event opens event; tap header opens calendar. READ_CALENDAR permission handled with clear CTA/fallback (no crash).
+- New (P2): Sense-style Search bar widget (4x1) with search icon/field look. Tap opens global/web search intent safely; no always-on keyboard/focus on home.
+- Refinement: small drag/drop feel polish while preserving pickup/drop/cancel/remove correctness.
+
 ## v1.8.12 (2027-01-01) - versionCode 31
 
 - B1 fix (UAT): locked-home long-press now shows feedback only; drag-end/cancel callbacks are gated on `dragStarted` so no phantom home-drag end/cancel state is emitted.

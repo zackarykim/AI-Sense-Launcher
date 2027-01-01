@@ -343,6 +343,8 @@ private fun WidgetsTab(
         item { SenseWidgetCard("Quick Settings", "Wi-Fi, BT, flashlight, brightness", "4x1", "⚙", Color(0xFF2F4A4A)) { onAddSense("quick_settings", 4, 1) } }
         item { SenseWidgetCard("People", "Favorite contacts and quick actions", "4x2", "👤", Color(0xFF4A3A2F)) { onAddSense("people", 4, 2) } }
         item { SenseWidgetCard("Bookmarks", "Quick links and browser shortcuts", "4x2", "🔖", Color(0xFF4A2F3A)) { onAddSense("bookmarks", 4, 2) } }
+        item { SenseWidgetCard("Agenda", "Upcoming calendar events by day", "4x2", "A", Color(0xFF2F4A3A)) { onAddSense("agenda", 4, 2) } }
+        item { SenseWidgetCard("Search", "Phone and web search bar", "4x1", "S", Color(0xFF3A3F46)) { onAddSense("search", 4, 1) } }
         item { SectionLabel("Android widgets") }
         item {
             Row(

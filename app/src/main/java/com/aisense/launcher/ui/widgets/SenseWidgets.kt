@@ -5,6 +5,8 @@ import android.content.Intent
 import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.provider.ContactsContract
+import android.provider.CalendarContract
+import android.app.SearchManager
 import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -578,4 +580,283 @@ fun SenseWidgetFrame(title: String, modifier: Modifier = Modifier, content: @Com
         }
         Column(content = content)
     }
+}
+
+
+private data class AgendaEvent(
+    val id: Long,
+    val title: String,
+    val startMillis: Long,
+    val endMillis: Long,
+    val location: String?,
+    val allDay: Boolean
+)
+
+@Composable
+fun SenseAgendaWidget(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var hasPermission by remember { mutableStateOf(hasCalendarPermission(context)) }
+    var events by remember { mutableStateOf<List<AgendaEvent>>(emptyList()) }
+    var loaded by remember { mutableStateOf(false) }
+
+    LaunchedEffect(hasPermission) {
+        hasPermission = hasCalendarPermission(context)
+        if (hasPermission) {
+            events = withContext(Dispatchers.IO) { loadUpcomingAgendaEvents(context) }
+        } else {
+            events = emptyList()
+        }
+        loaded = true
+    }
+
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0xCC1A1D21))
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(listOf(Color(0xFF3A3E44), Color(0xFF25282D))))
+                .clickable { openCalendarApp(context) }
+                .padding(horizontal = 10.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(Modifier.size(8.dp).clip(CircleShape).background(SenseColors.SenseGreen))
+            Spacer(Modifier.width(8.dp))
+            Text("Agenda", color = Color(0xFFF0F0F0), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Spacer(Modifier.weight(1f))
+            Text("Calendar", color = Color(0xFFBBDDBB), fontSize = 11.sp)
+        }
+
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            when {
+                !hasPermission -> {
+                    Text("Calendar access is needed to show upcoming events.", color = Color(0xFFDDDDDD), fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AgendaActionChip("Allow access") {
+                            try {
+                                context.startActivity(
+                                    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            } catch (_: Exception) {
+                                Toast.makeText(context, "Unable to open settings", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        AgendaActionChip("Open Calendar") { openCalendarApp(context) }
+                    }
+                }
+                !loaded -> {
+                    Text("Loading events...", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                }
+                events.isEmpty() -> {
+                    Text("No upcoming events.", color = Color(0xFFDDDDDD), fontSize = 12.sp)
+                    AgendaActionChip("Open Calendar") { openCalendarApp(context) }
+                }
+                else -> {
+                    val grouped = events.groupBy { dayKey(it.startMillis) }
+                    grouped.entries.take(3).forEach { (day, dayEvents) ->
+                        Text(day, color = SenseColors.SenseGreen, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                        dayEvents.take(2).forEach { event ->
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .background(Color(0x22FFFFFF))
+                                    .clickable { openCalendarEvent(context, event.id, event.startMillis) }
+                                    .padding(horizontal = 8.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(Modifier.width(3.dp).height(28.dp).clip(RoundedCornerShape(2.dp)).background(SenseColors.SenseGreen))
+                                Spacer(Modifier.width(8.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(event.title.ifBlank { "(No title)" }, color = Color.White, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    val time = if (event.allDay) "All day" else formatEventTime(context, event.startMillis, event.endMillis)
+                                    val detail = listOf(time, event.location?.takeIf { it.isNotBlank() }).filterNotNull().joinToString(" · ")
+                                    Text(detail, color = Color(0xFFBBBBBB), fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AgendaActionChip(label: String, onClick: () -> Unit) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0x33FFFFFF))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+    ) {
+        Text(label, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+private fun hasCalendarPermission(context: Context): Boolean {
+    return try {
+        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.READ_CALENDAR) == android.content.pm.PackageManager.PERMISSION_GRANTED
+    } catch (_: Exception) {
+        false
+    }
+}
+
+private fun loadUpcomingAgendaEvents(context: Context): List<AgendaEvent> {
+    val now = System.currentTimeMillis()
+    val end = now + 14L * 24L * 60L * 60L * 1000L
+    val uri = CalendarContract.Instances.CONTENT_URI.buildUpon().apply {
+        android.content.ContentUris.appendId(this, now)
+        android.content.ContentUris.appendId(this, end)
+    }.build()
+    val projection = arrayOf(
+        CalendarContract.Instances.EVENT_ID,
+        CalendarContract.Instances.TITLE,
+        CalendarContract.Instances.BEGIN,
+        CalendarContract.Instances.END,
+        CalendarContract.Instances.EVENT_LOCATION,
+        CalendarContract.Instances.ALL_DAY
+    )
+    val out = mutableListOf<AgendaEvent>()
+    try {
+        context.contentResolver.query(uri, projection, null, null, CalendarContract.Instances.BEGIN + " ASC")?.use { c ->
+            val idCol = c.getColumnIndex(CalendarContract.Instances.EVENT_ID)
+            val titleCol = c.getColumnIndex(CalendarContract.Instances.TITLE)
+            val beginCol = c.getColumnIndex(CalendarContract.Instances.BEGIN)
+            val endCol = c.getColumnIndex(CalendarContract.Instances.END)
+            val locCol = c.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION)
+            val allDayCol = c.getColumnIndex(CalendarContract.Instances.ALL_DAY)
+            while (c.moveToNext() && out.size < 20) {
+                val id = if (idCol >= 0) c.getLong(idCol) else continue
+                val title = if (titleCol >= 0) c.getString(titleCol).orEmpty() else ""
+                val begin = if (beginCol >= 0) c.getLong(beginCol) else now
+                val finish = if (endCol >= 0) c.getLong(endCol) else begin
+                val location = if (locCol >= 0) c.getString(locCol) else null
+                val allDay = if (allDayCol >= 0) c.getInt(allDayCol) == 1 else false
+                out += AgendaEvent(id = id, title = title, startMillis = begin, endMillis = finish, location = location, allDay = allDay)
+            }
+        }
+    } catch (_: SecurityException) {
+        return emptyList()
+    } catch (_: Exception) {
+        return emptyList()
+    }
+    return out
+}
+
+private fun dayKey(millis: Long): String {
+    val now = java.util.Calendar.getInstance()
+    val cal = java.util.Calendar.getInstance().apply { timeInMillis = millis }
+    return when {
+        now.get(java.util.Calendar.YEAR) == cal.get(java.util.Calendar.YEAR) &&
+            now.get(java.util.Calendar.DAY_OF_YEAR) == cal.get(java.util.Calendar.DAY_OF_YEAR) -> "Today"
+        (now.clone() as java.util.Calendar).apply { add(java.util.Calendar.DAY_OF_YEAR, 1) }.let {
+            it.get(java.util.Calendar.YEAR) == cal.get(java.util.Calendar.YEAR) && it.get(java.util.Calendar.DAY_OF_YEAR) == cal.get(java.util.Calendar.DAY_OF_YEAR)
+        } -> "Tomorrow"
+        else -> java.text.SimpleDateFormat("EEE, MMM d", java.util.Locale.getDefault()).format(java.util.Date(millis))
+    }
+}
+
+private fun formatEventTime(context: Context, start: Long, end: Long): String {
+    val fmt = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, java.util.Locale.getDefault())
+    return " - "
+}
+
+private fun openCalendarEvent(context: Context, eventId: Long, beginMillis: Long) {
+    try {
+        val uri = android.content.ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
+        context.startActivity(Intent(Intent.ACTION_VIEW).setData(uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+    } catch (_: Exception) {
+        try {
+            val uri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").appendPath(beginMillis.toString()).build()
+            context.startActivity(Intent(Intent.ACTION_VIEW).setData(uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            openCalendarApp(context)
+        }
+    }
+}
+
+private fun openCalendarApp(context: Context) {
+    try {
+        val launch = context.packageManager.getLaunchIntentForPackage("com.google.android.calendar")
+            ?: Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_CALENDAR)
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        context.startActivity(launch)
+    } catch (_: Exception) {
+        try {
+            context.startActivity(Intent(Intent.ACTION_VIEW).setData(Uri.parse("content://com.android.calendar/time/")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) {
+            Toast.makeText(context, "No calendar app available", Toast.LENGTH_SHORT).show()
+        }
+    }
+}
+
+@Composable
+fun SenseSearchWidget(modifier: Modifier = Modifier, onOpenDrawerSearch: (() -> Unit)? = null) {
+    val context = LocalContext.current
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(
+                Brush.verticalGradient(listOf(Color(0xEE3A3E44), Color(0xEE1E2126)))
+            )
+            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(10.dp))
+            .clickable {
+                if (onOpenDrawerSearch != null) {
+                    onOpenDrawerSearch()
+                } else {
+                    openSearch(context)
+                }
+            }
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxSize(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Box(
+                modifier = Modifier.size(28.dp).clip(CircleShape).background(Color(0x33FFFFFF)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text("⌕", color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Search phone and web", color = Color(0xFFECECEC), fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text("Tap to search", color = Color(0xFFAAAAAA), fontSize = 10.sp, maxLines = 1)
+            }
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(SenseColors.SenseGreenDark)
+                    .padding(horizontal = 10.dp, vertical = 6.dp)
+            ) {
+                Text("Go", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+private fun openSearch(context: Context) {
+    val intents = listOf(
+        Intent(Intent.ACTION_WEB_SEARCH),
+        Intent(SearchManager.INTENT_ACTION_GLOBAL_SEARCH),
+        Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com"))
+    )
+    for (intent in intents) {
+        try {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(intent)
+            return
+        } catch (_: Exception) {
+        }
+    }
+    Toast.makeText(context, "No search app available", Toast.LENGTH_SHORT).show()
 }

@@ -360,6 +360,8 @@ private fun SenseWidgetHost(
         "music_controller" -> SenseMusicControllerWidget(modifier = Modifier.fillMaxSize())
         "quick_settings" -> SenseQuickSettingsWidget(modifier = Modifier.fillMaxSize())
         "people" -> SensePeopleWidget(modifier = Modifier.fillMaxSize())
+        "agenda" -> com.aisense.launcher.ui.widgets.SenseAgendaWidget(modifier = Modifier.fillMaxSize())
+        "search" -> com.aisense.launcher.ui.widgets.SenseSearchWidget(modifier = Modifier.fillMaxSize())
         "friend_stream", "bookmarks" -> SenseBookmarksWidget(modifier = Modifier.fillMaxSize())
         else -> Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)), contentAlignment = Alignment.Center) { Text("Unknown widget", color = Color.White) }
     }
