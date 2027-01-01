@@ -1,9 +1,9 @@
-﻿{
-  "versionCode": 6,
-  "versionName": "1.5.1",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.1.apk",
-  "sha256": "828be2ac834b8d6bc611bdf0f4c341bd9f5592d0195a1bac808c8aa751504c23",
+{
+  "versionCode": 7,
+  "versionName": "1.5.2",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.2.apk",
+  "sha256": "86748483558efedaa4059d6b75b6549f62a8ff3b98cef25c541032fb769cc09b",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.5.1\\n\\n- Swipe-up drawer now tracks finger (opens on release past threshold, snaps back on small drag).\\n- Drag/drop: target fill #338BC34A, app-on-app folder-name prompt, occupied-cell swap, invalid/cancel snap-back.\\n- VersionCode bumped to 6 for updater detection."
+  "notes": "AI Sense Launcher v1.5.2\n\n- Long-press drag now uses explicit 350ms hold with <10dp movement slop guard.\n- Drawer->home drag parity: app-on-app folder prompt, folder add, occupied-target make-room/swap behavior.\n- Includes v1.5.1 fixes: swipe-up drawer finger tracking, #338BC34A target fill, folder prompt/swap/snap-back, versionCode bump."
 }

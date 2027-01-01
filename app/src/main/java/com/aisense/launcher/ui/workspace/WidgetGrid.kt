@@ -38,6 +38,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import com.aisense.launcher.data.persistence.LauncherSettings
 import com.aisense.launcher.data.persistence.WorkspaceItemEntity
 import com.aisense.launcher.data.weather.WeatherState
+import kotlinx.coroutines.withTimeoutOrNull
 import com.aisense.launcher.ui.clock.SenseFlipClock
 import com.aisense.launcher.ui.theme.SenseColors
 import com.aisense.launcher.ui.widgets.SenseAnalogPhotoStackWidget
@@ -148,36 +149,55 @@ fun WidgetGridPage(
                         .graphicsLayer { if (isDragging) { alpha = 0f } }
                         .padding(4.dp)
                         .pointerInput(item.id, sorted.size) {
-                            detectDragGesturesAfterLongPress(
-                                onDragStart = { offset ->
-                                    draggingId = item.id
-                                    dragDy = 0f
-                                    onStartHomeIconDrag?.invoke(item, Offset(pageBounds.left + offset.x, pageBounds.top + offset.y))
-                                },
-                                onDragEnd = {
-                                    val dragged = sorted.find { it.id == draggingId }
-                                    if (onStartHomeIconDrag != null) {
-                                        onHomeDragEnd?.invoke()
-                                    } else if (dragged != null && onMoveItem != null) {
-                                        val threshold = 80f
-                                        when {
-                                            dragDy < -threshold && index > 0 -> {
-                                                val target = sorted[index - 1]
-                                                onMoveItem(dragged, target.page, target.cellY)
-                                                onMoveItem(target, dragged.page, dragged.cellY)
-                                            }
-                                            dragDy > threshold && index < sorted.lastIndex -> {
-                                                val target = sorted[index + 1]
-                                                onMoveItem(dragged, target.page, target.cellY)
-                                                onMoveItem(target, dragged.page, dragged.cellY)
+                            val slopPx = 10.dp.toPx()
+                            awaitEachGesture {
+                                val down = awaitFirstDown(requireUnconsumed = false)
+                                val startPos = down.position
+                                // explicit 350ms long-press with <10dp movement slop guard
+                                val cancelled = withTimeoutOrNull(350L) {
+                                    while (true) {
+                                        val event = awaitPointerEvent()
+                                        val change = event.changes.firstOrNull() ?: return@withTimeoutOrNull true
+                                        if (!change.pressed) return@withTimeoutOrNull true
+                                        if ((change.position - startPos).getDistance() >= slopPx) return@withTimeoutOrNull true
+                                    }
+                                    @Suppress("UNREACHABLE_CODE")
+                                    true
+                                }
+                                if (cancelled != null) return@awaitEachGesture
+
+                                // 350ms elapsed with pointer still down and within 10dp slop
+                                draggingId = item.id
+                                dragDy = 0f
+                                onStartHomeIconDrag?.invoke(item, Offset(pageBounds.left + startPos.x, pageBounds.top + startPos.y))
+
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull() ?: break
+                                    if (!change.pressed) {
+                                        val dragged = sorted.find { it.id == draggingId }
+                                        if (onStartHomeIconDrag != null) {
+                                            onHomeDragEnd?.invoke()
+                                        } else if (dragged != null && onMoveItem != null) {
+                                            val threshold = 80f
+                                            when {
+                                                dragDy < -threshold && index > 0 -> {
+                                                    val target = sorted[index - 1]
+                                                    onMoveItem(dragged, target.page, target.cellY)
+                                                    onMoveItem(target, dragged.page, dragged.cellY)
+                                                }
+                                                dragDy > threshold && index < sorted.lastIndex -> {
+                                                    val target = sorted[index + 1]
+                                                    onMoveItem(dragged, target.page, target.cellY)
+                                                    onMoveItem(target, dragged.page, dragged.cellY)
+                                                }
                                             }
                                         }
+                                        draggingId = null
+                                        dragDy = 0f
+                                        break
                                     }
-                                    draggingId = null
-                                    dragDy = 0f
-                                },
-                                onDragCancel = { draggingId = null; dragDy = 0f; onHomeDragCancel?.invoke() },
-                                onDrag = { change, dragAmount ->
+                                    val dragAmount = change.position - change.previousPosition
                                     change.consume()
                                     dragDy += dragAmount.y
                                     if (onStartHomeIconDrag != null) {
@@ -185,7 +205,7 @@ fun WidgetGridPage(
                                         onHomeDrag?.invoke(rootPos)
                                     }
                                 }
-                            )
+                            }
                         }
                 ) {
                     when (item.type) {

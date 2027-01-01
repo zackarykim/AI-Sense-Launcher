@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.5.2 (2026-12-31) - versionCode 7
+
+- Home-icon drag long-press uses explicit 350ms hold with <10dp movement slop guard (no platform-default timeout/slop).
+- Drawer->home drag parity: app-on-app shows folder-name prompt; folder target adds member; occupied non-folder target makes room/swaps instead of dead-end snap-back.
+
 ## v1.5.1 (2026-12-31) - versionCode 6
 
 - Swipe-up home gesture now tracks finger so drawer follows drag; release past threshold opens, small drag snaps back.

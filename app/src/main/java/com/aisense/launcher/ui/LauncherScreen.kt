@@ -635,8 +635,30 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                         Toast.makeText(context, "Added ${dragged.label} to folder", Toast.LENGTH_SHORT).show()
                                     }
                                     existing != null -> {
-                                        // occupied by non-app/non-folder (widget) - snap back
-                                        Toast.makeText(context, "Cell occupied", Toast.LENGTH_SHORT).show()
+                                        // occupied by non-app/non-folder: move existing to first empty cell, place dragged here (parity swap/make-room)
+                                        scope.launch(Dispatchers.IO) {
+                                            val occupied = workspaceItems.filter { it.page == pagerState.currentPage }.map { it.cellX to it.cellY }.toSet()
+                                            val empty = (0 until settings.gridRows).asSequence().flatMap { r -> (0 until settings.gridCols).asSequence().map { c -> c to r } }
+                                                .firstOrNull { (c, r2) -> (c to r2) !in occupied && !(c == col && r2 == row) }
+                                            if (empty != null) {
+                                                app.database.workspaceDao().upsert(existing.copy(cellX = empty.first, cellY = empty.second))
+                                                app.database.workspaceDao().upsert(
+                                                    WorkspaceItemEntity(
+                                                        id = UUID.randomUUID().toString(),
+                                                        page = pagerState.currentPage,
+                                                        type = "app",
+                                                        title = dragged.label,
+                                                        packageName = dragged.packageName,
+                                                        componentName = dragged.componentName,
+                                                        cellX = col,
+                                                        cellY = row,
+                                                        spanX = 1,
+                                                        spanY = 1
+                                                    )
+                                                )
+                                            }
+                                        }
+                                        Toast.makeText(context, "Placed ${dragged.label}", Toast.LENGTH_SHORT).show()
                                     }
                                     else -> {
                                         scope.launch(Dispatchers.IO) {
