@@ -112,6 +112,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var resizeWidgetItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
     var dockPhoneChooserOpen by remember { mutableStateOf(false) }
     var drawerMenuApp by remember { mutableStateOf<com.aisense.launcher.ui.drawer.AppEntry?>(null) }
+    var dockPhoneBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var dockPhoneDropTarget by remember { mutableStateOf(false) }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
@@ -422,16 +424,22 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         val dx = pos.x - homeDragStartPos.x
                         val dy = pos.y - homeDragStartPos.y
                         if (kotlin.math.abs(dx) > 18f || kotlin.math.abs(dy) > 18f) homeDragMoved = true
-                        val b = workspaceBounds
-                        if (b.width > 0f) {
-                            val densityVal = context.resources.displayMetrics.density
-                            val gridTop = b.top + statusBarTopPx + 8f * densityVal
-                            val gridLeft = b.left + 8f * densityVal
-                            val gridW = (b.width - 16f * densityVal).coerceAtLeast(1f)
-                            val gridH = (b.height - (statusBarTopPx + 8f * densityVal) - 120f * densityVal).coerceAtLeast(1f)
-                            val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
-                            val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
-                            dragTargetCell = col to row
+                        val overDockPhone = homeDragMoved && homeDragItem?.type == "app" && (dockPhoneBounds?.contains(pos) == true)
+                        dockPhoneDropTarget = overDockPhone
+                        if (overDockPhone) {
+                            dragTargetCell = null
+                        } else {
+                            val b = workspaceBounds
+                            if (b.width > 0f) {
+                                val densityVal = context.resources.displayMetrics.density
+                                val gridTop = b.top + statusBarTopPx + 8f * densityVal
+                                val gridLeft = b.left + 8f * densityVal
+                                val gridW = (b.width - 16f * densityVal).coerceAtLeast(1f)
+                                val gridH = (b.height - (statusBarTopPx + 8f * densityVal) - 120f * densityVal).coerceAtLeast(1f)
+                                val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
+                                val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
+                                dragTargetCell = col to row
+                            }
                         }
                     },
                     onHomeDragEnd = {
@@ -443,6 +451,10 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             if (wasTap) {
                                 contextMenuItem = draggedItem
                             } else when {
+                                dockPhoneDropTarget && draggedItem.type == "app" && !draggedItem.packageName.isNullOrBlank() -> {
+                                    scope.launch { app.settings.setDockPhoneAction("app", draggedItem.packageName ?: "", draggedItem.componentName ?: "") }
+                                    Toast.makeText(context, "Dock shortcut set to ${draggedItem.title}", Toast.LENGTH_SHORT).show()
+                                }
                                 dragOverRemove -> {
                                     scope.launch(Dispatchers.IO) {
                                         if (draggedItem.appWidgetId != null) {
@@ -534,6 +546,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                 }
                                 homeDragItem = null
                                 homeDragActive = false
+dockPhoneDropTarget = false
                                 dragTargetCell = null
                                 dragOverRemove = false
                                 dragOverAppInfo = false
@@ -543,6 +556,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         } else {
                             homeDragItem = null
                             homeDragActive = false
+dockPhoneDropTarget = false
                             dragTargetCell = null
                             dragOverRemove = false
                             dragOverAppInfo = false
@@ -572,6 +586,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                 }
                                 homeDragItem = null
                                 homeDragActive = false
+dockPhoneDropTarget = false
                                 dragTargetCell = null
                                 dragOverRemove = false
                                 dragOverAppInfo = false
@@ -581,6 +596,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         } else {
                             homeDragItem = null
                             homeDragActive = false
+dockPhoneDropTarget = false
                             dragTargetCell = null
                             dragOverRemove = false
                             dragOverAppInfo = false
@@ -766,7 +782,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 onPersonalizeClick = {
                     haptic(view, settings.haptics)
                     quickMenuOpen = true
-                }
+                },
+                phoneDropHighlighted = dockPhoneDropTarget,
+                onPhoneBoundsChanged = { dockPhoneBounds = it }
             )
         }
 
@@ -805,17 +823,24 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 },
                 onAppDrag = { pos ->
                     drawerDragPos = pos
-                    val b = workspaceBounds
-                    if (b.width > 0f) {
-                        val densityVal = context.resources.displayMetrics.density
-                        val statusTopPx = statusBarTopPx
-                        val gridTop = b.top + statusTopPx + 8f * densityVal
-                        val gridLeft = b.left + 8f * densityVal
-                        val gridW = (b.width - 16f * densityVal).coerceAtLeast(1f)
-                        val gridH = (b.height - (statusTopPx + 8f * densityVal) - 120f * densityVal).coerceAtLeast(1f)
-                        val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
-                        val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
-                        dragTargetCell = col to row
+                    val moved = kotlin.math.abs(drawerDragPos.x - drawerDragStartPos.x) > 18f || kotlin.math.abs(drawerDragPos.y - drawerDragStartPos.y) > 18f
+                    val overDockPhone = moved && (dockPhoneBounds?.contains(pos) == true)
+                    dockPhoneDropTarget = overDockPhone
+                    if (overDockPhone) {
+                        dragTargetCell = null
+                    } else {
+                        val b = workspaceBounds
+                        if (b.width > 0f) {
+                            val densityVal = context.resources.displayMetrics.density
+                            val statusTopPx = statusBarTopPx
+                            val gridTop = b.top + statusTopPx + 8f * densityVal
+                            val gridLeft = b.left + 8f * densityVal
+                            val gridW = (b.width - 16f * densityVal).coerceAtLeast(1f)
+                            val gridH = (b.height - (statusTopPx + 8f * densityVal) - 120f * densityVal).coerceAtLeast(1f)
+                            val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
+                            val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
+                            dragTargetCell = col to row
+                        }
                     }
                 },
                 onAppDragEnd = {
@@ -824,6 +849,10 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     var shouldGlideBack = false
                     if (dragged != null) {
                         when {
+                            dockPhoneDropTarget -> {
+                                scope.launch { app.settings.setDockPhoneAction("app", dragged.packageName, dragged.componentName) }
+                                Toast.makeText(context, "Dock shortcut set to ${dragged.label}", Toast.LENGTH_SHORT).show()
+                            }
                             dragOverRemove -> {
                                 // Drawer drag onto remove is a cancel (not a home-item removal) — glide back.
                                 shouldGlideBack = true
@@ -950,6 +979,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             }
                             drawerDragApp = null
                             drawerDragActive = false
+dockPhoneDropTarget = false
                             dragTargetCell = null
                             dragOverRemove = false
                             dragOverAppInfo = false
@@ -959,6 +989,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     } else {
                         drawerDragApp = null
                         drawerDragActive = false
+dockPhoneDropTarget = false
                         dragTargetCell = null
                         dragOverRemove = false
                         dragOverAppInfo = false
@@ -988,6 +1019,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             }
                             drawerDragApp = null
                             drawerDragActive = false
+dockPhoneDropTarget = false
                             dragTargetCell = null
                             dragOverRemove = false
                             dragOverAppInfo = false
@@ -997,6 +1029,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     } else {
                         drawerDragApp = null
                         drawerDragActive = false
+dockPhoneDropTarget = false
                         dragTargetCell = null
                         dragOverRemove = false
                         dragOverAppInfo = false
@@ -1145,6 +1178,18 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         }
 
         if (dockPhoneChooserOpen) {
+            val customLabel = remember(settings.dockPhoneAction, settings.dockPhonePackage, settings.dockPhoneComponent) {
+                if (settings.dockPhoneAction != "app") null
+                else {
+                    val pkg = settings.dockPhonePackage
+                    val comp = settings.dockPhoneComponent
+                    try {
+                        val cn = android.content.ComponentName(pkg, comp)
+                        val ri = context.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn), 0)
+                        ri?.loadLabel(context.packageManager)?.toString() ?: context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString()
+                    } catch (_: Exception) { pkg.ifBlank { "Custom app" } }
+                }
+            }
             Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { dockPhoneChooserOpen = false }, contentAlignment = Alignment.Center) {
                 Column(
                     modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
@@ -1155,6 +1200,18 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 ) {
                     Text("Phone button", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(8.dp))
+                    if (settings.dockPhoneAction == "app") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).padding(horizontal = 10.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                Text(customLabel ?: "Custom app", color = Color.White, fontSize = 15.sp)
+                                Text("Assigned by drag-and-drop", color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                            }
+                            Text("Selected", color = SenseColors.SenseGreen, fontSize = 12.sp)
+                        }
+                    }
                     listOf(
                         Triple("phone", "Phone", "Dialer"),
                         Triple("contacts", "Contacts", "Open contacts"),
@@ -1172,6 +1229,13 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                 Text(desc, color = Color(0xFFBBBBBB), fontSize = 11.sp)
                             }
                             if (settings.dockPhoneAction == action) Text("Selected", color = SenseColors.SenseGreen, fontSize = 12.sp)
+                        }
+                    }
+                    if (settings.dockPhoneAction == "app") {
+                        Spacer(Modifier.height(4.dp))
+                        ActionSheetRow("Reset to Phone (default)") {
+                            scope.launch { app.settings.setDockPhoneAction("phone") }
+                            dockPhoneChooserOpen = false
                         }
                     }
                     Spacer(Modifier.height(6.dp))
@@ -1551,7 +1615,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                         else -> 0
                     }
                     if (stillDir == edgeHoverDir) {
-                        val target = (pagerState.currentPage + stillDir).coerceIn(0, 6)
+                        val target = (pagerState.currentPage + stillDir).coerceIn(0, (pageCount - 1).coerceAtLeast(0))
                         if (target != pagerState.currentPage) pagerState.animateScrollToPage(target)
                     }
                 }
@@ -1562,14 +1626,15 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 val barHeight = statusTop + 72.dp
                 val barHeightPx = with(density) { barHeight.toPx() }
                 val pos = if (drawerDragActive) drawerDragPos else homeDragPos
-                val overRemove = pos.y <= barHeightPx && pos.x < workspaceBounds.left + workspaceBounds.width * 0.45f
-                val overInfo = pos.y <= barHeightPx && pos.x >= workspaceBounds.left + workspaceBounds.width * 0.45f
+                val moved = if (homeDragActive) homeDragMoved else (kotlin.math.abs(drawerDragPos.x - drawerDragStartPos.x) > 18f || kotlin.math.abs(drawerDragPos.y - drawerDragStartPos.y) > 18f)
+                val overRemove = moved && pos.y <= barHeightPx && pos.x < workspaceBounds.left + workspaceBounds.width * 0.45f
+                val overInfo = moved && pos.y <= barHeightPx && pos.x >= workspaceBounds.left + workspaceBounds.width * 0.45f
                 LaunchedEffect(overRemove, overInfo) {
                     dragOverRemove = overRemove
                     dragOverAppInfo = overInfo
                     dragOverUninstall = false
                 }
-                Row(
+                if (moved) Row(
                     Modifier
                         .fillMaxWidth()
                         .height(barHeight)
@@ -2251,6 +2316,23 @@ private fun launchDockPhoneAction(context: android.content.Context, activity: Ma
                     val smsIntent = Intent(Intent.ACTION_SENDTO, android.net.Uri.parse("smsto:")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     context.startActivity(smsIntent)
                 }
+            }
+            "app" -> {
+                val pkg = settings.dockPhonePackage
+                val comp = settings.dockPhoneComponent
+                var launched = false
+                if (pkg.isNotBlank() && comp.isNotBlank()) {
+                    try {
+                        val cn = android.content.ComponentName(pkg, comp)
+                        context.startActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                        launched = true
+                    } catch (_: Exception) { launched = false }
+                }
+                if (!launched && pkg.isNotBlank()) {
+                    val intent = context.packageManager.getLaunchIntentForPackage(pkg)?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    if (intent != null) { context.startActivity(intent); launched = true }
+                }
+                if (!launched) launchDialerFallback()
             }
             else -> launchDialerFallback()
         }

@@ -330,18 +330,31 @@ private fun WidgetsTab(
     var showApps by remember { mutableStateOf(false) }
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item { Text("Add to Home", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
-        item { SectionLabel("AI Sense Widgets") }
-        item { WidgetAddRow("Sense Clock & Weather", "Flip clock with weather") { onAddSense("clock_weather", 4, 2) } }
-        item { WidgetAddRow("Flip Clock + Headlines", "Clock with weather and news ticker") { onAddSense("headlines", 4, 2) } }
-        item { WidgetAddRow("Analog Photo Stack", "Polaroid-style photo frame") { onAddSense("photo_stack", 2, 2) } }
-        item { WidgetAddRow("Sense Music Controller", "Album art and media controls") { onAddSense("music_controller", 4, 1) } }
-        item { WidgetAddRow("Quick Settings", "Wi-Fi, BT, Flashlight, Brightness") { onAddSense("quick_settings", 4, 1) } }
-        item { WidgetAddRow("People", "Favorite contacts") { onAddSense("people", 4, 2) } }
-        item { WidgetAddRow("Bookmarks", "Quick links and browser shortcuts") { onAddSense("bookmarks", 4, 2) } }
-        item { SectionLabel("Android Widgets") }
+        item { SectionLabel("Sense widgets") }
+        item { SenseWidgetCard("Sense Clock & Weather", "Flip clock with local weather", "4x2", "🕒", Color(0xFF2E5D3A)) { onAddSense("clock_weather", 4, 2) } }
+        item { SenseWidgetCard("Flip Clock + Headlines", "Clock with weather and news ticker", "4x2", "📰", Color(0xFF3A4A5D)) { onAddSense("headlines", 4, 2) } }
+        item { SenseWidgetCard("Analog Photo Stack", "Polaroid-style photo frame", "2x2", "🖼", Color(0xFF5A4632)) { onAddSense("photo_stack", 2, 2) } }
+        item { SenseWidgetCard("Sense Music Controller", "Album art and media controls", "4x1", "🎵", Color(0xFF3E345A)) { onAddSense("music_controller", 4, 1) } }
+        item { SenseWidgetCard("Quick Settings", "Wi-Fi, BT, flashlight, brightness", "4x1", "⚙", Color(0xFF2F4A4A)) { onAddSense("quick_settings", 4, 1) } }
+        item { SenseWidgetCard("People", "Favorite contacts and quick actions", "4x2", "👤", Color(0xFF4A3A2F)) { onAddSense("people", 4, 2) } }
+        item { SenseWidgetCard("Bookmarks", "Quick links and browser shortcuts", "4x2", "🔖", Color(0xFF4A2F3A)) { onAddSense("bookmarks", 4, 2) } }
+        item { SectionLabel("Android widgets") }
         item {
-            Button(onClick = onAddAndroid, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark), modifier = Modifier.fillMaxWidth()) {
-                Text("Pick Android widget...")
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF3A3F46)), contentAlignment = Alignment.Center) {
+                    Text("⬢", color = Color(0xFFDDDDDD), fontSize = 20.sp)
+                }
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("System widgets", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Choose from installed Android widgets", color = Color(0xFFAAAAAA), fontSize = 11.sp)
+                }
+                Button(onClick = onAddAndroid, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) {
+                    Text("Pick")
+                }
             }
         }
         item { SectionLabel("App Shortcuts") }
@@ -365,16 +378,30 @@ private fun WidgetsTab(
 }
 
 @Composable
-private fun WidgetAddRow(title: String, subtitle: String, onAdd: () -> Unit) {
+private fun SenseWidgetCard(title: String, subtitle: String, sizeHint: String, preview: String, previewColor: Color, onAdd: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = Color(0xFFAAAAAA), fontSize = 11.sp)
+        Box(
+            Modifier.size(52.dp).clip(RoundedCornerShape(10.dp)).background(previewColor).border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(10.dp)),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(preview, fontSize = 22.sp)
         }
-        Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Add") }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            }
+            Text(subtitle, color = Color(0xFFAAAAAA), fontSize = 11.sp)
+            Spacer(Modifier.height(4.dp))
+            Box(Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF1E2126)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                Text(sizeHint, color = SenseColors.SenseGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) { Text("Add") }
     }
 }
 

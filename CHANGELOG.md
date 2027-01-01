@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## v1.8.6 (2026-12-31) - versionCode 25
+
+- P1 fix: long-press home app enters move mode without accidental removal; remove happens only on explicit moved drop onto Remove bar, and invalid/cancel drops snap back.
+- Dock: drag an app shortcut (workspace or drawer) onto the Phone dock slot to assign it; persisted with safe fallback for missing/uninstalled apps; All Apps/+Personalize remain reserved.
+- Widget picker: Sense widgets shown as styled cards with name, description, size hint, and preview thumbnail; Sense/Android widgets grouped clearly; add flow unchanged.
+- Quick Settings: real-state/fallback behavior verified (no layout change).
+
 ## v1.8.5 (2026-12-31) - versionCode 24
 
 - Home panel management: persisted page count (1-7), Leap add/remove controls, safe remove (blocked when panel has items; pages above removed panel shift down) and default/current page clamping.

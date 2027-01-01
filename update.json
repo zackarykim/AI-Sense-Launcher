@@ -1,9 +1,9 @@
 {
-  "versionCode": 24,
-  "versionName": "1.8.5",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.5.apk",
-  "sha256": "38d58cabc648357c178537ea658b8e01883cb305ed3555c9a13596cd3c1ee69a",
+  "versionCode": 25,
+  "versionName": "1.8.6",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.6.apk",
+  "sha256": "8034d3c8b44a726546e843ef3bc4d4da2fdb8e08f08cc684c48825fb1aa9c438",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.5\n\n- Home panel management: add/remove panels (1-7) from Leap view with safe removal (no silent item loss).\n- Drawer app long-press action menu: Add to home, App info, Uninstall (removable apps), with drag-to-home preserved.\n- Quick Settings real-state indicators verified."
+  "notes": "AI Sense Launcher v1.8.6\n\n- P1 fix: long-press home app drag no longer removes the app; remove only on explicit drop onto Remove bar.\n- Dock: drag an app onto the Phone slot to assign it (persists, safe fallback). All Apps/Personalize unchanged.\n- Widget picker: Sense widgets shown as styled cards with size/description/preview; Android widgets grouped separately.\n- Quick Settings real-state/fallback behavior verified."
 }

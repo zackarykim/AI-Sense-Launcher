@@ -27,6 +27,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -44,6 +46,8 @@ fun RosieDock(
     onPhoneClick: () -> Unit,
     onPhoneLongClick: () -> Unit = {},
     onPersonalizeClick: () -> Unit,
+    phoneDropHighlighted: Boolean = false,
+    onPhoneBoundsChanged: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -313,7 +317,12 @@ fun RosieDock(
                 modifier = Modifier.weight(1.2f).fillMaxHeight(),
                 contentAlignment = Alignment.Center
             ) {
-                PhonePillButton(onClick = onPhoneClick, onLongClick = onPhoneLongClick)
+                PhonePillButton(
+                    onClick = onPhoneClick,
+                    onLongClick = onPhoneLongClick,
+                    dropHighlighted = phoneDropHighlighted,
+                    onBoundsChanged = onPhoneBoundsChanged
+                )
             }
 
             // Right: Personalize
@@ -425,7 +434,12 @@ private fun DockSideButton(
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun PhonePillButton(onClick: () -> Unit, onLongClick: () -> Unit = {}) {
+private fun PhonePillButton(
+    onClick: () -> Unit,
+    onLongClick: () -> Unit = {},
+    dropHighlighted: Boolean = false,
+    onBoundsChanged: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null
+) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressDarken by animateFloatAsState(if (pressed) 0.15f else 0f, label = "press")
@@ -434,6 +448,11 @@ private fun PhonePillButton(onClick: () -> Unit, onLongClick: () -> Unit = {}) {
         modifier = Modifier
             .width(148.dp)
             .height(52.dp)
+            .onGloballyPositioned { coords ->
+                val pos = coords.positionInRoot()
+                val size = coords.size
+                onBoundsChanged?.invoke(androidx.compose.ui.geometry.Rect(pos.x, pos.y, pos.x + size.width, pos.y + size.height))
+            }
             .clip(RoundedCornerShape(50))
             .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick),
         contentAlignment = Alignment.Center
@@ -459,6 +478,9 @@ private fun PhonePillButton(onClick: () -> Unit, onLongClick: () -> Unit = {}) {
             // press darken
             if (pressDarken > 0f) {
                 drawRoundRect(color = Color.Black.copy(alpha = pressDarken), cornerRadius = corner)
+            }
+            if (dropHighlighted) {
+                drawRoundRect(color = Color(0x5533B5E5), cornerRadius = corner)
             }
 
             // top-lit border
