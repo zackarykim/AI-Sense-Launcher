@@ -74,6 +74,9 @@ fun WidgetGridPage(
     onHomeDrag: ((Offset) -> Unit)? = null,
     onHomeDragEnd: (() -> Unit)? = null,
     onHomeDragCancel: (() -> Unit)? = null,
+    onAppWidgetLongPress: ((WorkspaceItemEntity) -> Unit)? = null,
+    forceDragItemId: String? = null,
+    onForceDragConsumed: () -> Unit = {},
     draggingItemId: String? = null,
     dragTargetCell: Pair<Int, Int>? = null,
     modifier: Modifier = Modifier
@@ -168,6 +171,11 @@ fun WidgetGridPage(
                                 if (cancelled != null) return@awaitEachGesture
 
                                 // 350ms elapsed with pointer still down and within 10dp slop
+                                if (item.type == "widget" && onAppWidgetLongPress != null && forceDragItemId != item.id) {
+                                    onAppWidgetLongPress(item)
+                                    return@awaitEachGesture
+                                }
+                                if (forceDragItemId == item.id) onForceDragConsumed()
                                 draggingId = item.id
                                 dragDy = 0f
                                 onStartHomeIconDrag?.invoke(item, Offset(pageBounds.left + startPos.x, pageBounds.top + startPos.y))

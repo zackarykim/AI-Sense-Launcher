@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.*
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 val Context.launcherDataStore by preferencesDataStore(name = "launcher_settings")
@@ -27,6 +28,7 @@ object SettingsKeys {
     val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check")
     val UPDATE_LAST_JSON = stringPreferencesKey("update_last_json")
     val ICON_FRAMES = booleanPreferencesKey("icon_frames")
+    val DEFAULT_HOME_PAGE = intPreferencesKey("default_home_page")
 }
 
 data class LauncherSettings(
@@ -46,6 +48,7 @@ data class LauncherSettings(
     val updateLastCheck: Long = 0L,
     val updateLastJson: String = "",
     val iconFrames: Boolean = false,
+    val defaultHomePage: Int = 3,
 )
 
 class SettingsRepository(private val context: Context) {
@@ -67,6 +70,7 @@ class SettingsRepository(private val context: Context) {
             updateLastCheck = p[SettingsKeys.UPDATE_LAST_CHECK] ?: 0L,
             updateLastJson = p[SettingsKeys.UPDATE_LAST_JSON] ?: "",
             iconFrames = p[SettingsKeys.ICON_FRAMES] ?: false,
+            defaultHomePage = (p[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, 6),
         )
     }
 
@@ -87,6 +91,14 @@ class SettingsRepository(private val context: Context) {
             it[SettingsKeys.WALLPAPER_NAME] = name
             if (uri != null) it[SettingsKeys.WALLPAPER_URI] = uri else it.remove(SettingsKeys.WALLPAPER_URI)
         }
+    }
+
+    suspend fun setDefaultHomePage(page: Int) {
+        set(SettingsKeys.DEFAULT_HOME_PAGE, page.coerceIn(0, 6))
+    }
+
+    suspend fun getDefaultHomePage(): Int {
+        return (context.launcherDataStore.data.first()[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, 6)
     }
 }
 

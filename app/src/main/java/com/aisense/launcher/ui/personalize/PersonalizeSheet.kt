@@ -64,6 +64,8 @@ fun PersonalizeSheet(
     isDefaultHome: Boolean,
     onUnhideApp: (String) -> Unit = {},
     onHideApp: (String) -> Unit = {},
+    onSetDefaultHomePage: (Int) -> Unit = {},
+    currentPage: Int = 3,
     onCheckForUpdates: () -> Unit,
     onDownloadAndInstallUpdate: () -> Unit,
 ) {
@@ -128,7 +130,7 @@ fun PersonalizeSheet(
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene)
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, apps)
-                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp)
+                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage)
                 4 -> UpdatesTab(
                     settings = settings,
                     updateCheck = updateCheck,
@@ -303,6 +305,7 @@ private fun SettingsTab(
     isDefaultHome: Boolean,
     hiddenComponentNames: List<String>,
     allApps: List<AppEntry>,
+    currentPage: Int,
     onSetGrid: (Int, Int) -> Unit,
     onToggleUnlockWeather: () -> Unit,
     onToggleClockRollback: () -> Unit,
@@ -313,7 +316,8 @@ private fun SettingsTab(
     onManualCity: (String) -> Unit,
     onUseDeviceLocation: () -> Unit,
     onUnhideApp: (String) -> Unit,
-    onHideApp: (String) -> Unit
+    onHideApp: (String) -> Unit,
+    onSetDefaultHomePage: (Int) -> Unit
 ) {
     var city by remember(settings.manualCity) { mutableStateOf(settings.manualCity) }
     LazyColumn(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -328,6 +332,22 @@ private fun SettingsTab(
                     Text(if (isDefaultHome) "Active" else "Not Set - Tap to Set", color = if (isDefaultHome) SenseColors.SenseGreen else Color(0xFFFFB74D), fontSize = 12.sp)
                 }
                 Text(if (isDefaultHome) "\u2713" else "Set", color = if (isDefaultHome) SenseColors.SenseGreen else Color.White)
+            }
+        }
+        item { SectionLabel("Default home panel") }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Home panel", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Current: Screen ${settings.defaultHomePage + 1} (page ${currentPage + 1} selected)", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+                }
+                OutlinedButton(onClick = { onSetDefaultHomePage(currentPage) },
+                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SenseColors.SenseGreenDark)) {
+                    Text("Set current", color = Color.White, fontSize = 12.sp)
+                }
             }
         }
         item { ToggleRow("Unlock weather animation", settings.unlockWeather, onToggleUnlockWeather) }

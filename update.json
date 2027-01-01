@@ -1,9 +1,9 @@
 {
-  "versionCode": 15,
-  "versionName": "1.6.0",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.6.0.apk",
-  "sha256": "5231cd5458ce1a5a3f7a396ff7d99e4f7dce7c7d56474256276ff7b48184f243",
+  "versionCode": 16,
+  "versionName": "1.7.0",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.7.0.apk",
+  "sha256": "ef4f9688f243594056754d0362eee431bbed9c2188ed789135c125f26c254f9c",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.6.0\n\n- App launch scale-up animation from icon bounds for home and drawer app launches (safe fallback when bounds unavailable).\n- Leap view open/close zoom+fade animation and explicit 350ms/<10dp long-press guard for page reorder.\n- Drawer A-Z scrubber with letter bubble overlay and haptic tick on letter change."
+  "notes": "AI Sense Launcher v1.7.0\n\n- Android app-widget long-press action sheet with Remove/Resize/App info/Move, resize persistence, and host resize.\n- Default home panel persistence with Leap HOME marker and Personalize setting.\n- Leap open/close respects reduced motion (instant when animator duration scale is 0)."
 }

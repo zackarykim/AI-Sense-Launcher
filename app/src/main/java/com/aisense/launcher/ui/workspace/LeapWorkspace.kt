@@ -37,6 +37,7 @@ import kotlin.math.roundToInt
 fun LeapWorkspace(
     currentPage: Int,
     pageCount: Int = 7,
+    defaultHomePage: Int = 3,
     onSelectPage: (Int) -> Unit,
     onSwapPages: (Int, Int) -> Unit,
     onDismiss: () -> Unit,
@@ -155,6 +156,15 @@ fun LeapWorkspace(
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
                             )
+                            if (page == defaultHomePage.coerceIn(0, pageCount - 1)) {
+                                Text(
+                                    "HOME",
+                                    color = SenseColors.SenseGreen,
+                                    fontSize = 9.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.align(Alignment.BottomStart).padding(4.dp)
+                                )
+                            }
                             if (isActive) Text("*", color = SenseColors.SenseGreen, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
                         }
                     }

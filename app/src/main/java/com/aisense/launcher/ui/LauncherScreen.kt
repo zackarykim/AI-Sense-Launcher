@@ -3,6 +3,7 @@ package com.aisense.launcher.ui
 import android.Manifest
 import android.app.role.RoleManager
 import android.app.WallpaperManager
+import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -105,6 +106,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var personalizeOpen by remember { mutableStateOf(false) }
     var personalizeInitialTab by remember { mutableIntStateOf(0) }
     var quickMenuOpen by remember { mutableStateOf(false) }
+    var widgetActionItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
+    var forceDragWidgetId by remember { mutableStateOf<String?>(null) }
+    var resizeWidgetItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
@@ -142,6 +146,10 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var updateStatus by remember { mutableStateOf("") }
 
     val pagerState = rememberPagerState(initialPage = 3, pageCount = { 7 })
+    LaunchedEffect(Unit) {
+        val home = app.settings.getDefaultHomePage()
+        if (home != pagerState.currentPage) pagerState.scrollToPage(home)
+    }
     val density = LocalDensity.current
     val statusBarTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
 
@@ -550,6 +558,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             dragOverUninstall = false
                         }
                     },
+                    onAppWidgetLongPress = { item -> widgetActionItem = item },
+                    forceDragItemId = forceDragWidgetId,
+                    onForceDragConsumed = { forceDragWidgetId = null },
                     draggingItemId = if (homeDragActive) homeDragItem?.id else null,
                     dragTargetCell = if ((drawerDragActive || homeDragActive) && page == pagerState.currentPage) dragTargetCell else null,
                     modifier = Modifier.fillMaxSize()
@@ -572,14 +583,20 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         }
 
         // Leap overview
+        val leapReduceMotion = android.provider.Settings.Global.getFloat(
+            context.contentResolver, android.provider.Settings.Global.ANIMATOR_DURATION_SCALE, 1f
+        ) == 0f
         AnimatedVisibility(
             visible = showLeap,
-            enter = fadeIn(tween(180)) + scaleIn(initialScale = 1.08f, animationSpec = tween(180, easing = androidx.compose.animation.core.EaseOutCubic)),
-            exit = fadeOut(tween(140)) + scaleOut(targetScale = 1.08f, animationSpec = tween(140, easing = androidx.compose.animation.core.EaseOutCubic))
+            enter = if (leapReduceMotion) fadeIn(tween(0)) + scaleIn(initialScale = 1f, animationSpec = tween(0))
+            else fadeIn(tween(180)) + scaleIn(initialScale = 1.08f, animationSpec = tween(180, easing = androidx.compose.animation.core.EaseOutCubic)),
+            exit = if (leapReduceMotion) fadeOut(tween(0)) + scaleOut(targetScale = 1f, animationSpec = tween(0))
+            else fadeOut(tween(140)) + scaleOut(targetScale = 1.08f, animationSpec = tween(140, easing = androidx.compose.animation.core.EaseOutCubic))
         ) {
             LeapWorkspace(
                 currentPage = pagerState.currentPage,
                 pageCount = 7,
+                defaultHomePage = settings.defaultHomePage,
                 onSelectPage = { page ->
                     scope.launch {
                         pagerState.scrollToPage(page)
@@ -864,6 +881,134 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             )
         }
 
+        // App widget action sheet
+        val actionWidget = widgetActionItem
+        if (actionWidget != null && actionWidget.type == "widget") {
+            val widgetId = actionWidget.appWidgetId
+            val info = remember(widgetId) { widgetId?.let { activity.appWidgetManager.getAppWidgetInfo(it) } }
+            val provider = info?.provider
+            val pkg = provider?.packageName
+            val resizeMode = info?.resizeMode ?: 0
+            val canResize = resizeMode != 0
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { widgetActionItem = null }, contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(enabled = false) {}
+                        .padding(14.dp)
+                ) {
+                    Text("Widget options", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
+                    ActionSheetRow("Move") {
+                        forceDragWidgetId = actionWidget.id
+                        widgetActionItem = null
+                    }
+                    if (canResize) {
+                        ActionSheetRow("Resize") {
+                            resizeWidgetItem = actionWidget
+                            widgetActionItem = null
+                        }
+                    }
+                    if (!pkg.isNullOrBlank()) {
+                        ActionSheetRow("App info") {
+                            openAppInfoOrUninstall(context, pkg)
+                            widgetActionItem = null
+                        }
+                    }
+                    ActionSheetRow("Remove", danger = true) {
+                        val id = actionWidget.appWidgetId
+                        scope.launch(Dispatchers.IO) {
+                            app.database.workspaceDao().deleteById(actionWidget.id)
+                        }
+                        if (id != null) {
+                            try { activity.appWidgetHost.deleteAppWidgetId(id) } catch (_: Exception) {}
+                        }
+                        widgetActionItem = null
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(onClick = { widgetActionItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                }
+            }
+        }
+
+        // Resize widget dialog
+        val resizing = resizeWidgetItem
+        if (resizing != null && resizing.type == "widget") {
+            val widgetId = resizing.appWidgetId
+            val info = remember(widgetId) { widgetId?.let { activity.appWidgetManager.getAppWidgetInfo(it) } }
+            val cellWdp = (360 / settings.gridCols).coerceAtLeast(60)
+            val cellHdp = 90
+            val minW = ((info?.minWidth ?: cellWdp) + cellWdp - 1) / cellWdp
+            val minH = ((info?.minHeight ?: cellHdp) + cellHdp - 1) / cellHdp
+            val maxW = settings.gridCols
+            val maxH = settings.gridRows
+            var spanX by remember(resizing.id) { mutableIntStateOf(resizing.spanX.coerceIn(minW.coerceAtLeast(1), maxW)) }
+            var spanY by remember(resizing.id) { mutableIntStateOf(resizing.spanY.coerceIn(minH.coerceAtLeast(1), maxH)) }
+            val pageItems = workspaceItems.filter { it.page == resizing.page && it.id != resizing.id }
+            fun collides(nx: Int, ny: Int): Boolean {
+                val r1 = resizing.cellX until (resizing.cellX + nx)
+                val q1 = resizing.cellY until (resizing.cellY + ny)
+                return pageItems.any { other ->
+                    val r2 = other.cellX until (other.cellX + other.spanX.coerceAtLeast(1))
+                    val q2 = other.cellY until (other.cellY + other.spanY.coerceAtLeast(1))
+                    r1.any { it in r2 } && q1.any { it in q2 }
+                }
+            }
+            val canApply = !collides(spanX, spanY) && (resizing.cellX + spanX) <= settings.gridCols && (resizing.cellY + spanY) <= settings.gridRows
+            Box(Modifier.fillMaxSize().background(Color(0x99000000)).clickable { resizeWidgetItem = null }, contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(enabled = false) {}
+                        .padding(16.dp)
+                ) {
+                    Text("Resize widget", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(8.dp))
+                    Text("Grid size: ${spanX} x ${spanY} cells (min ${minW.coerceAtLeast(1)}x${minH.coerceAtLeast(1)}, max ${maxW}x${maxH})", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                    Spacer(Modifier.height(12.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Width", color = Color.White, modifier = Modifier.width(60.dp))
+                        TextButton(onClick = { spanX = (spanX - 1).coerceIn(minW.coerceAtLeast(1), maxW) }) { Text("-", color = SenseColors.SenseGreen) }
+                        Text("$spanX", color = Color.White)
+                        TextButton(onClick = { spanX = (spanX + 1).coerceIn(minW.coerceAtLeast(1), maxW) }) { Text("+", color = SenseColors.SenseGreen) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Height", color = Color.White, modifier = Modifier.width(60.dp))
+                        TextButton(onClick = { spanY = (spanY - 1).coerceIn(minH.coerceAtLeast(1), maxH) }) { Text("-", color = SenseColors.SenseGreen) }
+                        Text("$spanY", color = Color.White)
+                        TextButton(onClick = { spanY = (spanY + 1).coerceIn(minH.coerceAtLeast(1), maxH) }) { Text("+", color = SenseColors.SenseGreen) }
+                    }
+                    if (!canApply) {
+                        Spacer(Modifier.height(6.dp))
+                        Text("Cannot apply: collision or out of bounds.", color = Color(0xFFFFB3A7), fontSize = 12.sp)
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { resizeWidgetItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                        TextButton(onClick = {
+                            if (!canApply) return@TextButton
+                            scope.launch(Dispatchers.IO) {
+                                app.database.workspaceDao().upsert(resizing.copy(spanX = spanX, spanY = spanY))
+                            }
+                            if (widgetId != null) {
+                                try {
+                                    val options = android.os.Bundle()
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, spanX * cellWdp)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, spanX * cellWdp)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, spanY * cellHdp)
+                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, spanY * cellHdp)
+                                    activity.appWidgetManager.updateAppWidgetOptions(widgetId, options)
+                                } catch (_: Exception) {}
+                            }
+                            resizeWidgetItem = null
+                        }) { Text("Apply", color = if (canApply) SenseColors.SenseGreen else Color(0xFF777777)) }
+                    }
+                }
+            }
+        }
+
         // Add-to-Home quick menu (Sense-styled)
         AnimatedVisibility(
             visible = quickMenuOpen,
@@ -1031,6 +1176,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 onHideApp = { comp ->
                     scope.launch(Dispatchers.IO) { app.database.hiddenAppsDao().hide(HiddenAppEntity(comp)) }
                 },
+                onSetDefaultHomePage = { page -> scope.launch { app.settings.setDefaultHomePage(page) } },
+                currentPage = pagerState.currentPage,
                 onCheckForUpdates = {
                     scope.launch {
                         updateChecking = true
@@ -1741,5 +1888,20 @@ private fun expandNotificationsShade(context: android.content.Context) {
         method.invoke(sbm)
     } catch (_: Exception) {
         // Best-effort: no-op if reflection unavailable.
+    }
+}
+
+
+@Composable
+private fun ActionSheetRow(label: String, danger: Boolean = false, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, color = if (danger) Color(0xFFFF9A9A) else Color.White, fontSize = 15.sp)
     }
 }

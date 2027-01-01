@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.7.0 (2026-12-31) - versionCode 16
+
+- App-widget long-press action sheet: Remove (deletes widget host id), Resize (grid-span dialog with min/max/collision checks, persists and updates AppWidget options), App info, and Move (arms drag).
+- Default home panel: persisted DEFAULT_HOME_PAGE (0-6, default 3), startup opens selected panel, Leap shows HOME marker, Personalize Settings can set current page as home.
+- Leap reduced motion: open/close is instant when animator duration scale is 0; normal zoom/fade retained.
+
 ## v1.6.0 (2026-12-31) - versionCode 15
 
 - App launch scale-up animation: home and drawer app launches use ActivityOptions scale-up from icon bounds (fallback to plain launch when bounds unavailable).
