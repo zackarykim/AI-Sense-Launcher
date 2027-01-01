@@ -223,7 +223,7 @@ fun WidgetGridPage(
                     )
                     .padding(6.dp)
                     .clip(RoundedCornerShape(10.dp))
-                    .background(SenseColors.SenseGreen.copy(alpha = 0.18f))
+                    .background(Color(0x338BC34A))
                     .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp))
             )
         }

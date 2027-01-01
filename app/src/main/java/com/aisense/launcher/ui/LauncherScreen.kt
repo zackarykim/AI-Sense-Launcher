@@ -100,6 +100,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
     var allApps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
     var drawerOpen by remember { mutableStateOf(false) }
+    var drawerPeekDy by remember { mutableFloatStateOf(0f) }
     var personalizeOpen by remember { mutableStateOf(false) }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
@@ -109,6 +110,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var showCityPicker by remember { mutableStateOf(false) }
     var openFolderItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
     var contextMenuItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
+    var pendingFolderDrop by remember { mutableStateOf<Triple<WorkspaceItemEntity, WorkspaceItemEntity, Pair<Int,Int>>?>(null) }
+    var pendingFolderName by remember { mutableStateOf("Folder") }
 
     // Drag-and-drop state (drawer app -> home screen, or home icon move/remove)
     var drawerDragApp by remember { mutableStateOf<AppEntry?>(null) }
@@ -275,6 +278,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 .pointerInput(drawerOpen, showLeap, personalizeOpen) {
                     if (drawerOpen || showLeap || personalizeOpen) return@pointerInput
                     val threshold = with(density) { 24.dp.toPx() }
+                    val openThreshold = with(density) { 120.dp.toPx() }
                     awaitEachGesture {
                         awaitFirstDown(requireUnconsumed = false)
                         var totalDx = 0f
@@ -294,15 +298,23 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                 isUpward = totalDy < -threshold && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.5f
                                 isDownward = totalDy > threshold && kotlin.math.abs(totalDy) > kotlin.math.abs(totalDx) * 1.5f
                             }
-                            if (decided && (isUpward || isDownward)) {
-                                // consume so pager doesn't fight once we've committed to vertical gesture
+                            if (decided && isUpward) {
+                                drawerPeekDy = totalDy.coerceAtMost(0f)
+                                change.consume()
+                            } else if (decided && isDownward) {
                                 change.consume()
                             }
                         }
-                        if (decided && isUpward && totalDy < -120f) {
-                            drawerOpen = true
-                        } else if (decided && isDownward && totalDy > 24f) {
+                        if (decided && isUpward) {
+                            if (kotlin.math.abs(totalDy) >= openThreshold) {
+                                drawerOpen = true
+                            }
+                            drawerPeekDy = 0f
+                        } else if (decided && isDownward && totalDy > threshold) {
                             expandNotificationsShade(context)
+                            drawerPeekDy = 0f
+                        } else {
+                            drawerPeekDy = 0f
                         }
                     }
                 }
@@ -407,37 +419,35 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                                 target != null -> {
                                     val (col, row) = target
                                     val existing = workspaceItems.firstOrNull { it.page == pagerState.currentPage && it.cellX == col && it.cellY == row && it.id != draggedItem.id }
-                                    scope.launch(Dispatchers.IO) {
-                                        when {
-                                            existing != null && existing.type == "app" && draggedItem.type == "app" -> {
-                                                val folderMembers = listOf(
-                                                    com.aisense.launcher.data.model.FolderMember(existing.title, existing.packageName ?: "", existing.componentName ?: ""),
-                                                    com.aisense.launcher.data.model.FolderMember(draggedItem.title, draggedItem.packageName ?: "", draggedItem.componentName ?: "")
-                                                )
-                                                val folder = existing.copy(
-                                                    type = "folder",
-                                                    title = "Folder",
-                                                    packageName = null,
-                                                    componentName = com.aisense.launcher.data.model.encodeFolderMembers(folderMembers),
-                                                    appWidgetId = null,
-                                                    senseWidgetType = null,
-                                                    spanX = 1,
-                                                    spanY = 1
-                                                )
-                                                app.database.workspaceDao().upsert(folder)
-                                                app.database.workspaceDao().deleteById(draggedItem.id)
-                                            }
-                                            existing != null && existing.type == "folder" && draggedItem.type == "app" -> {
+                                    when {
+                                        existing != null && existing.type == "app" && draggedItem.type == "app" -> {
+                                            pendingFolderName = "Folder"
+                                            pendingFolderDrop = Triple(draggedItem, existing, col to row)
+                                        }
+                                        existing != null && existing.type == "folder" && draggedItem.type == "app" -> {
+                                            scope.launch(Dispatchers.IO) {
                                                 val members = com.aisense.launcher.data.model.decodeFolderMembers(existing.componentName).toMutableList()
                                                 members.add(com.aisense.launcher.data.model.FolderMember(draggedItem.title, draggedItem.packageName ?: "", draggedItem.componentName ?: ""))
                                                 app.database.workspaceDao().upsert(existing.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(members)))
                                                 app.database.workspaceDao().deleteById(draggedItem.id)
                                             }
-                                            else -> {
+                                        }
+                                        existing != null -> {
+                                            // swap positions
+                                            scope.launch(Dispatchers.IO) {
+                                                app.database.workspaceDao().upsert(existing.copy(page = draggedItem.page, cellX = draggedItem.cellX, cellY = draggedItem.cellY))
+                                                app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = col, cellY = row))
+                                            }
+                                        }
+                                        else -> {
+                                            scope.launch(Dispatchers.IO) {
                                                 app.database.workspaceDao().upsert(draggedItem.copy(page = pagerState.currentPage, cellX = col, cellY = row))
                                             }
                                         }
                                     }
+                                }
+                                else -> {
+                                    // invalid drop: animate back (snap back by clearing drag state only; origin icon reappears)
                                 }
                             }
                         }
@@ -543,10 +553,11 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         }
 
         // App drawer overlay (kept mounted during active drawer drag so gesture continues)
+        val drawerPeeking = !drawerOpen && drawerPeekDy < -1f
         AnimatedVisibility(
-            visible = drawerOpen || (drawerDragActive && drawerDragApp != null),
-            enter = slideInVertically(initialOffsetY = { it }) + fadeIn(),
-            exit = slideOutVertically(targetOffsetY = { it }) + fadeOut()
+            visible = drawerOpen || drawerPeeking || (drawerDragActive && drawerDragApp != null),
+            enter = if (drawerPeeking) fadeIn(tween(0)) else slideInVertically(initialOffsetY = { it }) + fadeIn(),
+            exit = if (drawerPeeking) fadeOut(tween(0)) else slideOutVertically(targetOffsetY = { it }) + fadeOut()
         ) {
             SenseAppDrawer(
                 apps = apps,
@@ -659,8 +670,13 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     dragOverAppInfo = false
                     dragOverUninstall = false
                 },
-                onClose = { drawerOpen = false },
-                modifier = Modifier.fillMaxSize().then(if (drawerDragActive) Modifier.graphicsLayer { alpha = 0f } else Modifier)
+                onClose = { drawerOpen = false; drawerPeekDy = 0f },
+                modifier = Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        if (drawerDragActive) alpha = 0f
+                        if (drawerPeeking) translationY = (size.height + drawerPeekDy).coerceAtLeast(0f)
+                    }
             )
         }
 
@@ -991,6 +1007,56 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     }
                 }
             }
+        }
+
+        // Folder creation prompt
+        val pendingDrop = pendingFolderDrop
+        if (pendingDrop != null) {
+            val (draggedItem, existing, target) = pendingDrop
+            androidx.compose.material3.AlertDialog(
+                onDismissRequest = { pendingFolderDrop = null },
+                title = { Text("Create folder") },
+                text = {
+                    Column {
+                        Text("Name the folder for ${draggedItem.title} and ${existing.title}")
+                        Spacer(Modifier.height(8.dp))
+                        androidx.compose.material3.OutlinedTextField(
+                            value = pendingFolderName,
+                            onValueChange = { pendingFolderName = it },
+                            singleLine = true,
+                            label = { Text("Folder name") }
+                        )
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        val name = pendingFolderName.ifBlank { "Folder" }
+                        val (col, row) = target
+                        scope.launch(Dispatchers.IO) {
+                            val folderMembers = listOf(
+                                com.aisense.launcher.data.model.FolderMember(existing.title, existing.packageName ?: "", existing.componentName ?: ""),
+                                com.aisense.launcher.data.model.FolderMember(draggedItem.title, draggedItem.packageName ?: "", draggedItem.componentName ?: "")
+                            )
+                            val folder = existing.copy(
+                                type = "folder",
+                                title = name,
+                                packageName = null,
+                                componentName = com.aisense.launcher.data.model.encodeFolderMembers(folderMembers),
+                                appWidgetId = null,
+                                senseWidgetType = null,
+                                spanX = 1,
+                                spanY = 1
+                            )
+                            app.database.workspaceDao().upsert(folder)
+                            app.database.workspaceDao().deleteById(draggedItem.id)
+                        }
+                        pendingFolderDrop = null
+                    }) { Text("Create") }
+                },
+                dismissButton = {
+                    TextButton(onClick = { pendingFolderDrop = null }) { Text("Cancel") }
+                }
+            )
         }
 
         // Folder popup

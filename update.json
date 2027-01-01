@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 5,
-  "versionName": "1.5",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.apk",
-  "sha256": "bfe5ec8c9e6cfcf2c8eb86c407c4bc6472380492da5e3d87204a51a82deea704",
+  "versionCode": 6,
+  "versionName": "1.5.1",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.1.apk",
+  "sha256": "fdd3827365bd343a54bd323bf156dd5d57a17d38c7a32232aa7cdf0a657816ed",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.5\\n\\n- Clock/weather rebuild: exact 3-layer Sense geometry (dark smoked-glass base, stepped white split-flap tiles, metallic hinge/split, weather art/text inside base) with tap zones for alarm/weather replay/forecast/city.\\n- Dock: raised arch (86dp edge / 124dp apex) so controls sit inside curve; proportional full-span slider follows arch tangent.\\n- Gestures: home swipe up opens drawer, home swipe down expands notification shade, drawer swipe down at top closes.\\n- Drag/drop: 36dp edge-hold 450ms page turn, floating icon 1.15x/0.92 alpha/18dp shadow, hidden origin icon, lime-green target cell."
+  "notes": "AI Sense Launcher v1.5.1\\n\\n- Swipe-up drawer now tracks finger (opens on release past threshold, snaps back on small drag).\\n- Drag/drop: target fill #338BC34A, app-on-app folder-name prompt, occupied-cell swap, invalid/cancel snap-back.\\n- VersionCode bumped to 6 for updater detection."
 }

@@ -1,5 +1,11 @@
 ﻿# Changelog
 
+## v1.5.1 (2026-12-31) - versionCode 6
+
+- Swipe-up home gesture now tracks finger so drawer follows drag; release past threshold opens, small drag snaps back.
+- Drag/drop: target-cell fill uses #338BC34A; app-on-app drop prompts for folder name; occupied-cell drop swaps positions; invalid/cancel drop snaps back.
+- Bumped versionCode/versionName for updater detection (v1.5 used same code as v1.4).
+
 ## v1.5 (2026-12-31) - versionCode 5
 
 - Rebuilt 4x2 clock/weather widget to exact 3-layer Sense geometry: dark smoked-glass base plate, two stepped white split-flap tiles (136x112, 10dp gap) protruding above base, metallic hinge pins/2dp split line, and weather art/text inside base plate.
