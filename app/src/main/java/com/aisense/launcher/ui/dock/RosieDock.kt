@@ -48,8 +48,8 @@ fun RosieDock(
     val navBars = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val bottomInset = maxOf(navBars, 8.dp)
 
-    val dockHeight = 124.dp
-    val edgeHeight = 86.dp
+    val dockHeight = 136.dp
+    val edgeHeight = 104.dp
     val totalHeight = dockHeight + bottomInset
 
     val pageOffset = pagerState.currentPage + pagerState.currentPageOffsetFraction
@@ -144,7 +144,7 @@ fun RosieDock(
                 )
             }
 
-            // Top specular highlight stroke (1.5dp)
+            // Top specular highlight stroke (1.5dp) with center fade
             val highlightPath = Path().apply {
                 moveTo(0f, bottom - edgeH)
                 cubicTo(
@@ -170,7 +170,17 @@ fun RosieDock(
             }
             drawPath(
                 path = highlightPath,
-                color = Color(0x73FFFFFF),
+                brush = Brush.horizontalGradient(
+                    colors = listOf(
+                        Color(0x33FFFFFF),
+                        Color(0x59FFFFFF),
+                        Color(0x80FFFFFF),
+                        Color(0x59FFFFFF),
+                        Color(0x33FFFFFF)
+                    ),
+                    startX = 0f,
+                    endX = w
+                ),
                 style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
             )
 
@@ -202,29 +212,12 @@ fun RosieDock(
             fun dockCurveY(x: Float): Float {
                 val tRaw = (x / w).coerceIn(0f, 1f)
                 return if (tRaw <= 0.5f) {
-                    val t = tRaw / 0.5f
-                    cubicBezierY(
-                        t,
-                        bottom - edgeH,
-                        bottom - edgeH,
-                        bottom - apexH + 8f,
-                        bottom - apexH + 2f
-                    ).let { y1 ->
-                        val y2 = cubicBezierY(
-                            t,
-                            bottom - apexH + 2f,
-                            bottom - apexH - 2f,
-                            bottom - apexH,
-                            bottom - apexH
-                        )
-                        // piecewise: first half of left side uses first cubic, second uses second
-                        if (tRaw <= 0.35f) {
-                            val tt = tRaw / 0.35f
-                            cubicBezierY(tt, bottom - edgeH, bottom - edgeH, bottom - apexH + 8f, bottom - apexH + 2f)
-                        } else {
-                            val tt = (tRaw - 0.35f) / 0.15f
-                            cubicBezierY(tt, bottom - apexH + 2f, bottom - apexH - 2f, bottom - apexH, bottom - apexH)
-                        }
+                    if (tRaw <= 0.35f) {
+                        val tt = tRaw / 0.35f
+                        cubicBezierY(tt, bottom - edgeH, bottom - edgeH, bottom - apexH + 8f, bottom - apexH + 2f)
+                    } else {
+                        val tt = (tRaw - 0.35f) / 0.15f
+                        cubicBezierY(tt, bottom - apexH + 2f, bottom - apexH - 2f, bottom - apexH, bottom - apexH)
                     }
                 } else {
                     val tRawR = (tRaw - 0.5f) / 0.5f
@@ -238,53 +231,67 @@ fun RosieDock(
                 }
             }
 
-            fun dockCurveTangent(x: Float): Float {
-                val dx = 2f
-                val y1 = dockCurveY((x - dx).coerceIn(0f, w))
-                val y2 = dockCurveY((x + dx).coerceIn(0f, w))
-                return kotlin.math.atan2(y2 - y1, (x + dx).coerceIn(0f, w) - (x - dx).coerceIn(0f, w))
-            }
-
-            val margin = 24.dp.toPx()
-            val trackSpanWidth = (w - margin * 2f).coerceAtLeast(1f)
             val total = pageCount.coerceAtLeast(1)
-            val sliderWidth = (trackSpanWidth / total).coerceIn(36.dp.toPx(), 84.dp.toPx())
-            val pillH = 5.5.dp.toPx()
-            val pageProgress = ((pagerState.currentPage + pagerState.currentPageOffsetFraction) / (total - 1).coerceAtLeast(1)).coerceIn(0f, 1f)
-            val minX = margin
-            val maxX = w - margin - sliderWidth
-            val pillLeft = minX + (maxX - minX) * pageProgress
-            val pillCenterX = pillLeft + sliderWidth / 2f
-
-            // glowing white pill indicator on the curve (proportional, full-span)
-            val cy = dockCurveY(pillCenterX) - 9.dp.toPx()
-            val angle = dockCurveTangent(pillCenterX)
-            drawIntoCanvas { canvas ->
-                canvas.save()
-                canvas.rotate(Math.toDegrees(angle.toDouble()).toFloat(), pillCenterX, cy)
-                drawRoundRect(
-                    color = Color(0x55FFFFFF),
-                    topLeft = Offset(pillCenterX - sliderWidth / 2f - 2f, cy - pillH / 2f - 2f),
-                    size = Size(sliderWidth + 4f, pillH + 4f),
-                    cornerRadius = CornerRadius((pillH + 4f) / 2f)
-                )
-                drawRoundRect(
-                    brush = Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xD8DDE2E8))),
-                    topLeft = Offset(pillCenterX - sliderWidth / 2f, cy - pillH / 2f),
-                    size = Size(sliderWidth, pillH),
-                    cornerRadius = CornerRadius(pillH / 2f)
-                )
-                canvas.restore()
+            val arcSpanFraction = (1f / total).coerceIn(0.10f, 0.28f)
+            val travelStart = w * 0.04f
+            val travelEnd = w * 0.96f
+            val travelSpan = (travelEnd - travelStart).coerceAtLeast(1f)
+            val indicatorSpan = travelSpan * arcSpanFraction
+            val pageProgress = if (total <= 1) 0f else {
+                ((pagerState.currentPage + pagerState.currentPageOffsetFraction) / (total - 1).toFloat()).coerceIn(0f, 1f)
             }
+            val centerX = travelStart + travelSpan * pageProgress
+            val startX = (centerX - indicatorSpan / 2f).coerceIn(travelStart, travelEnd - indicatorSpan)
+            val endX = (startX + indicatorSpan).coerceAtMost(travelEnd)
+
+            val indicatorPath = Path()
+            val step = 2f
+            var x = startX
+            var first = true
+            val yOffset = 7.dp.toPx()
+            while (x <= endX) {
+                val y = dockCurveY(x) - yOffset
+                if (first) {
+                    indicatorPath.moveTo(x, y)
+                    first = false
+                } else {
+                    indicatorPath.lineTo(x, y)
+                }
+                x += step
+            }
+            // ensure end point
+            val endY = dockCurveY(endX) - yOffset
+            if (first) {
+                indicatorPath.moveTo(endX, endY)
+            } else {
+                indicatorPath.lineTo(endX, endY)
+            }
+
+            // soft glow under arc
+            drawPath(
+                path = indicatorPath,
+                color = Color(0x55FFFFFF),
+                style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
+            )
+            // main arc indicator
+            drawPath(
+                path = indicatorPath,
+                brush = Brush.horizontalGradient(
+                    colors = listOf(Color(0xE6F2F4F6), Color(0xFFFFFFFF), Color(0xE6F2F4F6)),
+                    startX = startX,
+                    endX = endX
+                ),
+                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
+            )
         }
 
-        // Buttons row (positioned above nav bar)
+        // Buttons row (positioned above nav bar, fully inside dock body)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(bottom = bottomInset)
-                .height(dockHeight),
+                .padding(bottom = bottomInset + 18.dp)
+                .height(64.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Left: All Apps
@@ -561,9 +568,6 @@ private fun DrawScope.drawHandsetIcon(cx: Float, cy: Float, size: Float) {
         canvas.restore()
     }
 }
-
-
-
 
 private fun cubicBezierY(t: Float, p0: Float, p1: Float, p2: Float, p3: Float): Float {
     val mt = 1f - t

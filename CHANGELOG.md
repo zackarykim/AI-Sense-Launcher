@@ -1,5 +1,13 @@
 ﻿# Changelog
 
+## v1.7.2 (2026-12-31) - versionCode 18
+
+- Dock: symmetrical convex arch at 100% width (104dp edge / 136dp apex above nav bar) with specular silver highlight and upward shadow; All Apps/Phone/Add placed fully inside with >=14dp dock material above controls.
+- Page indicator: curved arc path (5dp stroke) mirroring dock curvature, 7dp above highlight, dynamic span by page count, 92% width travel mapped by pager progress.
+- Clock/weather: weather artwork 104x76dp anchored bottom-end (offset -64dp, -22dp) overlapping minutes-tile quadrant without blocking digits; flip tiles use 1.5dp charcoal bezel, brighter specular gradients, 1.5dp edge-to-edge hinge line, compact 5x10dp metallic pins.
+- Quick Settings: container min height 58dp with 6dp vertical padding; 5 weighted 46dp tactile buttons (8dp radius, dark-metal gradient, top specular edge) with centered 20dp icons and 22x3.5dp LED bars (active #8BC34A / inactive #2C3035).
+- Wallpaper/pager: disabled HorizontalPager overscroll tint to remove green edge haze; carbon weave remains pure dark charcoal edge-to-edge and Leap view unchanged.
+
 ## v1.7.1 (2026-12-31) - versionCode 17
 
 - Default home panel: startup uses a loading gate so the persisted home panel opens without a visible page-3 jump (clamped 0-6).

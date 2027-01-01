@@ -51,16 +51,18 @@ fun SenseQuickSettingsWidget(modifier: Modifier = Modifier) {
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(8.dp)
+                .heightIn(min = 58.dp)
                 .clip(RoundedCornerShape(12.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF262A2F), Color(0xFF141619))))
                 .border(1.dp, Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x10FFFFFF))), RoundedCornerShape(12.dp))
-                .padding(horizontal = 8.dp, vertical = 10.dp)
+                .padding(horizontal = 8.dp, vertical = 6.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceEvenly
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                QuickToggle("Wi-Fi", Icons.Rounded.Wifi, active = wifiActive) {
+                QuickToggle("Wi-Fi", Icons.Rounded.Wifi, active = wifiActive, modifier = Modifier.weight(1f)) {
                     try {
                         context.startActivity(Intent(Settings.Panel.ACTION_WIFI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     } catch (_: Exception) {
@@ -68,16 +70,16 @@ fun SenseQuickSettingsWidget(modifier: Modifier = Modifier) {
                     }
                     wifiActive = !wifiActive
                 }
-                QuickToggle("Bluetooth", Icons.Rounded.Bluetooth, active = false) {
+                QuickToggle("Bluetooth", Icons.Rounded.Bluetooth, active = false, modifier = Modifier.weight(1f)) {
                     try { context.startActivity(Intent(Settings.ACTION_BLUETOOTH_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
                 }
-                QuickToggle("Flashlight", Icons.Rounded.FlashlightOn, active = flashlightOn) {
+                QuickToggle("Flashlight", Icons.Rounded.FlashlightOn, active = flashlightOn, modifier = Modifier.weight(1f)) {
                     flashlightOn = toggleFlashlight(context, !flashlightOn)
                 }
-                QuickToggle("Brightness", Icons.Rounded.BrightnessHigh, active = false) {
+                QuickToggle("Brightness", Icons.Rounded.BrightnessHigh, active = false, modifier = Modifier.weight(1f)) {
                     try { context.startActivity(Intent(Settings.ACTION_DISPLAY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
                 }
-                QuickToggle("Volume", Icons.Rounded.VolumeUp, active = false) {
+                QuickToggle("Volume", Icons.Rounded.VolumeUp, active = false, modifier = Modifier.weight(1f)) {
                     try { context.startActivity(Intent(Settings.ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
                 }
             }
@@ -86,36 +88,37 @@ fun SenseQuickSettingsWidget(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun QuickToggle(label: String, icon: ImageVector, active: Boolean, onClick: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.clickable(onClick = onClick).padding(horizontal = 2.dp, vertical = 2.dp)) {
+private fun QuickToggle(
+    label: String,
+    icon: ImageVector,
+    active: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = modifier
+            .height(46.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF34383E), Color(0xFF1C1E22))))
+            .border(1.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x10FFFFFF))), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            icon,
+            contentDescription = label,
+            tint = Color(0xFFFFFFFF),
+            modifier = Modifier.size(20.dp)
+        )
+        // Signature LED bar
         Box(
             modifier = Modifier
-                .size(46.dp)
-                .shadow(4.dp, RoundedCornerShape(10.dp), clip = false)
-                .clip(RoundedCornerShape(10.dp))
-                .background(
-                    Brush.verticalGradient(
-                        if (active) listOf(Color(0xFF6A6F76), Color(0xFF3A3F46), Color(0xFF2A2E34))
-                        else listOf(Color(0xFF5A5F66), Color(0xFF34383E), Color(0xFF23272D))
-                    )
-                )
-                .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x11FFFFFF))), RoundedCornerShape(10.dp)),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(icon, contentDescription = label, tint = Color(0xFFF6F6F6), modifier = Modifier.size(22.dp))
-            // Signature green LED bar
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .padding(bottom = 4.dp)
-                    .size(width = 26.dp, height = 4.dp)
-                    .clip(RoundedCornerShape(2.dp))
-                    .background(if (active) Color(0xFF8BC34A) else Color(0xFF2C3035))
-                    .then(if (active) Modifier.shadow(6.dp, RoundedCornerShape(2.dp), ambientColor = Color(0xCC8BC34A), spotColor = Color(0xCC8BC34A)) else Modifier)
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(label, color = Color(0xFFE8E8E8), fontSize = 9.sp, maxLines = 1)
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 4.dp)
+                .size(width = 22.dp, height = 3.5.dp)
+                .clip(RoundedCornerShape(2.dp))
+                .background(if (active) Color(0xFF8BC34A) else Color(0xFF2C3035))
+        )
     }
 }
 

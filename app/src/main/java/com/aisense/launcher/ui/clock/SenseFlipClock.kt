@@ -288,12 +288,12 @@ fun SenseFlipClock(
                 }
             }
 
-            // Center-bottom weather artwork (anchored BottomCenter, shifted slightly right)
+            // Weather artwork anchored to bottom-right quadrant of minutes tile area
             Box(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .offset(x = 12.dp, y = (-26).dp)
-                    .size(width = 78.dp, height = 78.dp)
+                    .align(Alignment.BottomEnd)
+                    .offset(x = (-64).dp, y = (-22).dp)
+                    .size(width = 104.dp, height = 76.dp)
                     .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick)
             ) {
                 Canvas(Modifier.fillMaxSize()) {
@@ -401,8 +401,8 @@ private fun FlipCard(
             .heightIn(min = 100.dp, max = 126.dp)
             .shadow(10.dp, cardShape, clip = false)
             .clip(cardShape)
-            .background(Color(0x66000000))
-            .padding(1.dp)
+            .background(Color(0xFF26292E))
+            .padding(1.5.dp)
     ) {
         // Static base showing the appropriate halves
         FlipCardStatic(
@@ -477,33 +477,16 @@ private fun FlipCard(
         // Hinge line & pins overlay
         Canvas(Modifier.fillMaxSize()) {
             val hingeY = size.height / 2f
-            // dark mechanical split line
+            // razor-sharp center split line, edge-to-edge across digits
             drawRect(
                 color = Color(0x33000000),
-                topLeft = Offset(0f, hingeY - 1.dp.toPx()),
-                size = Size(size.width, 2.dp.toPx())
-            )
-            // subtle highlight below hinge
-            drawRect(
-                color = Color(0x33FFFFFF),
-                topLeft = Offset(8.dp.toPx(), hingeY + 1.dp.toPx()),
-                size = Size(size.width - 16.dp.toPx(), 1.dp.toPx())
+                topLeft = Offset(0f, hingeY - 0.75.dp.toPx()),
+                size = Size(size.width, 1.5.dp.toPx())
             )
 
-            // Left/right metallic hinge brackets
-            drawHingePin(Offset(8.dp.toPx(), hingeY))
-            drawHingePin(Offset(size.width - 8.dp.toPx(), hingeY))
-        }
-
-        // Center seam shadow line across numerals
-        Canvas(Modifier.fillMaxSize()) {
-            val y = size.height / 2f
-            drawLine(
-                color = Color(0x33000000),
-                start = Offset(10.dp.toPx(), y),
-                end = Offset(size.width - 10.dp.toPx(), y),
-                strokeWidth = 1f
-            )
+            // Left/right metallic hinge pins (compact, outer edges)
+            drawHingePin(Offset(4.5.dp.toPx(), hingeY))
+            drawHingePin(Offset(size.width - 4.5.dp.toPx(), hingeY))
         }
     }
 }
@@ -547,8 +530,8 @@ private fun FlipHalf(
         modifier = modifier
             .clip(shape)
             .background(
-                if (isTop) Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF2F4F7)))
-                else Brush.verticalGradient(listOf(Color(0xFFE8EBEF), Color(0xFFD5D9E0)))
+                if (isTop) Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF7F8FA)))
+                else Brush.verticalGradient(listOf(Color(0xFFE6E9EF), Color(0xFFD5D9E2)))
             )
     ) {
         // Numeral - full size, positioned so seam cuts through middle
@@ -614,18 +597,33 @@ private fun FlipHalf(
 }
 
 private fun DrawScope.drawHingePin(center: Offset) {
-    // metallic cylindrical hinge pin
-    drawCircle(Color(0xFF2A2D31), radius = 5.dp.toPx(), center = center)
-    drawCircle(
-        brush = Brush.linearGradient(
-            listOf(Color(0xFF9AA0A8), Color(0xFF555B61), Color(0xFF3A3F45)),
-            start = Offset(center.x - 4.dp.toPx(), center.y - 4.dp.toPx()),
-            end = Offset(center.x + 4.dp.toPx(), center.y + 4.dp.toPx())
-        ),
-        radius = 4.dp.toPx(),
-        center = center
+    // compact metallic hinge pin: 5.dp wide x 10.dp tall
+    val pinW = 5.dp.toPx()
+    val pinH = 10.dp.toPx()
+    val left = center.x - pinW / 2f
+    val top = center.y - pinH / 2f
+    drawRoundRect(
+        color = Color(0xFF2A2D31),
+        topLeft = Offset(left, top),
+        size = Size(pinW, pinH),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius(pinW / 2f)
     )
-    drawCircle(Color(0x66FFFFFF), radius = 1.5.dp.toPx(), center = Offset(center.x - 1.dp.toPx(), center.y - 1.5.dp.toPx()))
+    drawRoundRect(
+        brush = Brush.linearGradient(
+            listOf(Color(0xFFA3AAB2), Color(0xFF656B72), Color(0xFF3A3F45)),
+            start = Offset(left, top),
+            end = Offset(left + pinW, top + pinH)
+        ),
+        topLeft = Offset(left + 0.5.dp.toPx(), top + 0.5.dp.toPx()),
+        size = Size((pinW - 1.dp.toPx()).coerceAtLeast(1f), (pinH - 1.dp.toPx()).coerceAtLeast(1f)),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius((pinW - 1.dp.toPx()) / 2f)
+    )
+    drawRoundRect(
+        color = Color(0x55FFFFFF),
+        topLeft = Offset(left + 1.dp.toPx(), top + 1.2.dp.toPx()),
+        size = Size((pinW - 2.dp.toPx()).coerceAtLeast(1f), (pinH * 0.28f)),
+        cornerRadius = androidx.compose.ui.geometry.CornerRadius((pinW - 2.dp.toPx()) / 2f)
+    )
 }
 
 

@@ -1,9 +1,9 @@
 {
-  "versionCode": 17,
-  "versionName": "1.7.1",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.7.1.apk",
-  "sha256": "9d9065c26fbb630cac8c13af4d9cc2ee25c7925126c616c0272d71849d7fd183",
+  "versionCode": 18,
+  "versionName": "1.7.2",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.7.2.apk",
+  "sha256": "72b9e2db06925ba62f65178ef5f40162cf8ecf702df259e45fe92c2e84d18167",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.7.1\n\n- Fix default home panel startup jump with a loading gate so the selected panel opens without a visible page-3 flash.\n- Widget resize: visible on-widget resize frame/handle, granular span-based height, and host view/options refresh on resize.\n- Move action labeled as armed drag with explicit hint (vertical-list layout keeps spanX saved but not spatially placed in a 2D grid)."
+  "notes": "AI Sense Launcher v1.7.2\n\n- Dock: taller symmetrical arch (104dp edges / 136dp apex) with specular highlight; All Apps/Phone/Add sit fully inside dock body.\n- Page indicator: curved arc slider mirroring dock curvature, 7dp above highlight, 92% travel mapped by page progress.\n- Clock/weather: 104x76 weather art anchored bottom-end overlapping minutes tile quadrant; flip tiles get 1.5dp bezel, brighter specular faces, 1.5dp hinge line, compact hinge pins.\n- Quick Settings: 58dp min container, 46dp weighted tactile buttons with centered 20dp icons and 22x3.5dp LED bars.\n- Wallpaper/pager: overscroll edge tint removed so carbon weave stays pure dark charcoal edge-to-edge."
 }
