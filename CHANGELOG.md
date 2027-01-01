@@ -1,5 +1,9 @@
 ﻿# Changelog
 
+## v1.5.9 (2026-12-31) - versionCode 14
+
+- Clock flip fix: pass reduced-motion flag to hour/minute FlipCard calls (instant snap when animator duration scale is 0). Retune to 130ms fold + 170ms eased settle (300ms/flip) with 3 visible unlock flips spaced 0/150/450ms for ~750ms total and real-time reconcile.
+
 ## v1.5.8 (2026-12-31) - versionCode 13
 
 - Add-to-Home quick menu: long-press empty home area (and dock plus) opens a Sense-styled quick menu with Widgets/Wallpaper/Scene/Settings actions that open Personalize on the matching tab.

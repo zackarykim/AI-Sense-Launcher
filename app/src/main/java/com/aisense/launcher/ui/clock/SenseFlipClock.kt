@@ -138,24 +138,24 @@ fun SenseFlipClock(
         val minAlt1 = minuteString(minAlt1Cal)
         val minAlt2 = minuteString(minAlt2Cal)
 
-        // Total ~750ms: 3 flips x ~250ms spacing.
-        // Flip 1 (hour)
+        // Total ~750ms: 3 visible flips (130ms fold + 170ms settle = 300ms each).
+        // Flip 1 (hour) starts at 0ms.
         prevHour = if (displayHour == realHour) hourAlt else displayHour
         displayHour = realHour
         hourFlipTrigger++
-        delay(250)
+        delay(150)
 
-        // Flip 2 (minute)
+        // Flip 2 (minute) starts at 150ms (overlaps hour settle on different card).
         prevMinute = if (displayMinute == minAlt2) minAlt1 else minAlt2
         displayMinute = minAlt2
         minuteFlipTrigger++
-        delay(250)
+        delay(300)
 
-        // Flip 3 (minute) lands on real minute
+        // Flip 3 (minute) starts at 450ms after flip 2 completes; lands on real minute.
         prevMinute = minAlt2
         displayMinute = realMinute
         minuteFlipTrigger++
-        delay(260)
+        delay(300)
 
         // Reconcile to current real time (timezone/time change/unlock boundary).
         val finalCal = Calendar.getInstance()
@@ -319,6 +319,7 @@ fun SenseFlipClock(
                 newValue = displayHour,
                 flipTrigger = hourFlipTrigger,
                 amPm = amPm,
+                reduceMotion = reduceMotion,
                 modifier = Modifier
                     .width(136.dp)
                     .height(112.dp)
@@ -331,6 +332,7 @@ fun SenseFlipClock(
                 newValue = displayMinute,
                 flipTrigger = minuteFlipTrigger,
                 amPm = null,
+                reduceMotion = reduceMotion,
                 modifier = Modifier
                     .width(136.dp)
                     .height(112.dp)
@@ -384,8 +386,8 @@ private fun FlipCard(
         }
         flipping = true
         anim.snapTo(0f)
-        // Fold top half down (80ms) then settle (170ms eased) = 250ms/flip; 3 flips ~750ms.
-        anim.animateTo(-90f, animationSpec = tween(80, easing = FastOutSlowInEasing))
+        // Fold top half down (130ms) then settle (170ms eased) = 300ms/flip.
+        anim.animateTo(-90f, animationSpec = tween(130, easing = FastOutSlowInEasing))
         anim.snapTo(90f)
         anim.animateTo(0f, animationSpec = tween(170, easing = androidx.compose.animation.core.EaseOutCubic))
         settledOld = newValue

@@ -1,9 +1,9 @@
 {
-  "versionCode": 13,
-  "versionName": "1.5.8",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.8.apk",
-  "sha256": "2debe920d954c0273e59b3ad1d034053ee84d301b5f8943164dc72107fc871df",
+  "versionCode": 14,
+  "versionName": "1.5.9",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.5.9.apk",
+  "sha256": "f8f1c9949ade6de023f8d65f8c83817e18d8b87044aa7ec57dd27c86c7f69e23",
   "publishedAt": "2026-12-31",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.5.8\n\n- Add-to-Home quick menu: long-press empty home area (or dock plus) opens a Sense-styled quick menu for Widgets, Wallpaper, Scene, and Settings.\n- Clock flip follow-up: settle tuned to 170ms eased with 3-flip unlock total ~750ms, and reduced motion snaps digits instantly (no flip animation)."
+  "notes": "AI Sense Launcher v1.5.9\n\n- Clock flip fix: wires reduced-motion to clock flips (instant digit snap when animator duration scale is 0) and retunes flip timing to 130ms fold + 170ms eased settle with 3 visible unlock flips totaling ~750ms."
 }
