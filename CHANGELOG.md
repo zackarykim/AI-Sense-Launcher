@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.14 (2027-01-01) - versionCode 33
+
+- B1 fix (UAT): Agenda widget formats non-all-day event start/end times correctly (all-day label unchanged).
+- Includes v1.8.13: Sense-style Agenda widget and Search bar widget.
+
 ## v1.8.13 (2027-01-01) - versionCode 32
 
 - New (P1): Sense-style Agenda widget (2x4/4x2) showing upcoming calendar events grouped by day (title/time/location). Tap event opens event; tap header opens calendar. READ_CALENDAR permission handled with clear CTA/fallback (no crash).

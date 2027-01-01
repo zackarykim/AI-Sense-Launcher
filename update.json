@@ -1,9 +1,9 @@
 {
-  "versionCode": 32,
-  "versionName": "1.8.13",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.13.apk",
-  "sha256": "0cf0fefb6c8de012317403ab30154265aeb5f6da97544962d8fc1acbe355c03f",
+  "versionCode": 33,
+  "versionName": "1.8.14",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.14.apk",
+  "sha256": "9e0c3b8883c2f31205232d15f9cf4b8f06f46134fec35adce860323073a765e1",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.13\n\n- New: Sense-style Agenda widget (upcoming calendar events grouped by day, permission CTA/fallback, tap event/header opens calendar).\n- New: Sense-style Search bar widget (4x1, tap opens global/web search safely; no keyboard focus on home).\n- Polish: minor drag/drop feel tuning (kept correctness/persistence)."
+  "notes": "AI Sense Launcher v1.8.14\n\n- B1 fix: Agenda widget now shows formatted start/end times for non-all-day events (all-day unchanged).\n- Includes v1.8.13 Agenda/Search widgets."
 }

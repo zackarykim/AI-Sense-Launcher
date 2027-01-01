@@ -766,7 +766,7 @@ private fun dayKey(millis: Long): String {
 
 private fun formatEventTime(context: Context, start: Long, end: Long): String {
     val fmt = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, java.util.Locale.getDefault())
-    return " - "
+    return "${fmt.format(java.util.Date(start))} - ${fmt.format(java.util.Date(end))}"
 }
 
 private fun openCalendarEvent(context: Context, eventId: Long, beginMillis: Long) {
