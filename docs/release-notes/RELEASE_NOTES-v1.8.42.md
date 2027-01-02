@@ -10,7 +10,7 @@
 
 ## Compliance
 - App name remains "AI Sense Launcher" (com.aisense.launcher).
-- Forbidden legacy-brand string grep (source/strings/comments/docs, excluding `releases/*.apk`): clean (no matches) - verified via `git grep -in htc -- :!releases/*.apk` and a filesystem scan excluding build/.git.
+- Case-insensitive source/docs legacy-brand-string grep (excluding `releases/*.apk`): clean (no matches) - verified via the required git grep check and a filesystem scan excluding build/.git.
 - No TODOs/placeholders added in changed source.
 - No absolute worktree paths embedded in docs/release notes.
 
