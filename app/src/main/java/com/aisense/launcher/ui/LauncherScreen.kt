@@ -2486,50 +2486,129 @@ dockPhoneDropTarget = false
         val pendingDrop = pendingFolderDrop
         if (pendingDrop != null) {
             val (draggedItem, existing, target) = pendingDrop
-            androidx.compose.material3.AlertDialog(
-                onDismissRequest = { pendingFolderDrop = null },
-                title = { Text("Create folder") },
-                text = {
-                    Column {
-                        Text("Name the folder for ${draggedItem.title} and ${existing.title}")
+            BackHandler { pendingFolderDrop = null }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0x99000000))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) { pendingFolderDrop = null },
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    modifier = Modifier
+                        .padding(horizontal = 24.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xEE2B2F36), Color(0xF2181B20), Color(0xF2101215))
+                            )
+                        )
+                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) { /* consume clicks inside panel */ }
+                ) {
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Create folder", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.width(96.dp).height(2.dp).background(Color(0xFF7DBA2F)))
+                        Spacer(Modifier.height(12.dp))
+                        Text(
+                            "Name the folder for ${draggedItem.title} and ${existing.title}",
+                            color = Color(0xFFC8CDD4),
+                            fontSize = 13.sp
+                        )
                         Spacer(Modifier.height(8.dp))
-                        androidx.compose.material3.OutlinedTextField(
+                        OutlinedTextField(
                             value = pendingFolderName,
                             onValueChange = { pendingFolderName = it },
                             singleLine = true,
-                            label = { Text("Folder name") }
+                            label = { Text("Folder name") },
+                            shape = RoundedCornerShape(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White,
+                                unfocusedTextColor = Color.White,
+                                focusedBorderColor = SenseColors.SenseGreen,
+                                unfocusedBorderColor = Color(0xFF666666),
+                                focusedLabelColor = SenseColors.SenseGreen,
+                                unfocusedLabelColor = Color(0xFFAAAAAA),
+                                cursorColor = SenseColors.SenseGreen
+                            )
                         )
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = {
-                        val name = pendingFolderName.ifBlank { "Folder" }
-                        val (col, row) = target
-                        scope.launch(Dispatchers.IO) {
-                            val folderMembers = listOf(
-                                com.aisense.launcher.data.model.FolderMember(existing.title, existing.packageName ?: "", existing.componentName ?: ""),
-                                com.aisense.launcher.data.model.FolderMember(draggedItem.title, draggedItem.packageName ?: "", draggedItem.componentName ?: "")
-                            )
-                            val folder = existing.copy(
-                                type = "folder",
-                                title = name,
-                                packageName = null,
-                                componentName = com.aisense.launcher.data.model.encodeFolderMembers(folderMembers),
-                                appWidgetId = null,
-                                senseWidgetType = null,
-                                spanX = 1,
-                                spanY = 1
-                            )
-                            app.database.workspaceDao().upsert(folder)
-                            app.database.workspaceDao().deleteById(draggedItem.id)
+                        Spacer(Modifier.height(16.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 44.dp)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) { pendingFolderDrop = null }
+                                    .padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "Cancel",
+                                    color = Color(0xFFD8DDE3),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Spacer(Modifier.width(8.dp))
+                            Box(
+                                modifier = Modifier
+                                    .heightIn(min = 44.dp)
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null
+                                    ) {
+                                        val name = pendingFolderName.ifBlank { "Folder" }
+                                        val (col, row) = target
+                                        scope.launch(Dispatchers.IO) {
+                                            val folderMembers = listOf(
+                                                com.aisense.launcher.data.model.FolderMember(existing.title, existing.packageName ?: "", existing.componentName ?: ""),
+                                                com.aisense.launcher.data.model.FolderMember(draggedItem.title, draggedItem.packageName ?: "", draggedItem.componentName ?: "")
+                                            )
+                                            val folder = existing.copy(
+                                                type = "folder",
+                                                title = name,
+                                                packageName = null,
+                                                componentName = com.aisense.launcher.data.model.encodeFolderMembers(folderMembers),
+                                                appWidgetId = null,
+                                                senseWidgetType = null,
+                                                spanX = 1,
+                                                spanY = 1
+                                            )
+                                            app.database.workspaceDao().upsert(folder)
+                                            app.database.workspaceDao().deleteById(draggedItem.id)
+                                        }
+                                        pendingFolderDrop = null
+                                    }
+                                    .padding(horizontal = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    "Create",
+                                    color = Color(0xFFA6D84A),
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
                         }
-                        pendingFolderDrop = null
-                    }) { Text("Create") }
-                },
-                dismissButton = {
-                    TextButton(onClick = { pendingFolderDrop = null }) { Text("Cancel") }
+                    }
                 }
-            )
+            }
         }
 
         // Folder popup (Sense-styled, animated)

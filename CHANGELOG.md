@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.40 (2027-01-02) - versionCode 59
+
+- P1 "Create folder" dialog Sense 2.1 chrome parity (LauncherScreen): replaced the default Material3 AlertDialog with a custom Sense-styled centered dialog. Full-screen dim backdrop #99000000 (tap dismiss = cancel), panel 16dp radius smoked-glass fill #EE2B2F36 -> #F2181B20 -> #F2101215, 1dp #66FFFFFF border, #22FFFFFF inner top highlight, 24dp outer margin. Title "Create folder" 20sp bold white with 96dp 2dp #7DBA2F accent underline. Body text 13sp #C8CDD4. Folder name OutlinedTextField keeps white/green focus colors with 10dp radius and "Folder name" label. Actions row right-aligned: "Cancel" (#D8DDE3, 14sp semibold) and "Create" (#A6D84A, 14sp semibold), 44dp min tap height. Existing create/cancel behavior and folder-member encoding unchanged; no clipping at 360dp width; keyboard/input behavior remains usable; no animation.
+- P2 Drawer search field leading icon + clear action parity (SenseAppDrawer): added leading 16dp search icon (tint #BBDDE3E8) with 8dp start padding and 8dp gap to text, plus trailing 16dp clear "X" button (tint #D8DDE3, 32dp touch target) shown only when query is non-empty; tap clears query with harmless focus behavior. Kept existing 34dp pill (fill #22FFFFFF, 1dp #55FFFFFF stroke), hint "Search" 13sp #BBDDE3E8, white text/cursor, and weight(1f) layout. No layout overlap with title or grid/list toggle at 360dp width; no search filtering regression; no animation.
+
 ## v1.8.39 (2027-01-02) - versionCode 58
 
 - P2 Drawer bottom Home pill icon glyph parity (SenseAppDrawer): replaced text chevron "^" with a crisp 16dp white #F0F2F5 home glyph (roof + base canvas path). Pill content is now a horizontal Row (16dp icon + 6dp spacer + "Home" 13sp SemiBold #F0F2F5) centered inside the existing 132dp x 40dp pill. Kept existing onClose behavior, gradient/border/sheens, and pressed overlay; no layout overlap or animation.

@@ -182,27 +182,73 @@ fun SenseAppDrawer(
                         )
                     )
                     Spacer(Modifier.width(10.dp))
-                    Box(
-                        Modifier
+                    Row(
+                        modifier = Modifier
                             .weight(1f)
                             .height(34.dp)
                             .clip(RoundedCornerShape(18.dp))
                             .background(Color(0x22FFFFFF))
                             .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(18.dp))
-                            .padding(horizontal = 12.dp),
-                        contentAlignment = Alignment.CenterStart
+                            .padding(start = 8.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        if (query.isEmpty()) {
-                            Text("Search", color = Color(0xBBDDE3E8), fontSize = 13.sp)
+                        Canvas(Modifier.size(16.dp)) {
+                            val c = Color(0xBBDDE3E8)
+                            val stroke = 1.6.dp.toPx()
+                            val r = size.minDimension * 0.34f
+                            val center = Offset(size.width * 0.44f, size.height * 0.44f)
+                            drawCircle(
+                                color = c,
+                                radius = r,
+                                center = center,
+                                style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke)
+                            )
+                            val handleStart = Offset(center.x + r * 0.72f, center.y + r * 0.72f)
+                            val handleEnd = Offset(size.width * 0.92f, size.height * 0.92f)
+                            drawLine(c, handleStart, handleEnd, strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
                         }
-                        BasicTextField(
-                            value = query,
-                            onValueChange = { query = it },
-                            singleLine = true,
-                            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
-                            cursorBrush = SolidColor(Color.White),
-                            modifier = Modifier.fillMaxWidth()
-                        )
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight(),
+                            contentAlignment = Alignment.CenterStart
+                        ) {
+                            if (query.isEmpty()) {
+                                Text("Search", color = Color(0xBBDDE3E8), fontSize = 13.sp)
+                            }
+                            BasicTextField(
+                                value = query,
+                                onValueChange = { query = it },
+                                singleLine = true,
+                                textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                                cursorBrush = SolidColor(Color.White),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                        if (query.isNotEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .size(32.dp)
+                                    .semantics { contentDescription = "Clear search"; role = Role.Button }
+                                    .clickable(
+                                        interactionSource = remember { MutableInteractionSource() },
+                                        indication = null,
+                                        onClick = { query = "" }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Canvas(Modifier.size(16.dp)) {
+                                    val c = Color(0xFFD8DDE3)
+                                    val stroke = 1.8.dp.toPx()
+                                    val pad = size.minDimension * 0.22f
+                                    drawLine(c, Offset(pad, pad), Offset(size.width - pad, size.height - pad), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                    drawLine(c, Offset(size.width - pad, pad), Offset(pad, size.height - pad), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                }
+                            }
+                        } else {
+                            Spacer(Modifier.width(8.dp))
+                        }
                     }
                     Spacer(Modifier.width(8.dp))
                     val toggleDesc = if (paginated) "Switch to list view" else "Switch to paged view"
