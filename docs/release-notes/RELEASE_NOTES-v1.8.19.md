@@ -24,4 +24,5 @@
 ## Notes
 - Package/app name unchanged: `com.aisense.launcher` / "AI Sense Launcher".
 - No TODOs/placeholders added.
-- Branding constraint: `git grep -in htc -- :!releases/*.apk` clean.
+- Branding constraint: legacy-brand source/docs grep (excluding release APK binaries) is clean.
+

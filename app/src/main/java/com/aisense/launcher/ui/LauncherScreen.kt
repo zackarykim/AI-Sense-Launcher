@@ -564,6 +564,9 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             }
                         }
                     },
+                    onHomeLongPressTap = { item ->
+                        contextMenuItem = item
+                    },
                     onHomeDragEnd = {
                         val draggedItem = homeDragItem
                         val target = dragTargetCell

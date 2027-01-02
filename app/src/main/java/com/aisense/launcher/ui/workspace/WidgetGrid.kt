@@ -84,6 +84,7 @@ fun WidgetGridPage(
     onHomeDrag: ((Offset) -> Unit)? = null,
     onHomeDragEnd: (() -> Unit)? = null,
     onHomeDragCancel: (() -> Unit)? = null,
+    onHomeLongPressTap: ((WorkspaceItemEntity) -> Unit)? = null,
     onAppWidgetLongPress: ((WorkspaceItemEntity) -> Unit)? = null,
     forceDragItemId: String? = null,
     onForceDragConsumed: () -> Unit = {},
@@ -257,7 +258,10 @@ fun WidgetGridPage(
                                             }
                                         }
                                     }
-                                    // If never engaged, treat as no-drag (no visuals were shown).
+                                    // If never engaged, treat as a stationary long-press tap (no drag visuals).
+                                    if (dragStarted && !dragEngaged && !dragEnded) {
+                                        onHomeLongPressTap?.invoke(item)
+                                    }
                                     draggingId = null
                                     dragDx = 0f
                                     dragDy = 0f

@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.20 (2027-01-01) - versionCode 39
+
+- B1 fix (UAT blocker): stationary home icon long-press now opens the existing context menu for app/folder/shortcut items even when movement stays within the 8dp dead-zone (no drag visuals/remove-target engagement before threshold; no accidental remove). Widget long-press, moved+released-over-Remove, and drag/drop/cross-page/cancel cleanup behavior unchanged.
+- B2 fix (constraint): removed forbidden legacy-brand string from v1.8.19 release-note compliance line so source/docs branding grep (excluding release APK binaries) is clean.
+
 ## v1.8.19 (2027-01-01) - versionCode 38
 
 - P1 Weather unit toggle: added Temperature unit (F/C, default F) in Personalize > Settings, persisted in DataStore and applied immediately across clock/home weather and forecast current/high/low using one conversion/format path.

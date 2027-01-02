@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 38,
-  "versionName": "1.8.19",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.19.apk",
-  "sha256": "eedab4714316b5fb37c47a5393c02db7ddefc60d40393b13d1fbb34277635bdf",
+  "versionCode": 39,
+  "versionName": "1.8.20",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.20.apk",
+  "sha256": "7ace5d607544d5b2cf7ed35758741438e40851d30c166d1ffaa28fc3c73b1cb9",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.19\n\n- Weather: added Temperature unit toggle (F/C, default F) in Personalize > Settings; applies immediately and consistently across clock/home weather and forecast values.\n- Weather: forecast sheet shows last-updated time and explicit Refresh with visible idle/loading/success/error state; failed refresh keeps last known data with non-misleading status.\n- Home: empty pages show a subtle pass-through \"Add to home\" hint card that opens the existing add/personalize flow without blocking drag/swipe/pager.\n- Refinement: 8dp dead-zone before drag visuals engage after long-press pickup to reduce jitter (remove/drop rules unchanged)."
+  "notes": "AI Sense Launcher v1.8.20\n\n- Fix: stationary home icon long-press now opens the existing context menu again (8dp drag dead-zone still prevents jitter/remove-target engagement before threshold).\n- Weather: F/C temperature unit toggle (default F), plus forecast last-updated time and explicit Refresh with visible idle/loading/success/error state.\n- Home: empty pages show a subtle pass-through \"Add to home\" hint card that opens the existing add/personalize flow."
 }
