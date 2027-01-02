@@ -188,9 +188,18 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
 
     var isDefaultHome by remember { mutableStateOf(isDefaultHomeApp(context)) }
     var notificationAccessGranted by remember { mutableStateOf(com.aisense.launcher.service.MediaNotificationListener.isAccessEnabled(context)) }
+    var locationPermissionGranted by remember { mutableStateOf(hasLocationPermission(context)) }
+    var contactsPermissionGranted by remember { mutableStateOf(hasRuntimePermission(context, Manifest.permission.READ_CONTACTS)) }
+    var calendarPermissionGranted by remember { mutableStateOf(hasRuntimePermission(context, Manifest.permission.READ_CALENDAR)) }
     var defaultHomePromptDismissed by remember { mutableStateOf(false) }
     val roleRequestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         isDefaultHome = isDefaultHomeApp(context)
+    }
+    fun refreshPermissionStatuses() {
+        notificationAccessGranted = com.aisense.launcher.service.MediaNotificationListener.isAccessEnabled(context)
+        locationPermissionGranted = hasLocationPermission(context)
+        contactsPermissionGranted = hasRuntimePermission(context, Manifest.permission.READ_CONTACTS)
+        calendarPermissionGranted = hasRuntimePermission(context, Manifest.permission.READ_CALENDAR)
     }
     var pendingImportJson by remember { mutableStateOf<String?>(null) }
     var pendingImportPreview by remember { mutableStateOf<com.aisense.launcher.data.persistence.LayoutBackupPreview?>(null) }
@@ -250,18 +259,63 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 isDefaultHome = isDefaultHomeApp(context)
-                notificationAccessGranted = com.aisense.launcher.service.MediaNotificationListener.isAccessEnabled(context)
+                refreshPermissionStatuses()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
+    LaunchedEffect(personalizeOpen) {
+        if (personalizeOpen) refreshPermissionStatuses()
+    }
 
     // Permissions
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { /* refresh weather after grant */ 
+    ) { /* refresh weather after grant */
+        refreshPermissionStatuses()
         scope.launch { weather = loadWeather(app, settings) }
+    }
+
+    var locationPermissionRequested by remember { mutableStateOf(false) }
+    var contactsPermissionRequested by remember { mutableStateOf(false) }
+    var calendarPermissionRequested by remember { mutableStateOf(false) }
+    var pendingPanelPermission by remember { mutableStateOf<String?>(null) }
+    val panelPermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        val pending = pendingPanelPermission
+        refreshPermissionStatuses()
+        val activity = context as? android.app.Activity
+        when (pending) {
+            "location" -> {
+                locationPermissionRequested = true
+                if (!hasLocationPermission(context)) {
+                    val showRationale = activity?.let {
+                        androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_FINE_LOCATION) ||
+                            androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.ACCESS_COARSE_LOCATION)
+                    } == true
+                    if (!showRationale) openAppSettings(context)
+                } else {
+                    scope.launch { weather = loadWeather(app, settings) }
+                }
+            }
+            "contacts" -> {
+                contactsPermissionRequested = true
+                if (!hasRuntimePermission(context, Manifest.permission.READ_CONTACTS)) {
+                    val showRationale = activity?.let { androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.READ_CONTACTS) } == true
+                    if (!showRationale) openAppSettings(context)
+                }
+            }
+            "calendar" -> {
+                calendarPermissionRequested = true
+                if (!hasRuntimePermission(context, Manifest.permission.READ_CALENDAR)) {
+                    val showRationale = activity?.let { androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.READ_CALENDAR) } == true
+                    if (!showRationale) openAppSettings(context)
+                }
+            }
+        }
+        pendingPanelPermission = null
     }
 
     LaunchedEffect(Unit) {
@@ -857,8 +911,19 @@ dockPhoneDropTarget = false
                     }
                 },
                 onSwapPages = { a, b ->
-                    scope.launch(Dispatchers.IO) {
-                        swapPagesInDb(app.database, a, b)
+                    scope.launch {
+                        val oldDefault = app.settings.getDefaultHomePage()
+                        val newDefault = when (oldDefault) {
+                            a -> b
+                            b -> a
+                            else -> oldDefault
+                        }
+                        withContext(Dispatchers.IO) {
+                            swapPagesInDb(app.database, a, b)
+                        }
+                        if (newDefault != oldDefault) {
+                            app.settings.setDefaultHomePage(newDefault.coerceIn(0, (pageCount - 1).coerceAtLeast(0)))
+                        }
                     }
                 },
                 onAddPage = {
@@ -872,6 +937,12 @@ dockPhoneDropTarget = false
                         scope.launch {
                             val removed = page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
                             val newCount = (pageCount - 1).coerceAtLeast(1)
+                            val oldDefault = app.settings.getDefaultHomePage()
+                            val adjustedDefault = when {
+                                oldDefault == removed -> (removed - 1).coerceIn(0, (newCount - 1).coerceAtLeast(0))
+                                oldDefault > removed -> (oldDefault - 1).coerceIn(0, (newCount - 1).coerceAtLeast(0))
+                                else -> oldDefault.coerceIn(0, (newCount - 1).coerceAtLeast(0))
+                            }
                             withContext(Dispatchers.IO) {
                                 val db = app.database
                                 val all = db.workspaceDao().getAll()
@@ -881,11 +952,15 @@ dockPhoneDropTarget = false
                                 }
                             }
                             app.settings.setPageCount(newCount)
+                            app.settings.setDefaultHomePage(adjustedDefault)
                             val target = (removed - 1).coerceIn(0, (newCount - 1).coerceAtLeast(0))
                             pagerState.scrollToPage(target)
                             showLeap = false
                         }
                     }
+                },
+                onSetDefaultHomePage = { page ->
+                    scope.launch { app.settings.setDefaultHomePage(page.coerceIn(0, (pageCount - 1).coerceAtLeast(0))) }
                 },
                 onDismiss = { showLeap = false }
             ) { page ->
@@ -1735,6 +1810,26 @@ dockPhoneDropTarget = false
                 onToggleShowIconLabels = { scope.launch { app.settings.set(SettingsKeys.SHOW_ICON_LABELS, !settings.showIconLabels) } },
                 notificationAccessGranted = notificationAccessGranted,
                 onRequestNotificationAccess = { com.aisense.launcher.service.MediaNotificationListener.openAccessSettings(context) },
+                locationGranted = locationPermissionGranted,
+                contactsGranted = contactsPermissionGranted,
+                calendarGranted = calendarPermissionGranted,
+                locationPermanentlyDenied = isPermissionPermanentlyDenied(context, Manifest.permission.ACCESS_FINE_LOCATION, locationPermissionRequested) &&
+                    isPermissionPermanentlyDenied(context, Manifest.permission.ACCESS_COARSE_LOCATION, locationPermissionRequested),
+                contactsPermanentlyDenied = isPermissionPermanentlyDenied(context, Manifest.permission.READ_CONTACTS, contactsPermissionRequested),
+                calendarPermanentlyDenied = isPermissionPermanentlyDenied(context, Manifest.permission.READ_CALENDAR, calendarPermissionRequested),
+                onRequestLocationPermission = {
+                    pendingPanelPermission = "location"
+                    panelPermissionLauncher.launch(arrayOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION))
+                },
+                onRequestContactsPermission = {
+                    pendingPanelPermission = "contacts"
+                    panelPermissionLauncher.launch(arrayOf(Manifest.permission.READ_CONTACTS))
+                },
+                onRequestCalendarPermission = {
+                    pendingPanelPermission = "calendar"
+                    panelPermissionLauncher.launch(arrayOf(Manifest.permission.READ_CALENDAR))
+                },
+                onOpenAppSettings = { openAppSettings(context) },
                 onRequestDefaultHome = { requestDefaultHome(context, roleRequestLauncher) },
                 isDefaultHome = isDefaultHome,
                 onUnhideApp = { comp ->
@@ -2806,6 +2901,38 @@ private fun openAppInfoOrUninstall(context: android.content.Context, packageName
 
 private fun haptic(view: android.view.View, enabled: Boolean) {
     if (enabled) view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+}
+
+private fun hasRuntimePermission(context: android.content.Context, permission: String): Boolean {
+    return ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
+}
+
+private fun hasLocationPermission(context: android.content.Context): Boolean {
+    return hasRuntimePermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ||
+        hasRuntimePermission(context, Manifest.permission.ACCESS_COARSE_LOCATION)
+}
+
+private fun openAppSettings(context: android.content.Context) {
+    try {
+        val details = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = android.net.Uri.fromParts("package", context.packageName, null)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        context.startActivity(details)
+    } catch (_: Exception) {
+        Toast.makeText(context, "Unable to open app settings", Toast.LENGTH_SHORT).show()
+    }
+}
+
+private fun shouldShowPermissionRationale(context: android.content.Context, permission: String): Boolean {
+    val activity = context as? android.app.Activity ?: return false
+    return androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(activity, permission)
+}
+
+private fun isPermissionPermanentlyDenied(context: android.content.Context, permission: String, wasRequested: Boolean): Boolean {
+    if (hasRuntimePermission(context, permission)) return false
+    if (!wasRequested) return false
+    return !shouldShowPermissionRationale(context, permission)
 }
 
 

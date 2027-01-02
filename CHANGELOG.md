@@ -1,5 +1,9 @@
-﻿# Changelog
+# Changelog
 
+## v1.8.23 (2027-01-01) - versionCode 42
+
+- P1 Permissions & access panel (Personalize > Settings): shows status rows for Location, Contacts, Calendar, and Notification access with short Sense-styled descriptions, current status (Granted/Not granted), and a single action button per row. Runtime permissions (Location/Contacts/Calendar) prompt only on user tap when not granted; if already granted or permanently denied, the action opens app settings. Notification access opens the notification listener settings screen. Status refreshes when the sheet opens/resumes. No permission prompts on app startup because of this panel; missing/denied permissions keep existing safe fallbacks.
+- P2 Leap page management clarity: each Leap page shows a clear Page label and a Home badge on the current default home page. A selected non-home page exposes an explicit Set as home action. Home selection updates immediately and persists, and default-home index is normalized safely after page reorder/delete (no crash on edge page counts). Page reorder/add/remove/tap-to-open behavior unchanged.
 ## v1.8.22 (2027-01-01) - versionCode 41
 
 - P1 Auto-clean home items on uninstall: manifest-registered receiver listens for ACTION_PACKAGE_REMOVED (ignores EXTRA_REPLACING updates/replacements and malformed/missing package data), then removes matching app/shortcut workspace items and matching folder members for that package across active workspace and scene snapshots. Empty folders are removed safely; remaining folders keep layout/members. Cleanup is idempotent and runs off the main thread via goAsync + IO coroutine (no ANR/crash). Home state refreshes via existing Room Flow observation.

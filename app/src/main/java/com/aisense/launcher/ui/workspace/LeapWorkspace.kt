@@ -44,6 +44,7 @@ fun LeapWorkspace(
     onSwapPages: (Int, Int) -> Unit,
     onAddPage: () -> Unit = {},
     onRemovePage: (Int) -> Unit = {},
+    onSetDefaultHomePage: (Int) -> Unit = {},
     onDismiss: () -> Unit,
     pageContent: @Composable (page: Int) -> Unit
 ) {
@@ -69,6 +70,13 @@ fun LeapWorkspace(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text("LEAP VIEW", color = Color(0xCCFFFFFF), fontSize = 14.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+            val safeDefaultHome = defaultHomePage.coerceIn(0, (pageCount - 1).coerceAtLeast(0))
+            Text(
+                "Home: Page ${safeDefaultHome + 1}",
+                color = if (currentPage == safeDefaultHome) SenseColors.SenseGreen else Color(0xFFBBBBBB),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (canAddPage) {
                     Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF3A3F46)).clickable { onAddPage() }.padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -78,6 +86,11 @@ fun LeapWorkspace(
                 if (canRemovePage) {
                     Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF5A2E2E)).clickable { onRemovePage(currentPage) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Text("Remove current", color = Color(0xFFFFD7D7), fontSize = 12.sp)
+                    }
+                }
+                if (currentPage != safeDefaultHome) {
+                    Box(Modifier.clip(RoundedCornerShape(8.dp)).background(SenseColors.SenseGreenDark).clickable { onSetDefaultHomePage(currentPage) }.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                        Text("Set as home", color = Color.White, fontSize = 12.sp)
                     }
                 }
             }
@@ -175,20 +188,28 @@ fun LeapWorkspace(
                                 }
                             }
                             Text(
-                                "Screen ${page + 1}",
+                                "Page ${page + 1}",
                                 color = if (isActive) SenseColors.SenseGreen else Color(0xEEFFFFFF),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
                             )
-                            if (page == defaultHomePage.coerceIn(0, pageCount - 1)) {
-                                Text(
-                                    "HOME",
-                                    color = SenseColors.SenseGreen,
-                                    fontSize = 9.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.align(Alignment.BottomStart).padding(4.dp)
-                                )
+                            if (page == safeDefaultHome) {
+                                Box(
+                                    Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(4.dp)
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(SenseColors.SenseGreenDark)
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        "Home",
+                                        color = Color.White,
+                                        fontSize = 9.sp,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                }
                             }
                             if (isActive) Text("*", color = SenseColors.SenseGreen, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
                         }

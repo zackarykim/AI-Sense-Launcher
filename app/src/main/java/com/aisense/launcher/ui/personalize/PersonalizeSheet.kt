@@ -72,6 +72,16 @@ fun PersonalizeSheet(
     onToggleShowIconLabels: () -> Unit,
     notificationAccessGranted: Boolean,
     onRequestNotificationAccess: () -> Unit,
+    locationGranted: Boolean = false,
+    contactsGranted: Boolean = false,
+    calendarGranted: Boolean = false,
+    locationPermanentlyDenied: Boolean = false,
+    contactsPermanentlyDenied: Boolean = false,
+    calendarPermanentlyDenied: Boolean = false,
+    onRequestLocationPermission: () -> Unit = {},
+    onRequestContactsPermission: () -> Unit = {},
+    onRequestCalendarPermission: () -> Unit = {},
+    onOpenAppSettings: () -> Unit = {},
     onRequestDefaultHome: () -> Unit,
     isDefaultHome: Boolean,
     onUnhideApp: (String) -> Unit = {},
@@ -140,7 +150,45 @@ fun PersonalizeSheet(
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene, onRenameScene)
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper, onSetWallpaperDim)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, onAddFolder, onAddAndroidShortcut, apps)
-                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleSwipeUpDrawer, onToggleSwipeDownNotifications, onTogglePinchLeap, onToggleIconFrames, onToggleShowIconLabels, notificationAccessGranted, onRequestNotificationAccess, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onSetTempUnit, onUnhideApp, onHideApp, onSetDefaultHomePage, onExportLayout, onImportLayout)
+                3 -> SettingsTab(
+                    settings = settings,
+                    isDefaultHome = isDefaultHome,
+                    hiddenComponentNames = hiddenComponentNames,
+                    allApps = apps,
+                    currentPage = currentPage,
+                    onSetGrid = onSetGrid,
+                    onToggleUnlockWeather = onToggleUnlockWeather,
+                    onToggleClockRollback = onToggleClockRollback,
+                    onToggleSquircle = onToggleSquircle,
+                    onToggleHaptics = onToggleHaptics,
+                    onToggleHomeLocked = onToggleHomeLocked,
+                    onToggleSwipeUpDrawer = onToggleSwipeUpDrawer,
+                    onToggleSwipeDownNotifications = onToggleSwipeDownNotifications,
+                    onTogglePinchLeap = onTogglePinchLeap,
+                    onToggleIconFrames = onToggleIconFrames,
+                    onToggleShowIconLabels = onToggleShowIconLabels,
+                    notificationAccessGranted = notificationAccessGranted,
+                    onRequestNotificationAccess = onRequestNotificationAccess,
+                    locationGranted = locationGranted,
+                    contactsGranted = contactsGranted,
+                    calendarGranted = calendarGranted,
+                    locationPermanentlyDenied = locationPermanentlyDenied,
+                    contactsPermanentlyDenied = contactsPermanentlyDenied,
+                    calendarPermanentlyDenied = calendarPermanentlyDenied,
+                    onRequestLocationPermission = onRequestLocationPermission,
+                    onRequestContactsPermission = onRequestContactsPermission,
+                    onRequestCalendarPermission = onRequestCalendarPermission,
+                    onOpenAppSettings = onOpenAppSettings,
+                    onRequestDefaultHome = onRequestDefaultHome,
+                    onManualCity = onManualCity,
+                    onUseDeviceLocation = onUseDeviceLocation,
+                    onSetTempUnit = onSetTempUnit,
+                    onUnhideApp = onUnhideApp,
+                    onHideApp = onHideApp,
+                    onSetDefaultHomePage = onSetDefaultHomePage,
+                    onExportLayout = onExportLayout,
+                    onImportLayout = onImportLayout
+                )
                 4 -> UpdatesTab(
                     settings = settings,
                     updateCheck = updateCheck,
@@ -482,6 +530,60 @@ private fun SectionLabel(text: String) {
 }
 
 @Composable
+private fun PermissionStatusRow(
+    name: String,
+    description: String,
+    granted: Boolean,
+    permanentlyDenied: Boolean,
+    onGrant: () -> Unit,
+    onOpenSettings: () -> Unit,
+    specialAccess: Boolean = false,
+    available: Boolean = true
+) {
+    val statusText = when {
+        !available -> "Not available"
+        granted -> "Granted"
+        else -> "Not granted"
+    }
+    val statusColor = when {
+        !available -> Color(0xFFAAAAAA)
+        granted -> SenseColors.SenseGreen
+        else -> Color(0xFFFFB74D)
+    }
+    val actionLabel = when {
+        specialAccess -> if (granted) "Manage" else "Enable"
+        granted || permanentlyDenied -> "Open settings"
+        else -> "Grant"
+    }
+    val action: () -> Unit = when {
+        specialAccess -> onOpenSettings
+        granted || permanentlyDenied -> onOpenSettings
+        else -> onGrant
+    }
+
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(Modifier.weight(1f).padding(end = 10.dp)) {
+            Text(name, color = Color.White, fontWeight = FontWeight.SemiBold)
+            Text(description, color = Color(0xFFBBBBBB), fontSize = 11.sp, lineHeight = 14.sp)
+            Spacer(Modifier.height(4.dp))
+            Text(statusText, color = statusColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+        OutlinedButton(
+            onClick = action,
+            colors = ButtonDefaults.outlinedButtonColors(
+                containerColor = if (granted) Color.Transparent else SenseColors.SenseGreenDark
+            ),
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp)
+        ) {
+            Text(actionLabel, color = Color.White, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
 private fun SettingsTab(
     settings: LauncherSettings,
     isDefaultHome: Boolean,
@@ -501,6 +603,16 @@ private fun SettingsTab(
     onToggleShowIconLabels: () -> Unit,
     notificationAccessGranted: Boolean,
     onRequestNotificationAccess: () -> Unit,
+    locationGranted: Boolean,
+    contactsGranted: Boolean,
+    calendarGranted: Boolean,
+    locationPermanentlyDenied: Boolean,
+    contactsPermanentlyDenied: Boolean,
+    calendarPermanentlyDenied: Boolean,
+    onRequestLocationPermission: () -> Unit,
+    onRequestContactsPermission: () -> Unit,
+    onRequestCalendarPermission: () -> Unit,
+    onOpenAppSettings: () -> Unit,
     onRequestDefaultHome: () -> Unit,
     onManualCity: (String) -> Unit,
     onUseDeviceLocation: () -> Unit,
@@ -528,19 +640,62 @@ private fun SettingsTab(
         }
         item { SectionLabel("Default home panel") }
         item {
+            val safeHome = settings.defaultHomePage.coerceIn(0, 6)
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
                     Text("Home panel", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text("Current: Screen ${settings.defaultHomePage + 1} (page ${currentPage + 1} selected)", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+                    Text("Home: Page ${safeHome + 1} • Viewing: Page ${currentPage + 1}", color = Color(0xFFBBBBBB), fontSize = 12.sp)
                 }
                 OutlinedButton(onClick = { onSetDefaultHomePage(currentPage) },
                     colors = ButtonDefaults.outlinedButtonColors(containerColor = SenseColors.SenseGreenDark)) {
-                    Text("Set current", color = Color.White, fontSize = 12.sp)
+                    Text("Set as home", color = Color.White, fontSize = 12.sp)
                 }
             }
+        }
+        item { SectionLabel("Permissions & access") }
+        item {
+            PermissionStatusRow(
+                name = "Location",
+                description = "Used for local weather and location display.",
+                granted = locationGranted,
+                permanentlyDenied = locationPermanentlyDenied,
+                onGrant = onRequestLocationPermission,
+                onOpenSettings = onOpenAppSettings
+            )
+        }
+        item {
+            PermissionStatusRow(
+                name = "Contacts",
+                description = "Used for contact shortcuts and suggestions.",
+                granted = contactsGranted,
+                permanentlyDenied = contactsPermanentlyDenied,
+                onGrant = onRequestContactsPermission,
+                onOpenSettings = onOpenAppSettings
+            )
+        }
+        item {
+            PermissionStatusRow(
+                name = "Calendar",
+                description = "Used for agenda and calendar widgets.",
+                granted = calendarGranted,
+                permanentlyDenied = calendarPermanentlyDenied,
+                onGrant = onRequestCalendarPermission,
+                onOpenSettings = onOpenAppSettings
+            )
+        }
+        item {
+            PermissionStatusRow(
+                name = "Notification access",
+                description = "Used for unread badge counts and media controls.",
+                granted = notificationAccessGranted,
+                permanentlyDenied = false,
+                onGrant = onRequestNotificationAccess,
+                onOpenSettings = onRequestNotificationAccess,
+                specialAccess = true
+            )
         }
         item { ToggleRow("Unlock weather animation", settings.unlockWeather, onToggleUnlockWeather) }
         item { ToggleRow("Clock rollback on unlock", settings.clockRollback, onToggleClockRollback) }
