@@ -11,7 +11,7 @@
 
 ## Artifacts
 - Release APK: `releases/AI-Sense-Launcher-v1.8.23.apk`
-- SHA256: `7a5870d2406a8c5212fa08d598335e389f9d111a7ec4248e40e4c9f09649075d`
+- SHA256: `c0a7c07fcbffec36ff4c6faef54e1b9ef577c81e2d3c31f0483c1ee081b75199`
 
 ## Manual verification notes / smoke
 - Emulator/adb: no connected device/emulator detected (`adb devices` empty). No on-device smoke run in this environment.
