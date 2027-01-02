@@ -75,10 +75,10 @@ fun SenseMusicControllerWidget(modifier: Modifier = Modifier) {
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xD93A3A3A), Color(0xE61A1A1A))))
-            .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(12.dp))
-            .padding(8.dp),
+            .clip(RoundedCornerShape(10.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xD82A2E34), Color(0xEE14171B))))
+            .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp))
+            .padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val openMusicApp = {
@@ -104,10 +104,10 @@ fun SenseMusicControllerWidget(modifier: Modifier = Modifier) {
         // Album art
         Box(
             modifier = Modifier
-                .size(62.dp)
+                .size(60.dp)
                 .clip(RoundedCornerShape(8.dp))
-                .background(Color(0xFF3A3F46))
-                .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(8.dp))
+                .background(Color(0xFF343940))
+                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(8.dp))
                 .clickable { openMusicApp() },
             contentAlignment = Alignment.Center
         ) {
@@ -115,16 +115,16 @@ fun SenseMusicControllerWidget(modifier: Modifier = Modifier) {
             if (bmp != null) {
                 Image(bitmap = bmp.asImageBitmap(), contentDescription = "Album art", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             } else {
-                Text("♪", color = Color(0xFFDDDDDD), fontSize = 24.sp)
+                Text("♫", color = Color(0xFFD8DDE3), fontSize = 22.sp)
             }
         }
 
         Spacer(Modifier.width(10.dp))
 
         Column(Modifier.weight(1f).clickable { openMusicApp() }) {
-            Text(title, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = Color(0xFFFFFFFF), fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(2.dp))
-            Text(artist, color = Color(0xFFBBBBBB), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(artist, color = Color(0xFFC2C8D0), fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (!hasAccess) {
                 Spacer(Modifier.height(4.dp))
                 Text(
@@ -158,19 +158,19 @@ fun SenseMusicControllerWidget(modifier: Modifier = Modifier) {
 private fun TransportButton(symbol: String, highlighted: Boolean = false, onClick: () -> Unit) {
     Box(
         modifier = Modifier
-            .size(36.dp)
-            .clip(RoundedCornerShape(10.dp))
+            .size(34.dp)
+            .clip(RoundedCornerShape(9.dp))
             .background(
                 Brush.verticalGradient(
-                    if (highlighted) listOf(Color(0xFF6A6F76), Color(0xFF3A3F46), Color(0xFF2A2E34))
+                    if (highlighted) listOf(Color(0xFF6A7078), Color(0xFF3D4249), Color(0xFF2A2F35))
                     else listOf(Color(0xFF5A5F66), Color(0xFF34383E), Color(0xFF23272D))
                 )
             )
-            .border(1.dp, Brush.verticalGradient(listOf(Color(0x66FFFFFF), Color(0x11FFFFFF))), RoundedCornerShape(10.dp))
+            .border(1.dp, Brush.verticalGradient(listOf(Color(0x77FFFFFF), Color(0x18FFFFFF))), RoundedCornerShape(9.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
-        Text(symbol, color = if (highlighted) SenseColors.SenseGreen else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(symbol, color = if (highlighted) Color(0xFFA6D84A) else Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
     }
 }
 

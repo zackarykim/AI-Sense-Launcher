@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 60,
-  "versionName": "1.8.41",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.41.apk",
-  "sha256": "0337dc26cb3fee78e9fcf0172222e7730f02f9633e9a0ba112866e3e1e96123e",
+  "versionCode": 61,
+  "versionName": "1.8.42",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.42.apk",
+  "sha256": "d2fd3bbb83659f7241028f303500dc4b3be64c6aeba84090eb0e9779938662c9",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.41\n\n- Home folder icon mini-preview Sense 2.1 parity: 56dp icon plate kept with centered 2x2 preview (6dp inner padding, 2dp spacing). Each mini cell is 19dp (5dp radius) with #2AFFFFFF fill and 0.5dp #33FFFFFF border; app icons render at 16dp centered, empty slots stay subtle. Folder label, open/long-press/drag behavior, and member decoding unchanged.\n- Drawer paged-mode page dots footer parity: full-width 28dp footer strip with 1dp #22FFFFFF top divider and #14000000 background sits directly above the bottom Home dock bar with no extra gap. Dots centered with 4dp gap; active 8dp #A6D84A with 1dp #55FFFFFF stroke, inactive 6dp #66FFFFFF. Pager behavior unchanged."
+  "notes": "AI Sense Launcher v1.8.42\n\n- Quick Settings widget toggle control fidelity: 44dp x 44dp tiles (9dp radius) with Sense 2.1 idle/active gradients and 1dp highlight border. 20dp white icons, 24x3dp LED bar (off #2C3035, on #8BC34A with subtle glow), and 9sp labels with 4dp spacing. Row padding 6dp/8dp; tap actions/intents/flashlight behavior unchanged; no 4x1 clipping.\n- Music controller widget Sense 2.1 control/layout fidelity: smoked-glass 10dp frame (#D82A2E34 -> #EE14171B, 1dp #55FFFFFF border, 10dp padding), 60dp album art with 22sp note placeholder, 13sp/11sp title-artist hierarchy, and 34dp transport buttons (idle/highlighted gradients with #A6D84A play/pause symbol). Notification access prompt and media controls unchanged; no 4x1 overlap."
 }

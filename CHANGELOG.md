@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.42 (2027-01-02) - versionCode 61
+
+- P2 Quick Settings widget toggle control fidelity (ui/widgets/SenseWidgets.kt, SenseQuickSettingsWidget + QuickToggle): toggle tile set to 44dp x 44dp, radius 9dp. Idle gradient #5C6168 -> #35393F -> #24282D; active gradient #6A7078 -> #3D4249 -> #2A2F35. Border 1dp #77FFFFFF (top) -> #18FFFFFF (bottom). Icon 20dp white #F5F5F5 centered. Green LED bar 24dp(w) x 3dp(h), radius 2dp, bottom padding 5dp; off #2C3035, on #8BC34A with subtle glow (shadow/ambient #998BC34A). Label 9sp #E6E6E6 medium, max 1 line, 4dp above-to-label spacing. Row padding horizontal 6dp/vertical 8dp; existing spaced arrangement unchanged. Existing tap actions/intents/flashlight behavior unchanged. No clipping at 4x1 widget width. No behavior regression. No animation.
+- P2 Music controller widget Sense 2.1 control/layout fidelity (ui/widgets/MusicWidget.kt): outer frame rounded 10dp, smoked glass gradient #D82A2E34 -> #EE14171B, border 1dp #55FFFFFF, padding 10dp. Album art 60dp rounded 8dp, bg #343940, border 1dp #66FFFFFF; placeholder note glyph 22sp #D8DDE3. Title 13sp semibold #FFFFFF, artist 11sp #C2C8D0, 2dp gap, maxLines 1 ellipsis. Transport buttons 34dp rounded 9dp. Prev/Next idle gradient #5A5F66 -> #34383E -> #23272D white symbol. Play/Pause highlighted gradient #6A7078 -> #3D4249 -> #2A2F35 with symbol #A6D84A. Border 1dp #77FFFFFF->#18FFFFFF. Notification access prompt/behavior and media control actions unchanged. No text overlap in 4x1 size. No behavior regression. No animation.
+
 ## v1.8.41 (2027-01-02) - versionCode 60
 
 - P1 Home folder icon mini-preview Sense 2.1 parity (WidgetGrid FolderShortcut): kept 56dp SenseIconPlate frame and centered the 2x2 preview with 6dp inner padding. Preview uses 2dp spacing and 19dp mini cells (5dp radius) with #2AFFFFFF fill and 0.5dp #33FFFFFF border. Existing app icon renders at 16dp centered (FIT_CENTER); empty slots remain subtle with no letter fallback. Folder label below remains unchanged. Folder open/long-press/drag behavior and member decoding unchanged; no clipping; no animation.

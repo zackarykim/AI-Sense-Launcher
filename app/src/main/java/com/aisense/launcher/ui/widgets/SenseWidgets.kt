@@ -116,7 +116,7 @@ fun SenseQuickSettingsWidget(modifier: Modifier = Modifier) {
                 .clip(RoundedCornerShape(12.dp))
                 .background(Brush.verticalGradient(listOf(Color(0xFF262A2F), Color(0xFF141619))))
                 .border(1.dp, Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x10FFFFFF))), RoundedCornerShape(12.dp))
-                .padding(horizontal = 8.dp, vertical = 6.dp)
+                .padding(horizontal = 6.dp, vertical = 8.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -159,29 +159,59 @@ private fun QuickToggle(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Box(
-        modifier = modifier
-            .height(46.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xFF34383E), Color(0xFF1C1E22))))
-            .border(1.dp, Brush.verticalGradient(listOf(Color(0x4DFFFFFF), Color(0x10FFFFFF))), RoundedCornerShape(8.dp))
-            .clickable(onClick = onClick),
-        contentAlignment = Alignment.Center
+    Column(
+        modifier = modifier.clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Icon(
-            icon,
-            contentDescription = label,
-            tint = Color(0xFFFFFFFF),
-            modifier = Modifier.size(20.dp)
-        )
-        // Signature LED bar
         Box(
             modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = 4.dp)
-                .size(width = 22.dp, height = 3.5.dp)
-                .clip(RoundedCornerShape(2.dp))
-                .background(if (active) Color(0xFF8BC34A) else Color(0xFF2C3035))
+                .size(44.dp)
+                .background(
+                    Brush.verticalGradient(
+                        if (active) listOf(Color(0xFF6A7078), Color(0xFF3D4249), Color(0xFF2A2F35))
+                        else listOf(Color(0xFF5C6168), Color(0xFF35393F), Color(0xFF24282D))
+                    ),
+                    RoundedCornerShape(9.dp)
+                )
+                .border(
+                    1.dp,
+                    Brush.verticalGradient(listOf(Color(0x77FFFFFF), Color(0x18FFFFFF))),
+                    RoundedCornerShape(9.dp)
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                icon,
+                contentDescription = label,
+                tint = Color(0xFFF5F5F5),
+                modifier = Modifier.size(20.dp)
+            )
+            // Signature LED bar
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(bottom = 5.dp)
+                    .then(
+                        if (active) Modifier.shadow(
+                            elevation = 3.dp,
+                            shape = RoundedCornerShape(2.dp),
+                            ambientColor = Color(0x998BC34A),
+                            spotColor = Color(0x998BC34A)
+                        ) else Modifier
+                    )
+                    .size(width = 24.dp, height = 3.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(if (active) Color(0xFF8BC34A) else Color(0xFF2C3035))
+            )
+        }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = label,
+            color = Color(0xFFE6E6E6),
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
