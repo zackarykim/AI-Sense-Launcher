@@ -32,4 +32,4 @@ Visual-parity nitpick batch for the home drag action bar and folder popup window
 ## Evidence
 - Version: 1.8.28 (47)
 - Baseline: origin/main v1.8.27 (838ee50, versionCode 46)
-- Worktree: C:\Users\zacka\orca\workspaces\HTC Sense Launcher\glassfish
+- Worktree: glassfish (local worktree off origin/main)
