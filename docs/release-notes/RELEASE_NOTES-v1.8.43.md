@@ -25,4 +25,4 @@
 
 ## Artifacts
 - Release APK: `releases/AI-Sense-Launcher-v1.8.43.apk`
-- SHA256: `a1d44a81a910b931b4635b8fc99249b2e6c3a2e3eff1794c5bc68bbe601f0f8d`
+- SHA256: `95fb8c9545f8f6bd298ae3435a61930777ab27ef47b052249bac4b28ad0ad322`
