@@ -258,7 +258,32 @@ fun SenseAppDrawer(
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (filtered.isEmpty()) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(if (apps.isEmpty()) "Loading apps..." else "No apps found", color = Color(0xFFBBBBBB))
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            val emptyText = if (apps.isEmpty()) "Loading apps..." else "No apps found"
+                            Text(
+                                text = emptyText,
+                                color = Color(0xFFD8DDE3),
+                                fontSize = 16.sp,
+                                fontWeight = FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                style = TextStyle(
+                                    shadow = androidx.compose.ui.graphics.Shadow(
+                                        Color(0xAA000000),
+                                        Offset(1f, 1f),
+                                        2f
+                                    )
+                                )
+                            )
+                            if (apps.isNotEmpty() && query.isNotEmpty()) {
+                                Spacer(Modifier.height(8.dp))
+                                Text(
+                                    text = "Try a different search",
+                                    color = Color(0xFF9AA1AA),
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
                     }
                 } else if (paginated && query.isBlank()) {
                     val pageSize = 16
@@ -445,9 +470,29 @@ fun SenseAppDrawer(
                             .align(Alignment.TopCenter)
                             .background(Color(0x18FFFFFF))
                     )
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("^", color = Color(0xFFA6D84A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                        Text("Home", color = Color(0xFFF0F2F5), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Canvas(Modifier.size(16.dp)) {
+                            val c = Color(0xFFF0F2F5)
+                            val w = size.width
+                            val h = size.height
+                            val roof = androidx.compose.ui.graphics.Path().apply {
+                                moveTo(w * 0.50f, h * 0.12f)
+                                lineTo(w * 0.90f, h * 0.50f)
+                                lineTo(w * 0.10f, h * 0.50f)
+                                close()
+                            }
+                            drawPath(roof, c)
+                            drawRect(
+                                color = c,
+                                topLeft = Offset(w * 0.22f, h * 0.48f),
+                                size = androidx.compose.ui.geometry.Size(w * 0.56f, h * 0.40f)
+                            )
+                        }
+                        Spacer(Modifier.width(6.dp))
+                        Text("Home", color = Color(0xFFF0F2F5), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
                     if (pillPressed) {
                         Box(Modifier.matchParentSize().background(Color(0x14000000)))

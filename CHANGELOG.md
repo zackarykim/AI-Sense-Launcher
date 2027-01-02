@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.39 (2027-01-02) - versionCode 58
+
+- P2 Drawer bottom Home pill icon glyph parity (SenseAppDrawer): replaced text chevron "^" with a crisp 16dp white #F0F2F5 home glyph (roof + base canvas path). Pill content is now a horizontal Row (16dp icon + 6dp spacer + "Home" 13sp SemiBold #F0F2F5) centered inside the existing 132dp x 40dp pill. Kept existing onClose behavior, gradient/border/sheens, and pressed overlay; no layout overlap or animation.
+- P2 App drawer empty/loading state Sense 2.1 typography parity (SenseAppDrawer): "Loading apps..." / "No apps found" now render as 16sp Medium #D8DDE3 centered with subtle shadow (#AA000000, 1f/1f, 2f blur). When no apps match a non-empty query, a secondary "Try a different search" hint (12sp #9AA1AA) is shown below "No apps found". Existing empty/filter conditions and layout unchanged; no app loading/filtering behavior change; no animation.
+
 ## v1.8.38 (2027-01-02) - versionCode 57
 
 - P1 Home drop-target placement highlight parity (WidgetGrid): active drag landing cell highlight uses 10dp radius with fill #1A8BC34A and 2dp #A6D84A border, plus a 3dp-inset 1dp #55D7FF9A inner glow for a soft Sense green landing-zone feel. Existing cell math/positioning/6dp outer padding preserved; highlight shown only when dragTargetCell is non-null. No drag/drop behavior or target calculation changes.

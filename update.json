@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 57,
-  "versionName": "1.8.38",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.38.apk",
-  "sha256": "e4c30461066902b8fdce9c00e69f8bd1b54ecc6727c9d80ab1b4f06d9e7f014f",
+  "versionCode": 58,
+  "versionName": "1.8.39",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.39.apk",
+  "sha256": "9a3e1315a49576482ae51d425e0a491db59e8dc572a1af2646f75116317d7fad",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.38\n\n- Home drop-target placement highlight parity: drag landing cell now uses 10dp rounded fill #1A8BC34A with 2dp #A6D84A border plus a 3dp-inset 1dp #55D7FF9A inner glow, keeping existing cell math/positioning and showing only during active drag.\n- Dragged icon ghost parity (drawer/home): floating drag ghost is now a 72dp 14dp-rounded dark smoked plate (#CC2A2E34) with 1dp #99A6D84A border, 14dp shadow, 1.08x scale, 0.96 alpha, centered 58dp icon (or white initial fallback), icon-only with no label chip; drag/drop/glide-back behavior unchanged."
+  "notes": "AI Sense Launcher v1.8.39\n\n- Drawer bottom Home pill glyph parity: replaced the text chevron with a crisp 16dp white home icon (roof + base) and laid out as a horizontal row (icon + 6dp spacer + \"Home\" 13sp semibold) centered in the existing 132dp x 40dp pill; close behavior/gradient/border/sheens/pressed overlay unchanged.\n- Drawer empty/loading state typography parity: \"Loading apps...\" / \"No apps found\" now use 16sp medium #D8DDE3 with subtle shadow; when a search query returns no matches, a secondary \"Try a different search\" hint (12sp #9AA1AA) is shown. Existing loading/filter conditions unchanged."
 }
