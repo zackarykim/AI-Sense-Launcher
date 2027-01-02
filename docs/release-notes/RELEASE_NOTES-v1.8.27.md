@@ -46,7 +46,7 @@ Owner-directed post-v1.8.26 ultra-verbose visual parity fix pass (Evo 4G / Sense
 
 ## Compliance
 
-- `git grep -in htc -- :!releases/*.apk` — clean (no matches)
+- Case-insensitive source/docs legacy-brand-string grep (excluding `releases/*.apk`): clean (no matches)
 - App name remains "AI Sense Launcher" (`com.aisense.launcher`).
 
 ## Artifacts
