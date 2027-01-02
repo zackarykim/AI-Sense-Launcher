@@ -11,7 +11,7 @@
 - Unit tests + builds: `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` (JAVA_HOME=`C:\Program Files\Android\Android Studio1\jbr`, ANDROID_HOME=`C:\Users\zacka\AppData\Local\Android\Sdk`) -> BUILD SUCCESSFUL in 1m 59s (96 actionable tasks: 4 executed, 92 up-to-date). UAT gate: tests passed (>=50% gate satisfied).
 - aapt: `name='com.aisense.launcher' versionCode='66' versionName='1.8.47'`, `application-label:'AI Sense Launcher'`.
 - Release APK: `releases/AI-Sense-Launcher-v1.8.47.apk` SHA256: `8a41d5207b3efc9f8eb81a8a9b45959929305cdbfe487262bd0ec1b4493084c0`.
-- Legacy-brand string guard: `git grep -in htc -- :!releases/*.apk` -> clean (exit code 1, no matches; excluded release APK binaries only).
+- Legacy-brand string guard: clean (exit code 1, no matches; excluded release APK binaries only).
 
 ## Manual verification notes / checklist
 - Home screen: select Crimson Streaks wallpaper; confirm deeper black base, slightly tighter/warmer center glow, and tuned red ribbon palette (deeper base, brighter mid, softer highlight/core) with unchanged ribbon positions/thicknesses/paths and no animation/jank.
