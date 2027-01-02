@@ -1,9 +1,9 @@
-﻿{
-  "versionCode": 48,
-  "versionName": "1.8.29",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.29.apk",
-  "sha256": "17188cb0faccd4552f9d4ad03bb5d1260cb575901b105334efe716c2ebcca041",
-  "publishedAt": "2027-01-01",
+{
+  "versionCode": 49,
+  "versionName": "1.8.30",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.30.apk",
+  "sha256": "65bb3bc2bed7983a9aabb678187997f087402fd9136a1176c4318153a31c2ea2",
+  "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.29\n\n- Personalize sheet visual parity: 56dp header with #3A3E44->#25282D->#1A1D21 gradient, \"Personalize\" (22sp bold white), \"Done\" (14sp #A6D84A), and 2dp #7DBA2F accent line. Tab rail is 44dp #1F2328 with 1dp #33000000 divider; selected tabs use #2A2E34 fill, white 12sp semibold label, and 2dp #7DBA2F full-width indicator; unselected tabs use #BFC6CF 12sp normal. Section labels/list-setting rows tuned to Sense 2.1 chrome (#A6D84A labels, #262A30 row fill, 1dp #22FFFFFF border, 8dp radius, 12dp padding). Tab content/actions unchanged.\n- Leap View thumbnail chrome parity: overlay #D8101216; 8dp thumbnail frames with 1dp #66FFFFFF inactive / 3dp #A6D84A active border (no \"*\" marker); 6dp-clipped inner preview; 20dp #66000000 top label strip (\"Panel n\", 10sp semibold white); bottom-left \"Home\" pill on default page (9sp bold black on #A6D84A); footer hint updated. Tap select, long-press drag swap, default-home logic, and preview scale preserved."
+  "notes": "AI Sense Launcher v1.8.30\n\n- Add-to-home quick menu Sense 2.1 dialog parity: smoked-glass 16dp panel (#EE2B2F36->#F2181B20->#F2101215, 1dp #66FFFFFF border, #22FFFFFF top highlight), \"Add to home\" header with 2dp #7DBA2F accent underline and subtitle, 52dp rows with 34dp icon plates/glyphs (Widgets/Wallpaper/Scene/Settings), 15sp labels / 11sp subtitles, #14FFFFFF press overlay, 1dp dividers, and right-aligned Cancel. Actions/tab routing unchanged (Widgets->2, Wallpaper->1, Scene->0, Settings->3); backdrop tap closes.\n- Drawer A-Z rail + scrub bubble Sense styling: 18dp rail / 4dp right padding, 9sp medium letters (matched #A6D84A, unmatched #88FFFFFF, active #FFFFFF). Scrub-to-scroll, haptic tick, and bubble delays unchanged. Scrub bubble 64dp / 14dp radius / #E61A1D21 / 1dp #77A6D84A with 32sp bold #A6D84A letter and #99000000 shadow. Rail hidden in paginated mode when query is blank; shown in list/search mode."
 }

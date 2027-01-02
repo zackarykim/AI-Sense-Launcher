@@ -14,8 +14,8 @@ android {
         applicationId = "com.aisense.launcher"
         minSdk = 26
         targetSdk = 35
-        versionCode = 48
-        versionName = "1.8.29"
+        versionCode = 49
+        versionName = "1.8.30"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables { useSupportLibrary = true }
     }

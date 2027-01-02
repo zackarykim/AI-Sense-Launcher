@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.30 (2027-01-02) - versionCode 49
+
+- P1 Long-press "Add to home" quick menu Sense 2.1 dialog parity: panel rebuilt with 16dp radius smoked-glass gradient #EE2B2F36 -> #F2181B20 -> #F2101215, 1dp #66FFFFFF border, #22FFFFFF inner top highlight, 82% width (max 360dp). Header uses "Add to home" (20sp bold white), 2dp #7DBA2F accent underline (96dp), and subtitle "Personalize your home screen" (12sp #B8BDC5). Rows (Widgets/Wallpaper/Scene/Settings) use 52dp min height, 12dp horizontal padding, full-width #14FFFFFF press overlay, 34dp icon plates (#5A5F66 -> #2F343A, 8dp radius, 1dp #44FFFFFF border), white #F2F4F7 glyphs (grid/image/layers/gear), 15sp semibold labels, 11sp #B0B6BE subtitles, and 1dp #22FFFFFF dividers (no green dot bullets). Footer adds right-aligned "Cancel" (12sp #D8DDE3); backdrop tap still closes. Existing actions/tab routing unchanged (Widgets->2, Wallpaper->1, Scene->0, Settings->3).
+- P2 Drawer A-Z index rail + scrub bubble Sense styling: rail tuned to 18dp width / 4dp right padding with 9sp medium letters (matched #A6D84A, unmatched #88FFFFFF, active scrubbed #FFFFFF). Scrub-to-scroll, haptic tick on letter change, and bubble hide delays unchanged. Scrub bubble restyled to 64dp / 14dp radius / #E61A1D21 fill / 1dp #77A6D84A border with centered 32sp bold #A6D84A letter and subtle #99000000 shadow. Rail remains hidden in paginated mode when query is blank and shown in list/search mode.
+
 ## v1.8.29 (2027-01-01) - versionCode 48
 
 - P1 Personalize sheet Sense 2.1 header/tab chrome parity: header is fixed 56dp with gradient #3A3E44 -> #25282D -> #1A1D21, "Personalize" title (22sp bold white), and right "Done" action (14sp #A6D84A). Added 2dp #7DBA2F accent line directly under header. Tab rail is 44dp #1F2328 with 1dp #33000000 bottom divider. Selected tab uses #2A2E34 fill, white 12sp semibold label, and 2dp #7DBA2F full-width bottom indicator; unselected tabs use #BFC6CF 12sp normal with no indicator. Tab order/content/actions unchanged. Section labels use 12sp #A6D84A semibold; setting/list row containers use #262A30 fill, 1dp #22FFFFFF border, 8dp radius, 12dp padding where present. No animation.

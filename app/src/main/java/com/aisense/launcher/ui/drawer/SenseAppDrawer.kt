@@ -334,8 +334,8 @@ fun SenseAppDrawer(
                     Column(
                         modifier = Modifier
                             .align(Alignment.CenterEnd)
-                            .padding(end = 2.dp, top = 8.dp, bottom = 8.dp)
-                            .width(20.dp)
+                            .padding(end = 4.dp, top = 8.dp, bottom = 8.dp)
+                            .width(18.dp)
                             .onGloballyPositioned { /* height available via size */ }
                             .pointerInput(alpha, filtered, hapticsEnabled) {
                                 fun letterForY(y: Float, height: Float): String {
@@ -369,10 +369,16 @@ fun SenseAppDrawer(
                     ) {
                         alpha.forEach { letter ->
                             val hasMatch = letters.any { it.toString() == letter }
+                            val isActive = scrubBubbleVisible && scrubLetter == letter
                             Text(
                                 text = letter,
-                                color = if (hasMatch) SenseColors.SenseGreen else Color(0x99FFFFFF),
-                                fontSize = 8.sp
+                                color = when {
+                                    isActive -> Color.White
+                                    hasMatch -> Color(0xFFA6D84A)
+                                    else -> Color(0x88FFFFFF)
+                                },
+                                fontSize = 9.sp,
+                                fontWeight = FontWeight.Medium
                             )
                         }
                     }
@@ -381,17 +387,27 @@ fun SenseAppDrawer(
                         Box(
                             Modifier
                                 .align(Alignment.Center)
-                                .size(72.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(Color(0xDD2A2D33))
-                                .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp)),
+                                .size(64.dp)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(Color(0xE61A1D21))
+                                .border(1.dp, Color(0xFF77A6D84A), RoundedCornerShape(14.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = scrubLetter ?: "",
-                                color = SenseColors.SenseGreen,
-                                fontSize = 34.sp,
-                                fontWeight = FontWeight.Bold
+                                color = Color(0xFFA6D84A),
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Bold,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    fontSize = 32.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color(0xFFA6D84A),
+                                    shadow = androidx.compose.ui.graphics.Shadow(
+                                        color = Color(0x99000000),
+                                        offset = androidx.compose.ui.geometry.Offset(0f, 2f),
+                                        blurRadius = 4f
+                                    )
+                                )
                             )
                         }
                     }

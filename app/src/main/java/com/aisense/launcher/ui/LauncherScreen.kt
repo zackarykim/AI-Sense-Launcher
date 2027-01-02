@@ -24,6 +24,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -1664,49 +1665,119 @@ dockPhoneDropTarget = false
                     ) { quickMenuOpen = false },
                 contentAlignment = Alignment.Center
             ) {
-                Column(
+                Box(
                     modifier = Modifier
-                        .padding(horizontal = 28.dp)
+                        .padding(horizontal = 24.dp)
                         .fillMaxWidth(0.82f)
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xF03C4048), Color(0xF0181B20), Color(0xF0101216))))
-                        .border(1.dp, Brush.verticalGradient(listOf(Color(0x88FFFFFF), Color(0x22FFFFFF))), RoundedCornerShape(18.dp))
+                        .widthIn(max = 360.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xEE2B2F36), Color(0xF2181B20), Color(0xF2101215))))
+                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp))
                         .clickable(enabled = false) {}
-                        .padding(18.dp)
                 ) {
-                    Text("Add to Home", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text("Personalize your home screen", color = Color(0xFFB8BDC5), fontSize = 12.sp)
-                    Spacer(Modifier.height(14.dp))
-                    val actions = listOf(
-                        Triple("Widgets", "Add Sense or Android widgets", 2),
-                        Triple("Wallpaper", "Change wallpaper style", 1),
-                        Triple("Scene", "Switch or save a scene", 0),
-                        Triple("Settings", "Home layout and behavior", 3)
+                    // Inner top highlight
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .align(Alignment.TopCenter)
+                            .background(Color(0x22FFFFFF))
                     )
-                    actions.forEach { (label, subtitle, tabIndex) ->
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 18.dp, bottom = 10.dp)
+                    ) {
+                        Text(
+                            "Add to home",
+                            color = Color.White,
+                            fontSize = 20.sp,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 18.dp)
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Box(
+                            Modifier
+                                .padding(horizontal = 18.dp)
+                                .width(96.dp)
+                                .height(2.dp)
+                                .background(Color(0xFF7DBA2F))
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Personalize your home screen",
+                            color = Color(0xFFB8BDC5),
+                            fontSize = 12.sp,
+                            modifier = Modifier.padding(horizontal = 18.dp)
+                        )
+                        Spacer(Modifier.height(14.dp))
+                        val actions = listOf(
+                            QuickMenuAction("Widgets", "Add Sense or Android widgets", 2, "widgets"),
+                            QuickMenuAction("Wallpaper", "Change wallpaper style", 1, "wallpaper"),
+                            QuickMenuAction("Scene", "Switch or save a scene", 0, "scene"),
+                            QuickMenuAction("Settings", "Home layout and behavior", 3, "settings")
+                        )
+                        actions.forEachIndexed { index, action ->
+                            val interaction = remember { MutableInteractionSource() }
+                            val pressed by interaction.collectIsPressedAsState()
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .background(if (pressed) Color(0x14FFFFFF) else Color.Transparent)
+                                    .clickable(
+                                        interactionSource = interaction,
+                                        indication = null
+                                    ) {
+                                        quickMenuOpen = false
+                                        personalizeInitialTab = action.tabIndex
+                                        personalizeOpen = true
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Box(
+                                    Modifier
+                                        .size(34.dp)
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(Brush.verticalGradient(listOf(Color(0xFF5A5F66), Color(0xFF2F343A))))
+                                        .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(8.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    QuickMenuGlyph(name = action.glyph, tint = Color(0xFFF2F4F7), modifier = Modifier.size(18.dp))
+                                }
+                                Spacer(Modifier.width(12.dp))
+                                Column(Modifier.weight(1f)) {
+                                    Text(action.label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                                    Text(action.subtitle, color = Color(0xFFB0B6BE), fontSize = 11.sp)
+                                }
+                            }
+                            if (index != actions.lastIndex) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(horizontal = 12.dp)
+                                        .height(1.dp)
+                                        .background(Color(0x22FFFFFF))
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(12.dp))
-                                .clickable {
-                                    quickMenuOpen = false
-                                    personalizeInitialTab = tabIndex
-                                    personalizeOpen = true
-                                }
-                                .padding(horizontal = 12.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .padding(horizontal = 18.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.End
                         ) {
-                            Box(
-                                Modifier
-                                    .size(8.dp)
-                                    .clip(RoundedCornerShape(4.dp))
-                                    .background(SenseColors.SenseGreen)
+                            Text(
+                                text = "Cancel",
+                                color = Color(0xFFD8DDE3),
+                                fontSize = 12.sp,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { quickMenuOpen = false }
+                                    .padding(horizontal = 8.dp, vertical = 6.dp)
                             )
-                            Spacer(Modifier.width(12.dp))
-                            Column(Modifier.weight(1f)) {
-                                Text(label, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                                Text(subtitle, color = Color(0xFFB0B6BE), fontSize = 11.sp)
-                            }
                         }
                     }
                 }
@@ -3434,6 +3505,63 @@ private fun expandNotificationsShade(context: android.content.Context) {
     }
 }
 
+
+private data class QuickMenuAction(val label: String, val subtitle: String, val tabIndex: Int, val glyph: String)
+
+@Composable
+private fun QuickMenuGlyph(name: String, tint: Color, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val s = size.minDimension
+        val stroke = (s * 0.10f).coerceAtLeast(1f)
+        when (name) {
+            "widgets" -> {
+                val gap = s * 0.14f
+                val cell = (s - gap) / 2f
+                val r = androidx.compose.ui.geometry.CornerRadius(s * 0.12f, s * 0.12f)
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(0f, 0f), size = androidx.compose.ui.geometry.Size(cell, cell), cornerRadius = r)
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(cell + gap, 0f), size = androidx.compose.ui.geometry.Size(cell, cell), cornerRadius = r)
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(0f, cell + gap), size = androidx.compose.ui.geometry.Size(cell, cell), cornerRadius = r)
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(cell + gap, cell + gap), size = androidx.compose.ui.geometry.Size(cell, cell), cornerRadius = r)
+            }
+            "wallpaper" -> {
+                val r = androidx.compose.ui.geometry.CornerRadius(s * 0.16f, s * 0.16f)
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(0f, 0f), size = size, cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+                drawCircle(tint, radius = s * 0.14f, center = androidx.compose.ui.geometry.Offset(s * 0.72f, s * 0.30f))
+                val path = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(s * 0.16f, s * 0.78f)
+                    lineTo(s * 0.42f, s * 0.46f)
+                    lineTo(s * 0.60f, s * 0.62f)
+                    lineTo(s * 0.74f, s * 0.50f)
+                    lineTo(s * 0.86f, s * 0.78f)
+                    close()
+                }
+                drawPath(path, tint)
+            }
+            "scene" -> {
+                val r = androidx.compose.ui.geometry.CornerRadius(s * 0.14f, s * 0.14f)
+                val w = s * 0.72f
+                val h = s * 0.52f
+                drawRoundRect(tint.copy(alpha = 0.55f), topLeft = androidx.compose.ui.geometry.Offset(s * 0.18f, s * 0.10f), size = androidx.compose.ui.geometry.Size(w, h), cornerRadius = r)
+                drawRoundRect(Color(0xFF3A3F46), topLeft = androidx.compose.ui.geometry.Offset(s * 0.06f, s * 0.30f), size = androidx.compose.ui.geometry.Size(w, h), cornerRadius = r)
+                drawRoundRect(tint, topLeft = androidx.compose.ui.geometry.Offset(s * 0.06f, s * 0.30f), size = androidx.compose.ui.geometry.Size(w, h), cornerRadius = r, style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+            }
+            "settings" -> {
+                val cx = s / 2f
+                val cy = s / 2f
+                val coreR = s * 0.22f
+                val outerR = s * 0.40f
+                for (i in 0 until 6) {
+                    val a = Math.toRadians((i * 60).toDouble())
+                    val x = cx + (kotlin.math.cos(a) * outerR).toFloat()
+                    val y = cy + (kotlin.math.sin(a) * outerR).toFloat()
+                    drawCircle(tint, radius = s * 0.09f, center = androidx.compose.ui.geometry.Offset(x, y))
+                }
+                drawCircle(tint, radius = outerR, center = androidx.compose.ui.geometry.Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+                drawCircle(tint, radius = coreR, center = androidx.compose.ui.geometry.Offset(cx, cy), style = androidx.compose.ui.graphics.drawscope.Stroke(width = stroke))
+            }
+        }
+    }
+}
 
 @Composable
 private fun ActionSheetRow(label: String, danger: Boolean = false, onClick: () -> Unit) {
