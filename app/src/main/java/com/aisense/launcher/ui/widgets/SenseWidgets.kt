@@ -247,84 +247,61 @@ fun SensePeopleWidget(modifier: Modifier = Modifier) {
 
     SenseWidgetFrame(title = "People", modifier = modifier) {
         if (contacts.isEmpty()) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
                 Text(
-                    when {
-                        !loaded -> "Loading contacts..."
-                        permissionDenied -> "Allow contacts access"
-                        else -> "Add favorites"
-                    },
-                    color = Color(0xFFEEEEEE), fontSize = 13.sp, fontWeight = FontWeight.SemiBold
+                    text = "No favorite contacts",
+                    color = Color(0xFFD3D8DE),
+                    fontSize = 12.sp
                 )
-                Spacer(Modifier.height(6.dp))
                 Text(
-                    when {
-                        permissionDenied -> "Tap to open app permissions."
-                        !loaded -> ""
-                        else -> "Tap to open Contacts and star favorites."
-                    },
-                    color = Color(0xFFBBBBBB), fontSize = 11.sp
+                    text = "Allow Contacts permission in Settings",
+                    color = Color(0xFF9FA8B2),
+                    fontSize = 11.sp
                 )
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color(0x33FFFFFF))
-                        .clickable {
+            }
+        } else {
+            val shown = contacts.take(4)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 10.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                shown.forEach { c ->
+                    ContactTile(
+                        contact = c,
+                        modifier = Modifier.weight(1f),
+                        onOpen = {
                             try {
-                                if (permissionDenied) {
-                                    val i = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, android.net.Uri.parse("package:" + context.packageName))
-                                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    context.startActivity(i)
+                                if (c.lookupKey != null) {
+                                    val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, c.lookupKey)
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                                 } else {
                                     context.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                                 }
-                            } catch (_: Exception) {
-                                try { context.startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (_: Exception) {}
+                            } catch (_: Exception) {}
+                        },
+                        onSecondary = {
+                            val phone = c.phone
+                            if (!phone.isNullOrBlank()) {
+                                actionContact = c
+                            } else {
+                                try {
+                                    if (c.lookupKey != null) {
+                                        val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, c.lookupKey)
+                                        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                                    }
+                                } catch (_: Exception) {}
                             }
                         }
-                        .padding(horizontal = 12.dp, vertical = 8.dp)
-                ) {
-                    Text(if (permissionDenied) "Allow contacts access" else "Open Contacts", color = SenseColors.SenseGreen, fontSize = 12.sp)
+                    )
                 }
-            }
-        } else {
-            val shown = contacts.take(8)
-            Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                shown.chunked(4).forEach { rowItems ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        rowItems.forEach { c ->
-                            ContactTile(
-                                contact = c,
-                                modifier = Modifier.weight(1f),
-                                onOpen = {
-                                    try {
-                                        if (c.lookupKey != null) {
-                                            val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, c.lookupKey)
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                        } else {
-                                            context.startActivity(Intent(Intent.ACTION_VIEW, ContactsContract.Contacts.CONTENT_URI).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                        }
-                                    } catch (_: Exception) {}
-                                },
-                                onSecondary = {
-                                    val phone = c.phone
-                                    if (!phone.isNullOrBlank()) {
-                                        actionContact = c
-                                    } else {
-                                        try {
-                                            if (c.lookupKey != null) {
-                                                val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_LOOKUP_URI, c.lookupKey)
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                                            }
-                                        } catch (_: Exception) {}
-                                    }
-                                }
-                            )
-                        }
-                        repeat((4 - rowItems.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
-                    }
-                }
+                repeat((4 - shown.size).coerceAtLeast(0)) { Spacer(Modifier.weight(1f)) }
             }
         }
         val ac = actionContact
@@ -375,11 +352,13 @@ private fun ContactTile(contact: ContactEntry, modifier: Modifier = Modifier, on
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier.combinedClickable(onClick = onOpen, onLongClick = onSecondary)
     ) {
+        val avatarShape = CircleShape
         Box(
             Modifier
-                .size(52.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color(0xFF5A5F66)),
+                .size(44.dp)
+                .clip(avatarShape)
+                .background(Brush.verticalGradient(listOf(Color(0xFF6D737B), Color(0xFF4A5058))))
+                .border(1.dp, Color(0x66FFFFFF), avatarShape),
             contentAlignment = Alignment.Center
         ) {
             val bmp = bitmap
@@ -391,18 +370,17 @@ private fun ContactTile(contact: ContactEntry, modifier: Modifier = Modifier, on
                     contentScale = androidx.compose.ui.layout.ContentScale.Crop
                 )
             } else {
-                Text(contact.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-            }
-            Box(
-                Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color(0x88000000))
-                    .padding(horizontal = 2.dp, vertical = 2.dp)
-            ) {
-                Text(contact.name, color = Color.White, fontSize = 9.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(contact.name.take(1).uppercase(), color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = contact.name,
+            color = Color(0xFFECEEF1),
+            fontSize = 10.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -590,32 +568,34 @@ private fun loadBookmarks(context: Context): List<BookmarkItem> {
 
 @Composable
 fun SenseWidgetFrame(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    val shape = RoundedCornerShape(12.dp)
+    val shape = RoundedCornerShape(10.dp)
     Column(
         modifier = modifier
             .clip(shape)
-            .background(
-                Brush.verticalGradient(
-                    listOf(Color(0xD93A3A3A), Color(0xE61A1A1A))
-                )
-            )
-            .border(1.dp, Color(0x1FFFFFFF), shape)
+            .background(Color(0xD81B1F24))
+            .border(1.dp, Color(0x55FFFFFF), shape)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = 34.dp)
                 .background(
-                    Brush.verticalGradient(listOf(Color(0xCC4A4A4A), Color(0xCC2A2A2A)))
+                    Brush.verticalGradient(listOf(Color(0xFF4A4F57), Color(0xFF262A30)))
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(Modifier.size(8.dp).clip(CircleShape).background(SenseColors.SenseGreen))
+            Box(
+                Modifier
+                    .width(3.dp)
+                    .height(14.dp)
+                    .clip(RoundedCornerShape(2.dp))
+                    .background(Color(0xFFA6D84A))
+            )
             Spacer(Modifier.width(8.dp))
-            Text(title, color = Color(0xFFF2F2F2), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = Color(0xFFF2F2F2), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x66000000)))
         Column(content = content)
     }
 }

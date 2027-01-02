@@ -1,9 +1,9 @@
 {
-  "versionCode": 62,
-  "versionName": "1.8.43",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.43.apk",
-  "sha256": "95fb8c9545f8f6bd298ae3435a61930777ab27ef47b052249bac4b28ad0ad322",
+  "versionCode": 63,
+  "versionName": "1.8.44",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.44.apk",
+  "sha256": "PENDING_BUILD",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.43\n\n- Photo Stack widget Sense 2.1 polaroid frame parity: smoked-glass outer frame (10dp radius, #4422252A, 1dp #44FFFFFF border, 8dp padding), sharper polaroid back cards (3dp radius, #F1F1F1/#FAFAFA fills, 1dp #D8D8D8 border, 6dp shadow, -7/+5 deg, 84%/87% sizes), front photo card (white, 3dp radius, 1dp #DDDDDD border, 10dp shadow, 8dp top/side + 18dp bottom polaroid lip padding), and Sense-style empty-state Select photos action (#3A3F46 bg, 1dp #7DBA2F border, #A6D84A text, 34dp height, 8dp radius). Photo picker/persist/load/tap-open/Prev-Next-Replace-Remove and rotation/offset animation unchanged; no empty/missing-photo crash.\n- Headlines widget ticker strip Sense 2.1 chrome parity: outer frame 10dp radius #5522252A with 1dp #44FFFFFF border; 44dp ticker strip gradient #4A4F57 -> #23272D -> #14171B with top #88FFFFFF / bottom #33000000 borders and 8dp horizontal padding; 28dp arrow buttons (7dp radius, #2F343A bg, 1dp #55FFFFFF border, #A6D84A 14sp bold arrows); TOP STORIES 8sp bold #A6D84A letter-spaced label and 11sp #F2F2F2 single-line ellipsis headline. Fetch/rotate/click behavior and clock/weather area unchanged; loading/unavailable states safe; no animation."
+  "notes": "AI Sense Launcher v1.8.44\n\n- Sense widget frame header/body chrome parity: 10dp radius frame, #D81B1F24 body, 1dp #55FFFFFF border; header 34dp min height gradient #4A4F57 -> #262A30 with 1dp #66000000 divider, 13sp semibold #F2F2F2 title, and green vertical accent bar (3dp x 14dp, 2dp radius, #A6D84A). Child widget body padding and title/content API unchanged.\n- People widget visual parity: empty state shows \"No favorite contacts\" (12sp #D3D8DE) and \"Allow Contacts permission in Settings\" (11sp #9FA8B2) centered with 12dp padding. Avatars are 44dp circles with #6D737B -> #4A5058 gradient, 1dp #66FFFFFF border, 16sp white initial; name is 10sp #ECEEF1 below avatar. Row padding 10dp horizontal / 8dp vertical, 4 contacts max, tap opens contact."
 }
