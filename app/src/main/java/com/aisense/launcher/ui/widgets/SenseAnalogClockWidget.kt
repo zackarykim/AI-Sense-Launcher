@@ -5,6 +5,7 @@ import android.content.Intent
 import android.provider.AlarmClock
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -66,14 +67,15 @@ fun SenseAnalogClockWidget(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(12.dp))
             .background(
                 Brush.verticalGradient(
-                    listOf(Color(0xCC1D232A), Color(0xCC101317))
+                    listOf(Color(0xD93A3A3A), Color(0xE61A1A1A))
                 )
             )
+            .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(12.dp))
             .clickable { launchClock(context) }
-            .padding(8.dp),
+            .padding(10.dp),
         contentAlignment = Alignment.Center
     ) {
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {

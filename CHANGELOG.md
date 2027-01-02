@@ -1,5 +1,11 @@
-# Changelog
+﻿# Changelog
 
+## v1.8.25 (2027-01-01) - versionCode 44
+
+- P1 Dock visual pixel-parity (Evo 4G tray): darker brushed-metal tray body (vertical gradient #6A6A6A -> #3E3E3E -> #1F1F1F) with subtle horizontal brush texture, crisp 1dp top highlight (~#CFCFCF @ ~62%), soft underside shadow, and tighter center crest. All Apps is a 3D Sense-style square tray plate with 3x3 dot glyph and chevron state; Personalize is a matching 3D Sense plate with plus glyph. Center Phone is a green tactile gloss pill (#A8D86A highlight to #2E6A14 shadow) with inner highlight, thin dark border, centered handset/icon+label alignment, and 48dp min touch height. Labels ("All apps"/"Home", "Phone", "Personalize") use white 11sp text with dark shadow and consistent baseline above nav inset; side buttons are equidistant with centered phone pill and no clipping/tap-target regression.
+- P1 Home icon + label visual parity: normalized home/drawer icon sizing (56dp icon visual, 64dp min touch area), consistent 5dp label gap, white 12sp labels with strong black shadow, centered icon/label alignment. Sense icon frames render as rounded-square Sense plates (13dp radius, top highlight, bottom shadow, subtle inner gradient); unframed icons keep same grid/size. Folder icon keeps Sense folder plate with 2-4 mini app-preview icons and matching label rules. Drawer labels support 2 lines; home labels ellipsize at 1 line. Badges remain anchored without distorting icon box. Drag/tap/long-press behavior unchanged.
+- P1 Widget chrome visual parity (Sense cards): standardized Sense card chrome for widget frame/headered widgets (clock-weather, music, headlines, photo stack, analog clock, quick settings, people, bookmarks, agenda, search) with smoked-glass gradient body (~#3A3A3A to #1A1A1A), subtle top highlight/divider, thin border, consistent 12dp radius, and Sense header typography (14sp semibold, 34dp min header height, green accent). Widget actions/layout behavior preserved (toggle/scroll/tap/media/clock/weather/add/remove/resize).
+- P2 Wallpaper/readability + screen-edge polish: fresh-install default wallpaper changed to Sense Night (dark blue/charcoal abstract) for readable contrast; wallpaper picker keeps existing options and adds Sense Night. Wallpaper dim levels tuned (Low 12%, Medium 24%, High 38%, Off unchanged). Added light top/bottom readability vignettes (top ~26% black fading to transparent, bottom ~30% behind dock area) with no green tint/full-screen muddy haze. Parallax, wallpaper picker, cropping, and dim setting behavior unchanged.
 ## v1.8.24 (2027-01-01) - versionCode 43
 
 - P1 Folder member drag-out to home: long-press drag on a folder member starts a home-placement drag; the folder popup minimizes while the drag is handed off to the home grid. Dropping on a valid home cell places the app using existing grid placement rules (snap, occupied-cell handling, bounds). The app is removed from folder storage only on successful drop (atomic Room transaction), preserving package/component/label identity with no duplicate/lost item. Cancel (invalid drop/back/cancel) keeps the folder unchanged. If the source folder becomes empty after a successful move-out it is removed; non-empty folders remain intact. Drag overlay/target cleanup runs on end/cancel.
@@ -268,5 +274,6 @@
 - Rosie curved dock, 7-page workspace, Leap overview, app drawer.
 - Sense flip clock/weather widget with Open-Meteo weather, unlock weather overlay.
 - Sense widgets, Android AppWidget hosting, Scenes/Personalize, wallpapers.
+
 
 

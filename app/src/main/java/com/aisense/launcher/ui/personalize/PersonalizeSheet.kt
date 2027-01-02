@@ -324,6 +324,7 @@ private fun WallpaperTab(
     onSetWallpaperDim: (String) -> Unit
 ) {
     val options = listOf(
+        Triple("procedural", "sense_night", "Sense Night"),
         Triple("procedural", "crimson_streaks", "Crimson Streaks"),
         Triple("procedural", "carbon_fiber", "Brushed Carbon"),
         Triple("procedural", "sense_grass", "Sense Grass")
@@ -926,6 +927,7 @@ private fun UpdatesTab(
 
 
 private fun sceneWallpaperColor(name: String): Color = when (name) {
+    "sense_night" -> Color(0xFF243447)
     "crimson_streaks" -> Color(0xFF8A1F2D)
     "carbon_fiber" -> Color(0xFF2B2F35)
     "sense_grass" -> Color(0xFF4E8A3A)
@@ -933,6 +935,7 @@ private fun sceneWallpaperColor(name: String): Color = when (name) {
 }
 
 private fun wallpaperDisplayName(name: String): String = when (name) {
+    "sense_night" -> "Sense Night"
     "crimson_streaks" -> "Crimson Streaks"
     "sense_grass" -> "Sense Grass"
     "carbon_fiber" -> "Brushed Carbon"

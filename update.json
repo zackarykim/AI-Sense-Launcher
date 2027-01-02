@@ -1,9 +1,9 @@
-{
-  "versionCode": 43,
-  "versionName": "1.8.24",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.24.apk",
-  "sha256": "1555d9331cfa9f934b953825f1a8f38e0a641d9fdd5acde27acdd5bd6635eae5",
+﻿{
+  "versionCode": 44,
+  "versionName": "1.8.25",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.25.apk",
+  "sha256": "1d42d173f385615c3d25049c609e9652f649a9f3abb0577c31f3769999561462",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.24\n\n- Folder member drag-out to home: long-press drag a folder member to place it on a home cell using existing grid placement rules. The folder popup minimizes during handoff; the member is removed from folder storage only on successful drop (atomic transaction), with no duplicate/lost app. Cancel leaves the folder unchanged; empty folders are removed after successful move-out.\n- Sense-style Analog Clock widget: added a clear Analog Clock option in Personalize > Widgets (2x2 default) with a readable dial showing current time (minute-boundary updates). Tap opens clock/alarm; widget supports add/move/resize/remove like other widgets."
+  "notes": "AI Sense Launcher v1.8.25\n\n- Dock visual parity (Evo 4G tray): darker brushed-metal dock with subtle texture, crisp top highlight, softer underside shadow, tighter crest, 3D Sense All Apps/Personalize plates, and green tactile gloss Phone pill with preserved tap targets/behavior.\n- Home icon + label parity: consistent 56dp icons/64dp touch areas, 5dp label gap, white 12sp shadowed labels, centered alignment, Sense rounded-square frames, and folder icon previews with unchanged drag/tap/long-press behavior.\n- Widget chrome parity: standardized Sense smoked-glass card chrome (gradient, border, header/divider, 12dp radius, header typography) across Sense widgets without breaking widget actions.\n- Wallpaper/readability polish: Sense Night dark blue/charcoal fresh-install default, tuned dim levels (Off/Low/Medium/High), and light top/bottom readability vignettes; wallpaper picker/parallax/cropping unchanged."
 }

@@ -399,7 +399,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         withContext(Dispatchers.IO) {
             val db = app.database
             if (db.sceneDao().getAll().isEmpty()) {
-                val classic = SceneEntity(id = "scene_classic", name = "Sense Classic", isActive = true, wallpaperName = "crimson_streaks")
+                val classic = SceneEntity(id = "scene_classic", name = "Sense Classic", isActive = true, wallpaperName = "sense_night")
                 val work = SceneEntity(id = "scene_work", name = "Work", isActive = false, wallpaperName = "carbon_fiber")
                 val clean = SceneEntity(id = "scene_clean", name = "Clean", isActive = false, wallpaperName = "sense_grass")
                 db.sceneDao().upsert(classic); db.sceneDao().upsert(work); db.sceneDao().upsert(clean)
@@ -461,14 +461,38 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
             systemUri = if (settings.wallpaperType == "system") settings.wallpaperUri else null
         )
         val wallpaperDimAlpha = when (settings.wallpaperDim) {
-            "low" -> 0.15f
-            "medium" -> 0.30f
-            "high" -> 0.45f
+            "low" -> 0.12f
+            "medium" -> 0.24f
+            "high" -> 0.38f
             else -> 0f
         }
         if (wallpaperDimAlpha > 0f) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = wallpaperDimAlpha)))
         }
+
+        // Readability vignettes (no full-screen haze / no tint).
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(120.dp)
+                .align(Alignment.TopCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Black.copy(alpha = 0.26f), Color.Transparent)
+                    )
+                )
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .align(Alignment.BottomCenter)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.30f))
+                    )
+                )
+        )
 
         // Workspace pager
         val pagerOffset = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 6f)

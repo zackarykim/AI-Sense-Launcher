@@ -560,24 +560,32 @@ private fun loadBookmarks(context: Context): List<BookmarkItem> {
 
 @Composable
 fun SenseWidgetFrame(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xCC1A1D21))
+            .clip(shape)
+            .background(
+                Brush.verticalGradient(
+                    listOf(Color(0xD93A3A3A), Color(0xE61A1A1A))
+                )
+            )
+            .border(1.dp, Color(0x1FFFFFFF), shape)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .heightIn(min = 34.dp)
                 .background(
-                    Brush.verticalGradient(listOf(Color(0xFF3A3E44), Color(0xFF25282D)))
+                    Brush.verticalGradient(listOf(Color(0xCC4A4A4A), Color(0xCC2A2A2A)))
                 )
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(SenseColors.SenseGreen))
             Spacer(Modifier.width(8.dp))
-            Text(title, color = Color(0xFFF0F0F0), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = Color(0xFFF2F2F2), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
         Column(content = content)
     }
 }
@@ -609,25 +617,29 @@ fun SenseAgendaWidget(modifier: Modifier = Modifier) {
         loaded = true
     }
 
+    val shape = RoundedCornerShape(12.dp)
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xCC1A1D21))
+            .clip(shape)
+            .background(Brush.verticalGradient(listOf(Color(0xD93A3A3A), Color(0xE61A1A1A))))
+            .border(1.dp, Color(0x1FFFFFFF), shape)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Brush.verticalGradient(listOf(Color(0xFF3A3E44), Color(0xFF25282D))))
+                .heightIn(min = 34.dp)
+                .background(Brush.verticalGradient(listOf(Color(0xCC4A4A4A), Color(0xCC2A2A2A))))
                 .clickable { openCalendarApp(context) }
-                .padding(horizontal = 10.dp, vertical = 6.dp),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(Modifier.size(8.dp).clip(CircleShape).background(SenseColors.SenseGreen))
             Spacer(Modifier.width(8.dp))
-            Text("Agenda", color = Color(0xFFF0F0F0), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("Agenda", color = Color(0xFFF2F2F2), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             Text("Calendar", color = Color(0xFFBBDDBB), fontSize = 11.sp)
         }
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x1FFFFFFF)))
 
         Column(
             modifier = Modifier.fillMaxWidth().padding(8.dp),
@@ -801,13 +813,14 @@ private fun openCalendarApp(context: Context) {
 @Composable
 fun SenseSearchWidget(modifier: Modifier = Modifier, onOpenDrawerSearch: (() -> Unit)? = null) {
     val context = LocalContext.current
+    val shape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
+            .clip(shape)
             .background(
-                Brush.verticalGradient(listOf(Color(0xEE3A3E44), Color(0xEE1E2126)))
+                Brush.verticalGradient(listOf(Color(0xD93A3A3A), Color(0xE61A1A1A)))
             )
-            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(10.dp))
+            .border(1.dp, Color(0x1FFFFFFF), shape)
             .clickable {
                 if (onOpenDrawerSearch != null) {
                     onOpenDrawerSearch()

@@ -33,7 +33,9 @@ fun ProceduralWallpaper(name: String, modifier: Modifier = Modifier, systemUri: 
     when (name) {
         "carbon_fiber" -> CarbonFiberWallpaper(modifier)
         "sense_grass" -> SenseGrassWallpaper(modifier)
-        else -> CrimsonStreaksWallpaper(modifier) // crimson_streaks default
+        "sense_night" -> SenseNightWallpaper(modifier)
+        "crimson_streaks" -> CrimsonStreaksWallpaper(modifier)
+        else -> SenseNightWallpaper(modifier) // fresh-install default: dark blue/charcoal abstract
     }
 }
 
@@ -203,5 +205,57 @@ fun SenseGrassWallpaper(modifier: Modifier = Modifier) {
                 }
             }
         }
+    }
+}
+
+@Composable
+fun SenseNightWallpaper(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier.fillMaxSize()) {
+        val w = size.width
+        val h = size.height
+        // Dark blue / charcoal abstract base
+        drawRect(
+            brush = Brush.verticalGradient(
+                listOf(Color(0xFF1A2230), Color(0xFF121922), Color(0xFF0C1118), Color(0xFF080B10))
+            )
+        )
+        // Soft blue glow
+        drawRect(
+            brush = Brush.radialGradient(
+                listOf(Color(0x334A6A8A), Color(0x14101820), Color.Transparent),
+                center = Offset(w * 0.55f, h * 0.35f),
+                radius = w * 0.95f
+            )
+        )
+        // Subtle cool highlight
+        drawRect(
+            brush = Brush.radialGradient(
+                listOf(Color(0x182A3E55), Color.Transparent),
+                center = Offset(w * 0.25f, h * 0.70f),
+                radius = w * 0.75f
+            )
+        )
+
+        fun ribbon(color: Color, yBase: Float, amp: Float, thickness: Float, alpha: Float) {
+            val path = Path().apply {
+                moveTo(-40f, yBase)
+                cubicTo(w * 0.20f, yBase - amp, w * 0.45f, yBase + amp * 0.85f, w * 0.62f, yBase - amp * 0.35f)
+                cubicTo(w * 0.78f, yBase - amp * 0.95f, w * 0.90f, yBase + amp * 0.25f, w + 40f, yBase - amp * 0.15f)
+            }
+            drawPath(path, color.copy(alpha = alpha * 0.28f), style = Stroke(width = thickness * 3.0f, cap = StrokeCap.Round))
+            drawPath(path, color.copy(alpha = alpha), style = Stroke(width = thickness, cap = StrokeCap.Round))
+        }
+
+        // Charcoal / steel ribbons
+        ribbon(Color(0xFF3A4656), h * 0.28f, h * 0.10f, 14f, 0.55f)
+        ribbon(Color(0xFF2C3644), h * 0.60f, h * 0.12f, 16f, 0.50f)
+        // Blue-gray ribbons
+        ribbon(Color(0xFF5A7A98), h * 0.38f, h * 0.11f, 7f, 0.35f)
+        ribbon(Color(0xFF4C6A86), h * 0.52f, h * 0.09f, 6f, 0.30f)
+        // Subtle light edges
+        ribbon(Color(0xFF8AA0B8), h * 0.36f, h * 0.10f, 2.2f, 0.18f)
+        ribbon(Color(0xFF9AB0C8), h * 0.54f, h * 0.08f, 1.8f, 0.14f)
+        // Depth
+        ribbon(Color(0xFF223040), h * 0.74f, h * 0.11f, 12f, 0.45f)
     }
 }

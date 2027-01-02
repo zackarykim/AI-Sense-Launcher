@@ -75,9 +75,9 @@ fun SenseMusicControllerWidget(modifier: Modifier = Modifier) {
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Brush.verticalGradient(listOf(Color(0xCC2A2E34), Color(0xEE14171B))))
-            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(10.dp))
+            .clip(RoundedCornerShape(12.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xD93A3A3A), Color(0xE61A1A1A))))
+            .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(12.dp))
             .padding(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

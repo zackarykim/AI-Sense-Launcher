@@ -28,6 +28,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -339,6 +340,7 @@ private fun DrawerAppIcon(
     var iconBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     Column(
         modifier = Modifier
+            .defaultMinSize(minWidth = 64.dp, minHeight = 64.dp)
             .onGloballyPositioned {
                 itemPos = it.localToRoot(androidx.compose.ui.geometry.Offset.Zero)
                 val b = it.boundsInRoot()
@@ -364,14 +366,14 @@ private fun DrawerAppIcon(
                 )
             }
             .combinedClickable(onClick = { onClick(entry, iconBounds) }, onLongClick = { onLongClick(entry) })
-            .padding(4.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(contentAlignment = Alignment.TopEnd) {
+        Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.size(56.dp)) {
             SenseIconPlate(
                 framed = showIconFrames,
                 size = 56.dp,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(13.dp)
             ) {
                 if (entry.icon != null) {
                     AndroidView(
@@ -390,20 +392,21 @@ private fun DrawerAppIcon(
             if (badgeCount != 0) {
                 com.aisense.launcher.ui.workspace.UnreadBadge(
                     count = badgeCount,
-                    modifier = Modifier.offset(x = 4.dp, y = (-4).dp)
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp)
                 )
             }
         }
         if (showLabel) {
-            Spacer(Modifier.height(4.dp))
+            Spacer(Modifier.height(5.dp))
             Text(
                 text = entry.label,
-                color = Color(0xFFF0F0F0),
-                fontSize = 11.sp,
+                color = Color(0xFFF5F5F5),
+                fontSize = 12.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                lineHeight = 13.sp
+                lineHeight = 14.sp,
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f))
             )
         }
     }

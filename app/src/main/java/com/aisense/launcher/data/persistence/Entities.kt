@@ -27,7 +27,7 @@ data class SceneEntity(
     val name: String,
     val isActive: Boolean = false,
     val wallpaperType: String = "procedural", // procedural|system
-    val wallpaperName: String = "crimson_streaks",
+    val wallpaperName: String = "sense_night",
     val wallpaperUri: String? = null
 )
 

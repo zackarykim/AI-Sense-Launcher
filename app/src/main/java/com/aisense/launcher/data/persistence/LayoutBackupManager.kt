@@ -120,7 +120,7 @@ object LayoutBackupManager {
                 name = s.optString("name", "Scene"),
                 isActive = s.optBoolean("isActive", false),
                 wallpaperType = s.optString("wallpaperType", "procedural"),
-                wallpaperName = s.optString("wallpaperName", "crimson_streaks"),
+                wallpaperName = s.optString("wallpaperName", "sense_night"),
                 wallpaperUri = s.optNullableString("wallpaperUri")
             )
             val siArr = s.optJSONArray("items") ?: JSONArray()
@@ -159,7 +159,7 @@ object LayoutBackupManager {
             s.set(SettingsKeys.USE_MANUAL_CITY, settingsObj.optBoolean("useManualCity", false))
             s.setWallpaper(
                 settingsObj.optString("wallpaperType", "procedural"),
-                settingsObj.optString("wallpaperName", "crimson_streaks"),
+                settingsObj.optString("wallpaperName", "sense_night"),
                 settingsObj.optNullableString("wallpaperUri")
             )
             s.setDockPhoneAction(

@@ -496,23 +496,27 @@ private fun ShortcutIcon(
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize()) {
-        val shape = if (squircle) RoundedCornerShape(18.dp) else CircleShape
-        Box(
-            modifier = Modifier
-                .size(56.dp)
-                .then(if (showFrame) Modifier.border(1.dp, Color(0x55FFFFFF), shape) else Modifier)
-                .clip(shape)
-                .background(Color(0xFF3A4A5A))
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center
+    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize().defaultMinSize(minHeight = 64.dp)) {
+        val shape = if (squircle) RoundedCornerShape(13.dp) else CircleShape
+        SenseIconPlate(
+            framed = showFrame,
+            size = 56.dp,
+            shape = shape,
+            modifier = Modifier.clickable(onClick = onClick)
         ) {
             Text(item.title.take(1).ifBlank { "S" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         }
         if (showLabel) {
-            Spacer(Modifier.height(4.dp))
-            Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+            Spacer(Modifier.height(5.dp))
+            Text(
+                item.title,
+                color = Color(0xFFF5F5F5),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f))
+            )
         }
     }
 }
@@ -575,19 +579,20 @@ fun AppShortcut(
     Column(
         modifier = Modifier
             .width(84.dp)
+            .defaultMinSize(minHeight = 64.dp)
             .onGloballyPositioned { coords ->
                 val pos = coords.boundsInRoot()
                 iconBounds = android.graphics.Rect(pos.left.toInt(), pos.top.toInt(), pos.right.toInt(), pos.bottom.toInt())
             }
             .clickable(onClick = { onClick(iconBounds) })
-            .padding(4.dp),
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Box(contentAlignment = Alignment.TopEnd) {
+        Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.size(56.dp)) {
             SenseIconPlate(
                 framed = showIconFrames,
                 size = 56.dp,
-                shape = if (iconSquircle) RoundedCornerShape(14.dp) else RoundedCornerShape(10.dp)
+                shape = if (iconSquircle) RoundedCornerShape(13.dp) else RoundedCornerShape(10.dp)
             ) {
                 if (icon != null) {
                     AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(44.dp))
@@ -598,14 +603,21 @@ fun AppShortcut(
             if (badgeCount != 0) {
                 UnreadBadge(
                     count = badgeCount,
-                    modifier = Modifier.offset(x = 4.dp, y = (-4).dp)
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp)
                 )
             }
         }
         if (showLabel) {
-            Spacer(Modifier.height(4.dp))
-            Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+            Spacer(Modifier.height(5.dp))
+            Text(
+                item.title,
+                color = Color(0xFFF5F5F5),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f))
+            )
         }
     }
 }
@@ -631,13 +643,17 @@ private fun FolderShortcut(
         }
     }
     Column(
-        modifier = Modifier.width(84.dp).clickable(onClick = onClick).padding(4.dp),
+        modifier = Modifier
+            .width(84.dp)
+            .defaultMinSize(minHeight = 64.dp)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         SenseIconPlate(
             framed = showIconFrames,
             size = 56.dp,
-            shape = RoundedCornerShape(14.dp)
+            shape = RoundedCornerShape(13.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 for (row in 0..1) {
@@ -647,7 +663,13 @@ private fun FolderShortcut(
                             val entry = preview.getOrNull(idx)
                             val icon = entry?.first
                             val label = entry?.second.orEmpty()
-                            Box(Modifier.size(18.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x33FFFFFF)), contentAlignment = Alignment.Center) {
+                            Box(
+                                Modifier
+                                    .size(18.dp)
+                                    .clip(RoundedCornerShape(5.dp))
+                                    .background(if (icon != null) Color(0x22FFFFFF) else Color(0x18FFFFFF)),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 when {
                                     icon != null -> {
                                         AndroidView(
@@ -666,9 +688,16 @@ private fun FolderShortcut(
             }
         }
         if (showLabel) {
-            Spacer(Modifier.height(4.dp))
-            Text(item.title.ifBlank { "Folder" }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+            Spacer(Modifier.height(5.dp))
+            Text(
+                item.title.ifBlank { "Folder" },
+                color = Color(0xFFF5F5F5),
+                fontSize = 12.sp,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f))
+            )
         }
     }
 }

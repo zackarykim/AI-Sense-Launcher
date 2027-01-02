@@ -54,8 +54,9 @@ fun SenseHeadlinesWidget(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0x55101316))
+            .clip(RoundedCornerShape(12.dp))
+            .background(Brush.verticalGradient(listOf(Color(0x993A3A3A), Color(0xB31A1A1A))))
+            .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(12.dp))
     ) {
         // Compact clock/weather area
         Box(Modifier.fillMaxWidth().weight(1f)) {
