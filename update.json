@@ -1,9 +1,9 @@
-{
-  "versionCode": 49,
-  "versionName": "1.8.30",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.30.apk",
-  "sha256": "65bb3bc2bed7983a9aabb678187997f087402fd9136a1176c4318153a31c2ea2",
+﻿{
+  "versionCode": 50,
+  "versionName": "1.8.31",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.31.apk",
+  "sha256": "429d06aa8e1b950fae39ac6bb6c1c8dbdeca4588005f02d060f3f93ed17cae91",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.30\n\n- Add-to-home quick menu Sense 2.1 dialog parity: smoked-glass 16dp panel (#EE2B2F36->#F2181B20->#F2101215, 1dp #66FFFFFF border, #22FFFFFF top highlight), \"Add to home\" header with 2dp #7DBA2F accent underline and subtitle, 52dp rows with 34dp icon plates/glyphs (Widgets/Wallpaper/Scene/Settings), 15sp labels / 11sp subtitles, #14FFFFFF press overlay, 1dp dividers, and right-aligned Cancel. Actions/tab routing unchanged (Widgets->2, Wallpaper->1, Scene->0, Settings->3); backdrop tap closes.\n- Drawer A-Z rail + scrub bubble Sense styling: 18dp rail / 4dp right padding, 9sp medium letters (matched #A6D84A, unmatched #88FFFFFF, active #FFFFFF). Scrub-to-scroll, haptic tick, and bubble delays unchanged. Scrub bubble 64dp / 14dp radius / #E61A1D21 / 1dp #77A6D84A with 32sp bold #A6D84A letter and #99000000 shadow. Rail hidden in paginated mode when query is blank; shown in list/search mode."
+  "notes": "AI Sense Launcher v1.8.31\n\n- Drawer bottom Home dock bar Sense 2.1 chrome parity: 76dp brushed-metal dock bar with 1dp top highlight/shadow lines and a centered raised 132x40dp Home pill (gradient, border, inner sheen). Pill shows SenseGreen chevron and \"Home\" label, closes drawer on tap, and uses #14000000 pressed darken overlay. Close behavior and navigationBarsPadding layout preserved.\n- Widget options / resize dialogs Sense 2.1 action-sheet chrome parity: 16dp smoked-glass panels (#EE2B2F36->#F2181B20->#F2101215), 1dp #66FFFFFF border, #22FFFFFF top highlight, 24dp outer margin, and 20sp titles with 2dp #7DBA2F underline. Action rows use 48dp min height, 12dp horizontal padding, 14sp medium labels (danger #FF8A80), #14FFFFFF pressed overlay, and 1dp dividers. Resize keeps +/-/Apply/Cancel behavior with Apply #A6D84A and Cancel #D8DDE3; bounds/collision checks unchanged."
 }

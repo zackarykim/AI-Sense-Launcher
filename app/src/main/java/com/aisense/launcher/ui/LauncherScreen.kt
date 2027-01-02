@@ -1336,44 +1336,54 @@ dockPhoneDropTarget = false
             val resizeMode = info?.resizeMode ?: 0
             val canResize = actionWidget.type == "sense_widget" || resizeMode != 0
             Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { widgetActionItem = null }, contentAlignment = Alignment.Center) {
-                Column(
-                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
-                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
+                Box(
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xEE2B2F36), Color(0xF2181B20), Color(0xF2101215))))
+                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp))
                         .clickable(enabled = false) {}
-                        .padding(14.dp)
                 ) {
-                    Text("Widget options", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    ActionSheetRow("Move (long-press to drag)") {
-                        forceDragWidgetId = actionWidget.id
-                        widgetActionItem = null
-                        Toast.makeText(context, "Move armed: long-press the widget, then drag to reposition.", Toast.LENGTH_SHORT).show()
-                    }
-                    if (canResize) {
-                        ActionSheetRow("Resize") {
-                            resizeWidgetItem = actionWidget
+                    Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).background(Color(0x22FFFFFF)))
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text("Widget options", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.width(84.dp).height(2.dp).background(Color(0xFF7DBA2F)))
+                        Spacer(Modifier.height(10.dp))
+                        ActionSheetRow("Move (long-press to drag)") {
+                            forceDragWidgetId = actionWidget.id
+                            widgetActionItem = null
+                            Toast.makeText(context, "Move armed: long-press the widget, then drag to reposition.", Toast.LENGTH_SHORT).show()
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        if (canResize) {
+                            ActionSheetRow("Resize") {
+                                resizeWidgetItem = actionWidget
+                                widgetActionItem = null
+                            }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        }
+                        if (!pkg.isNullOrBlank()) {
+                            ActionSheetRow("App info") {
+                                openAppInfoOrUninstall(context, pkg)
+                                widgetActionItem = null
+                            }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        }
+                        ActionSheetRow("Remove", danger = true) {
+                            val id = actionWidget.appWidgetId
+                            scope.launch(Dispatchers.IO) {
+                                app.database.workspaceDao().deleteById(actionWidget.id)
+                            }
+                            if (id != null) {
+                                try { activity.appWidgetHost.deleteAppWidgetId(id) } catch (_: Exception) {}
+                            }
                             widgetActionItem = null
                         }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        ActionSheetRow("Cancel") { widgetActionItem = null }
                     }
-                    if (!pkg.isNullOrBlank()) {
-                        ActionSheetRow("App info") {
-                            openAppInfoOrUninstall(context, pkg)
-                            widgetActionItem = null
-                        }
-                    }
-                    ActionSheetRow("Remove", danger = true) {
-                        val id = actionWidget.appWidgetId
-                        scope.launch(Dispatchers.IO) {
-                            app.database.workspaceDao().deleteById(actionWidget.id)
-                        }
-                        if (id != null) {
-                            try { activity.appWidgetHost.deleteAppWidgetId(id) } catch (_: Exception) {}
-                        }
-                        widgetActionItem = null
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    TextButton(onClick = { widgetActionItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
                 }
             }
         }
@@ -1403,55 +1413,62 @@ dockPhoneDropTarget = false
             }
             val canApply = !collides(spanX, spanY) && (resizing.cellX + spanX) <= settings.gridCols && (resizing.cellY + spanY) <= settings.gridRows
             Box(Modifier.fillMaxSize().background(Color(0x33000000)).clickable { resizeWidgetItem = null }, contentAlignment = Alignment.BottomCenter) {
-                Column(
-                    modifier = Modifier.padding(16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
-                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
+                Box(
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xEE2B2F36), Color(0xF2181B20), Color(0xF2101215))))
+                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp))
                         .clickable(enabled = false) {}
-                        .padding(16.dp)
                 ) {
-                    Text("Resize widget", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(8.dp))
-                    Text("Size: ${spanX} x ${spanY} cells (min ${minW.coerceAtLeast(1)}x${minH.coerceAtLeast(1)}, max ${maxW}x${maxH})", color = Color(0xFFCCCCCC), fontSize = 12.sp)
-                    Spacer(Modifier.height(4.dp))
-                    Text("2D grid: width and height apply to placement and widget size.", color = Color(0xFFB8D7B8), fontSize = 11.sp)
-                    Spacer(Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Width*", color = Color.White, modifier = Modifier.width(60.dp))
-                        TextButton(onClick = { spanX = (spanX - 1).coerceIn(minW.coerceAtLeast(1), maxW) }) { Text("-", color = SenseColors.SenseGreen) }
-                        Text("$spanX", color = Color.White)
-                        TextButton(onClick = { spanX = (spanX + 1).coerceIn(minW.coerceAtLeast(1), maxW) }) { Text("+", color = SenseColors.SenseGreen) }
-                    }
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Height", color = Color.White, modifier = Modifier.width(60.dp))
-                        TextButton(onClick = { spanY = (spanY - 1).coerceIn(minH.coerceAtLeast(1), maxH) }) { Text("-", color = SenseColors.SenseGreen) }
-                        Text("$spanY", color = Color.White)
-                        TextButton(onClick = { spanY = (spanY + 1).coerceIn(minH.coerceAtLeast(1), maxH) }) { Text("+", color = SenseColors.SenseGreen) }
-                    }
-                    if (!canApply) {
-                        Spacer(Modifier.height(6.dp))
-                        Text("Cannot apply: collision or out of bounds.", color = Color(0xFFFFB3A7), fontSize = 12.sp)
-                    }
-                    Spacer(Modifier.height(12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        TextButton(onClick = { resizeWidgetItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
-                        TextButton(onClick = {
-                            if (!canApply) return@TextButton
-                            scope.launch(Dispatchers.IO) {
-                                app.database.workspaceDao().upsert(resizing.copy(spanX = spanX, spanY = spanY))
-                            }
-                            if (widgetId != null) {
-                                try {
-                                    val options = android.os.Bundle()
-                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, spanX * cellWdp)
-                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, spanX * cellWdp)
-                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, spanY * cellHdp)
-                                    options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, spanY * cellHdp)
-                                    activity.appWidgetManager.updateAppWidgetOptions(widgetId, options)
-                                } catch (_: Exception) {}
-                            }
-                            resizeWidgetItem = null
-                        }) { Text("Apply", color = if (canApply) SenseColors.SenseGreen else Color(0xFF777777)) }
+                    Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).background(Color(0x22FFFFFF)))
+                    Column(modifier = Modifier.padding(16.dp)) {
+                        Text("Resize widget", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.width(84.dp).height(2.dp).background(Color(0xFF7DBA2F)))
+                        Spacer(Modifier.height(10.dp))
+                        Text("Size: ${spanX} x ${spanY} cells (min ${minW.coerceAtLeast(1)}x${minH.coerceAtLeast(1)}, max ${maxW}x${maxH})", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                        Spacer(Modifier.height(4.dp))
+                        Text("2D grid: width and height apply to placement and widget size.", color = Color(0xFFB8D7B8), fontSize = 11.sp)
+                        Spacer(Modifier.height(12.dp))
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Width*", color = Color.White, modifier = Modifier.width(60.dp))
+                            TextButton(onClick = { spanX = (spanX - 1).coerceIn(minW.coerceAtLeast(1), maxW) }) { Text("-", color = SenseColors.SenseGreen) }
+                            Text("$spanX", color = Color.White)
+                            TextButton(onClick = { spanX = (spanX + 1).coerceIn(minW.coerceAtLeast(1), maxW) }) { Text("+", color = SenseColors.SenseGreen) }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Height", color = Color.White, modifier = Modifier.width(60.dp))
+                            TextButton(onClick = { spanY = (spanY - 1).coerceIn(minH.coerceAtLeast(1), maxH) }) { Text("-", color = SenseColors.SenseGreen) }
+                            Text("$spanY", color = Color.White)
+                            TextButton(onClick = { spanY = (spanY + 1).coerceIn(minH.coerceAtLeast(1), maxH) }) { Text("+", color = SenseColors.SenseGreen) }
+                        }
+                        if (!canApply) {
+                            Spacer(Modifier.height(6.dp))
+                            Text("Cannot apply: collision or out of bounds.", color = Color(0xFFFFB3A7), fontSize = 12.sp)
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            TextButton(onClick = { resizeWidgetItem = null }) { Text("Cancel", color = Color(0xFFD8DDE3)) }
+                            TextButton(onClick = {
+                                if (!canApply) return@TextButton
+                                scope.launch(Dispatchers.IO) {
+                                    app.database.workspaceDao().upsert(resizing.copy(spanX = spanX, spanY = spanY))
+                                }
+                                if (widgetId != null) {
+                                    try {
+                                        val options = android.os.Bundle()
+                                        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, spanX * cellWdp)
+                                        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH, spanX * cellWdp)
+                                        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, spanY * cellHdp)
+                                        options.putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, spanY * cellHdp)
+                                        activity.appWidgetManager.updateAppWidgetOptions(widgetId, options)
+                                    } catch (_: Exception) {}
+                                }
+                                resizeWidgetItem = null
+                            }) { Text("Apply", color = if (canApply) Color(0xFFA6D84A) else Color(0xFF777777)) }
+                        }
                     }
                 }
             }
@@ -3565,15 +3582,24 @@ private fun QuickMenuGlyph(name: String, tint: Color, modifier: Modifier = Modif
 
 @Composable
 private fun ActionSheetRow(label: String, danger: Boolean = false, onClick: () -> Unit) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .defaultMinSize(minHeight = 48.dp)
             .clip(RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 12.dp),
+            .background(if (pressed) Color(0x14FFFFFF) else Color.Transparent)
+            .clickable(interactionSource = interactionSource, indication = null, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = if (danger) Color(0xFFFF9A9A) else Color.White, fontSize = 15.sp)
+        Text(
+            label,
+            color = if (danger) Color(0xFFFF8A80) else Color.White,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium
+        )
     }
 }
 

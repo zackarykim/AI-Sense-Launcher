@@ -10,6 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -418,15 +420,38 @@ fun SenseAppDrawer(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(68.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0xFF3A3E44), Color(0xFF1A1D21))))
-                    .clickable(onClick = onClose),
+                    .height(76.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF3C4047), Color(0xFF23272D), Color(0xFF15181C)))),
                 contentAlignment = Alignment.Center
             ) {
-                Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).background(Color(0x66FFFFFF)))
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("^", color = SenseColors.SenseGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Home", color = Color(0xFFEAEAEA), fontSize = 11.sp)
+                Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).background(Color(0x88FFFFFF)))
+                Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).offset(y = 1.dp).background(Color(0x44000000)))
+                val pillInteraction = remember { MutableInteractionSource() }
+                val pillPressed by pillInteraction.collectIsPressedAsState()
+                Box(
+                    modifier = Modifier
+                        .width(132.dp)
+                        .height(40.dp)
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xFF4A4F57), Color(0xFF262A30))))
+                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(20.dp))
+                        .clickable(interactionSource = pillInteraction, indication = null, onClick = onClose),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(20.dp)
+                            .align(Alignment.TopCenter)
+                            .background(Color(0x18FFFFFF))
+                    )
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text("^", color = Color(0xFFA6D84A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        Text("Home", color = Color(0xFFF0F2F5), fontSize = 11.sp, fontWeight = FontWeight.Medium)
+                    }
+                    if (pillPressed) {
+                        Box(Modifier.matchParentSize().background(Color(0x14000000)))
+                    }
                 }
             }
         }
