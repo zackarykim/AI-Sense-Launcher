@@ -915,6 +915,15 @@ dockPhoneDropTarget = false
         }
 
         // Dock
+        val dockCustomIsApp = settings.dockPhoneAction == "app" && settings.dockPhonePackage.isNotBlank()
+        val dockCustomLabel = remember(settings.dockPhoneAction, settings.dockPhonePackage, settings.dockPhoneComponent) {
+            if (!dockCustomIsApp) "Phone"
+            else resolveDockAppLabel(context, settings.dockPhonePackage, settings.dockPhoneComponent)
+        }
+        val dockCustomIcon = remember(settings.dockPhoneAction, settings.dockPhonePackage, settings.dockPhoneComponent) {
+            if (!dockCustomIsApp) null
+            else resolveDockAppIcon(context, settings.dockPhonePackage, settings.dockPhoneComponent)
+        }
         Box(modifier = Modifier.align(Alignment.BottomCenter)) {
             RosieDock(
                 pagerState = pagerState,
@@ -937,7 +946,10 @@ dockPhoneDropTarget = false
                     quickMenuOpen = true
                 },
                 phoneDropHighlighted = dockPhoneDropTarget,
-                onPhoneBoundsChanged = { dockPhoneBounds = it }
+                onPhoneBoundsChanged = { dockPhoneBounds = it },
+                phoneLabel = dockCustomLabel,
+                phoneIcon = dockCustomIcon,
+                phoneIsCustomApp = dockCustomIsApp
             )
         }
 
@@ -2858,6 +2870,40 @@ private fun ActionSheetRow(label: String, danger: Boolean = false, onClick: () -
     }
 }
 
+
+private fun resolveDockAppLabel(context: android.content.Context, pkg: String, comp: String): String {
+    if (pkg.isBlank()) return "App"
+    return try {
+        if (comp.isNotBlank()) {
+            val cn = android.content.ComponentName(pkg, comp)
+            val ri = context.packageManager.resolveActivity(
+                Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn), 0
+            )
+            val label = ri?.loadLabel(context.packageManager)?.toString()
+            if (!label.isNullOrBlank()) return label
+        }
+        val ai = context.packageManager.getApplicationInfo(pkg, 0)
+        context.packageManager.getApplicationLabel(ai)?.toString()?.takeIf { it.isNotBlank() } ?: pkg
+    } catch (_: Exception) {
+        pkg.substringAfterLast('.').ifBlank { "App" }
+    }
+}
+
+private fun resolveDockAppIcon(context: android.content.Context, pkg: String, comp: String): android.graphics.drawable.Drawable? {
+    if (pkg.isBlank()) return null
+    return try {
+        if (comp.isNotBlank()) {
+            try {
+                val cn = android.content.ComponentName(pkg, comp)
+                val icon = context.packageManager.getActivityIcon(cn)
+                if (icon != null) return icon
+            } catch (_: Exception) { /* fall back to app icon */ }
+        }
+        context.packageManager.getApplicationIcon(pkg)
+    } catch (_: Exception) {
+        null
+    }
+}
 
 private fun launchDockPhoneAction(context: android.content.Context, activity: MainActivity, settings: LauncherSettings) {
     fun launchDialerFallback() {

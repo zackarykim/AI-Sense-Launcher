@@ -35,6 +35,12 @@ interface WorkspaceDao {
     @Query("DELETE FROM workspace_items WHERE appWidgetId = :widgetId")
     suspend fun deleteByWidgetId(widgetId: Int)
 
+    @Query("DELETE FROM workspace_items WHERE packageName = :packageName AND type IN ('app', 'shortcut')")
+    suspend fun deleteByPackage(packageName: String)
+
+    @Query("SELECT * FROM workspace_items WHERE type = 'folder'")
+    suspend fun getFolders(): List<WorkspaceItemEntity>
+
     @Query("UPDATE workspace_items SET page = :newPage WHERE page = :oldPage")
     suspend fun movePage(oldPage: Int, newPage: Int)
 
@@ -83,11 +89,23 @@ interface SceneDao {
     @Query("SELECT * FROM scene_items WHERE sceneId = :sceneId")
     suspend fun itemsForScene(sceneId: String): List<SceneItemEntity>
 
+    @Query("SELECT * FROM scene_items")
+    suspend fun getAllSceneItems(): List<SceneItemEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertSceneItems(items: List<SceneItemEntity>)
 
     @Query("DELETE FROM scene_items WHERE sceneId = :sceneId")
     suspend fun clearSceneItems(sceneId: String)
+
+    @Query("DELETE FROM scene_items WHERE packageName = :packageName AND type IN ('app', 'shortcut')")
+    suspend fun deleteByPackage(packageName: String)
+
+    @Query("DELETE FROM scene_items WHERE id = :id")
+    suspend fun deleteSceneItemById(id: String)
+
+    @Query("SELECT * FROM scene_items WHERE type = 'folder'")
+    suspend fun getFolderSceneItems(): List<SceneItemEntity>
 
     @Query("DELETE FROM scene_items")
     suspend fun clearAllSceneItems()

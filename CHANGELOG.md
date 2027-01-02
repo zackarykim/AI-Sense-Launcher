@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.22 (2027-01-01) - versionCode 41
+
+- P1 Auto-clean home items on uninstall: manifest-registered receiver listens for ACTION_PACKAGE_REMOVED (ignores EXTRA_REPLACING updates/replacements and malformed/missing package data), then removes matching app/shortcut workspace items and matching folder members for that package across active workspace and scene snapshots. Empty folders are removed safely; remaining folders keep layout/members. Cleanup is idempotent and runs off the main thread via goAsync + IO coroutine (no ANR/crash). Home state refreshes via existing Room Flow observation.
+- P2 Dock custom-app icon: when Phone dock slot is assigned to a custom app, the dock renders that app icon and label (ellipsis if constrained) while preserving dock geometry/hit targets; tap/long-press behaviors unchanged. Default Phone slot keeps existing handset look. Reserved All Apps/+Personalize unchanged. Missing/unavailable icons fall back to a generic icon without crash; dock setting is not auto-reset on uninstall.
+
 ## v1.8.21 (2027-01-01) - versionCode 40
 
 - P1 Wallpaper dim: added Personalize > Wallpaper dim setting (Off/Low/Medium/High, default Off) persisted in DataStore and applied immediately as a single dark scrim above wallpaper only (below icons/widgets/dock/overlays); Off matches previous look, no wallpaper/crop/parallax change.
@@ -254,4 +259,5 @@
 - Rosie curved dock, 7-page workspace, Leap overview, app drawer.
 - Sense flip clock/weather widget with Open-Meteo weather, unlock weather overlay.
 - Sense widgets, Android AppWidget hosting, Scenes/Personalize, wallpapers.
+
 

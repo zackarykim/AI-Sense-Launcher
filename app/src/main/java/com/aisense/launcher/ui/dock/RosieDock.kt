@@ -30,10 +30,14 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
+import androidx.core.graphics.drawable.toBitmap
 import com.aisense.launcher.ui.theme.SenseColors
 import kotlin.math.min
 
@@ -48,6 +52,9 @@ fun RosieDock(
     onPersonalizeClick: () -> Unit,
     phoneDropHighlighted: Boolean = false,
     onPhoneBoundsChanged: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
+    phoneLabel: String = "Phone",
+    phoneIcon: android.graphics.drawable.Drawable? = null,
+    phoneIsCustomApp: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -321,7 +328,10 @@ fun RosieDock(
                     onClick = onPhoneClick,
                     onLongClick = onPhoneLongClick,
                     dropHighlighted = phoneDropHighlighted,
-                    onBoundsChanged = onPhoneBoundsChanged
+                    onBoundsChanged = onPhoneBoundsChanged,
+                    label = phoneLabel,
+                    customIcon = phoneIcon,
+                    isCustomApp = phoneIsCustomApp
                 )
             }
 
@@ -438,11 +448,25 @@ private fun PhonePillButton(
     onClick: () -> Unit,
     onLongClick: () -> Unit = {},
     dropHighlighted: Boolean = false,
-    onBoundsChanged: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null
+    onBoundsChanged: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
+    label: String = "Phone",
+    customIcon: android.graphics.drawable.Drawable? = null,
+    isCustomApp: Boolean = false
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressDarken by animateFloatAsState(if (pressed) 0.15f else 0f, label = "press")
+    val density = LocalDensity.current
+    val iconBitmap = remember(customIcon, isCustomApp) {
+        if (!isCustomApp || customIcon == null) null
+        else try {
+            val sizePx = with(density) { 28.dp.roundToPx().coerceAtLeast(24) }
+            customIcon.mutate().toBitmap(sizePx, sizePx).asImageBitmap()
+        } catch (_: Exception) {
+            null
+        }
+    }
+    val showCustom = isCustomApp
 
     Box(
         modifier = Modifier
@@ -450,12 +474,12 @@ private fun PhonePillButton(
             .height(52.dp)
             .onGloballyPositioned { coords ->
                 val pos = coords.positionInRoot()
-                val size = coords.size
-                onBoundsChanged?.invoke(androidx.compose.ui.geometry.Rect(pos.x, pos.y, pos.x + size.width, pos.y + size.height))
+                val sizePx = coords.size
+                onBoundsChanged?.invoke(androidx.compose.ui.geometry.Rect(pos.x, pos.y, pos.x + sizePx.width, pos.y + sizePx.height))
             }
             .clip(RoundedCornerShape(50))
             .combinedClickable(interactionSource = interaction, indication = null, onClick = onClick, onLongClick = onLongClick),
-        contentAlignment = Alignment.Center
+        contentAlignment = Alignment.CenterStart
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val corner = CornerRadius(size.height / 2f)
@@ -503,24 +527,65 @@ private fun PhonePillButton(
                 cornerRadius = CornerRadius((size.height - 6f) / 2f)
             )
 
-            // Green handset icon (left side)
-            val iconCx = size.width * 0.28f
-            val iconCy = size.height * 0.5f
-            drawHandsetIcon(iconCx, iconCy, size.height * 0.42f)
+            if (showCustom && iconBitmap != null) {
+                val iconSize = 28.dp.toPx()
+                val left = 14.dp.toPx()
+                val top = (size.height - iconSize) / 2f
+                drawImage(
+                    image = iconBitmap,
+                    dstOffset = IntOffset(left.toInt(), top.toInt()),
+                    dstSize = IntSize(iconSize.toInt(), iconSize.toInt())
+                )
+            } else if (showCustom) {
+                // Generic fallback icon when app icon is unavailable
+                val iconCx = 28.dp.toPx()
+                val iconCy = size.height * 0.5f
+                val r = 11.dp.toPx()
+                drawRoundRect(
+                    color = Color(0xFF607D8B),
+                    topLeft = Offset(iconCx - r, iconCy - r),
+                    size = Size(r * 2f, r * 2f),
+                    cornerRadius = CornerRadius(5.dp.toPx())
+                )
+                drawCircle(color = Color(0xFFECEFF1), radius = 4.dp.toPx(), center = Offset(iconCx, iconCy - 2.dp.toPx()))
+                drawRoundRect(
+                    color = Color(0xFFECEFF1),
+                    topLeft = Offset(iconCx - 5.dp.toPx(), iconCy + 2.dp.toPx()),
+                    size = Size(10.dp.toPx(), 6.dp.toPx()),
+                    cornerRadius = CornerRadius(2.dp.toPx())
+                )
+            } else {
+                // Default Phone handset icon (left side)
+                val iconCx = size.width * 0.28f
+                val iconCy = size.height * 0.5f
+                drawHandsetIcon(iconCx, iconCy, size.height * 0.42f)
+            }
         }
 
-        Row(
-            modifier = Modifier.padding(start = 28.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Spacer(Modifier.width(22.dp))
+        if (showCustom) {
             Text(
-                text = "Phone",
+                text = label.ifBlank { "App" },
                 color = Color(0xFFF2F3F5),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.2.sp
+                fontSize = 14.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(start = 48.dp, end = 14.dp)
             )
+        } else {
+            Row(
+                modifier = Modifier.padding(start = 28.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Spacer(Modifier.width(22.dp))
+                Text(
+                    text = "Phone",
+                    color = Color(0xFFF2F3F5),
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 0.2.sp
+                )
+            }
         }
     }
 }

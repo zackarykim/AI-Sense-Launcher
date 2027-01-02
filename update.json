@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 40,
-  "versionName": "1.8.21",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.21.apk",
-  "sha256": "76225d9615221897da6baef31e74418cb1d1929b4a2cb0393f6674e1488f12ec",
+  "versionCode": 41,
+  "versionName": "1.8.22",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.22.apk",
+  "sha256": "69117d829f39d25f18d8322fbb1a10e907535a0cf03b03c295934ec246976854",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.21\n\n- Wallpaper dim: new Personalize > Wallpaper setting (Off/Low/Medium/High, default Off) applies a dark scrim above wallpaper only for better home readability; applies immediately, persists, and Off matches current look.\n- Dock Phone: long-press menu adds quick actions (launch assigned action, Change dock app, App info for app targets, Remove/reset to default) while tap/drag-assign behavior stays unchanged."
+  "notes": "AI Sense Launcher v1.8.22\n\n- Auto-clean home items on uninstall: removes matching app/shortcut home items and folder members when a package is actually uninstalled (ignores app updates/replacements). Empty folders are removed safely; remaining folders are kept. Cleanup is idempotent and runs off the main thread.\n- Dock custom app icon: when Phone dock slot is assigned to a custom app, the dock shows that app icon and label while keeping tap/long-press behavior and dock geometry unchanged; missing icons fall back safely."
 }
