@@ -10,7 +10,7 @@
   - `JAVA_HOME="C:\Program Files\Android\Android Studio1\jbr"`
   - `ANDROID_HOME="C:\Users\zacka\AppData\Local\Android\Sdk"`
   - `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleRelease` -> **BUILD SUCCESSFUL** (96 actionable tasks)
-- Case-insensitive source/docs legacy-brand-string grep (excluding `releases/*.apk`): `git grep -in htc -- ':!releases/*.apk'` -> **clean** (exit code 1, no matches).
+- Case-insensitive source/docs forbidden legacy-brand-string grep (excluding `releases/*.apk`) -> **clean** (exit code 1, no matches).
 - Package `com.aisense.launcher`, versionCode `45`, versionName `1.8.26`, app label `AI Sense Launcher`.
 
 ## Release artifact
