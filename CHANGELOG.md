@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.41 (2027-01-02) - versionCode 60
+
+- P1 Home folder icon mini-preview Sense 2.1 parity (WidgetGrid FolderShortcut): kept 56dp SenseIconPlate frame and centered the 2x2 preview with 6dp inner padding. Preview uses 2dp spacing and 19dp mini cells (5dp radius) with #2AFFFFFF fill and 0.5dp #33FFFFFF border. Existing app icon renders at 16dp centered (FIT_CENTER); empty slots remain subtle with no letter fallback. Folder label below remains unchanged. Folder open/long-press/drag behavior and member decoding unchanged; no clipping; no animation.
+- P2 Drawer paged-mode page dots footer spacing/alignment parity (SenseAppDrawer): paginated footer is a full-width 28dp strip with 1dp #22FFFFFF top divider and #14000000 background, sitting directly above the bottom Home dock bar with no extra gap. Dots are centered with 4dp horizontal gap; active dot is 8dp #A6D84A with 1dp #55FFFFFF stroke, inactive dot is 6dp #66FFFFFF. Pager behavior and page count logic unchanged; no overlap at 360dp width; no animation.
+
 ## v1.8.40 (2027-01-02) - versionCode 59
 
 - P1 "Create folder" dialog Sense 2.1 chrome parity (LauncherScreen): replaced the default Material3 AlertDialog with a custom Sense-styled centered dialog. Full-screen dim backdrop #99000000 (tap dismiss = cancel), panel 16dp radius smoked-glass fill #EE2B2F36 -> #F2181B20 -> #F2101215, 1dp #66FFFFFF border, #22FFFFFF inner top highlight, 24dp outer margin. Title "Create folder" 20sp bold white with 96dp 2dp #7DBA2F accent underline. Body text 13sp #C8CDD4. Folder name OutlinedTextField keeps white/green focus colors with 10dp radius and "Folder name" label. Actions row right-aligned: "Cancel" (#D8DDE3, 14sp semibold) and "Create" (#A6D84A, 14sp semibold), 44dp min tap height. Existing create/cancel behavior and folder-member encoding unchanged; no clipping at 360dp width; keyboard/input behavior remains usable; no animation.

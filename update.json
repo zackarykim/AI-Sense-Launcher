@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 59,
-  "versionName": "1.8.40",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.40.apk",
-  "sha256": "a94d094a61fe10688b04664a1b98b99d5ed5ff1d76480a8c1bf7e6976dcb4c9e",
+  "versionCode": 60,
+  "versionName": "1.8.41",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.41.apk",
+  "sha256": "0337dc26cb3fee78e9fcf0172222e7730f02f9633e9a0ba112866e3e1e96123e",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.40\n\n- Create folder dialog Sense 2.1 chrome parity: replaced default dialog with a custom centered Sense-styled panel (smoked-glass gradient, 16dp radius, 1dp border, top highlight, 24dp margin) on a #99000000 full-screen dim backdrop that dismisses on tap. Title uses 20sp bold white with 96dp #7DBA2F accent underline; body text is 13sp #C8CDD4. Folder name field keeps white/green focus colors with 10dp radius. Cancel/Create actions are right-aligned with 44dp min tap height (#D8DDE3 Cancel, #A6D84A Create). Create/cancel behavior and folder-member encoding unchanged.\n- Drawer search field parity: added leading 16dp search icon and a trailing 16dp clear (X) button (32dp touch target) shown only when query is non-empty; clear resets query. Kept existing 34dp pill styling, hint/text/cursor colors, and weight layout with no overlap at 360dp width. Search filtering unchanged."
+  "notes": "AI Sense Launcher v1.8.41\n\n- Home folder icon mini-preview Sense 2.1 parity: 56dp icon plate kept with centered 2x2 preview (6dp inner padding, 2dp spacing). Each mini cell is 19dp (5dp radius) with #2AFFFFFF fill and 0.5dp #33FFFFFF border; app icons render at 16dp centered, empty slots stay subtle. Folder label, open/long-press/drag behavior, and member decoding unchanged.\n- Drawer paged-mode page dots footer parity: full-width 28dp footer strip with 1dp #22FFFFFF top divider and #14000000 background sits directly above the bottom Home dock bar with no extra gap. Dots centered with 4dp gap; active 8dp #A6D84A with 1dp #55FFFFFF stroke, inactive 6dp #66FFFFFF. Pager behavior unchanged."
 }

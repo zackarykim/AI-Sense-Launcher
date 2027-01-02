@@ -348,21 +348,35 @@ fun SenseAppDrawer(
                                 items(pageApps, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, showIconLabels, badgeCounts[entry.packageName] ?: 0, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
                             }
                         }
-                        Column(Modifier.fillMaxWidth()) {
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(28.dp)
+                                .background(Color(0x14000000))
+                        ) {
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(1.dp)
+                                    .align(Alignment.TopCenter)
+                                    .background(Color(0x22FFFFFF))
+                            )
                             Row(
-                                Modifier.fillMaxWidth().height(28.dp),
-                                horizontalArrangement = Arrangement.Center,
+                                Modifier.fillMaxSize(),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 repeat(pages.size) { i ->
                                     val active = pagerState.currentPage == i
                                     Box(
                                         Modifier
-                                            .padding(horizontal = 3.dp)
                                             .size(if (active) 8.dp else 6.dp)
                                             .clip(RoundedCornerShape(50))
-                                            .background(if (active) Color(0xFF7DBA2F) else Color(0x66FFFFFF))
+                                            .background(if (active) Color(0xFFA6D84A) else Color(0x66FFFFFF))
+                                            .then(
+                                                if (active) Modifier.border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(50))
+                                                else Modifier
+                                            )
                                     )
                                 }
                             }

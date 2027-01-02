@@ -689,31 +689,32 @@ private fun FolderShortcut(
             size = 56.dp,
             shape = RoundedCornerShape(14.dp)
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                for (row in 0..1) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                        for (col in 0..1) {
-                            val idx = row * 2 + col
-                            val bmp = previewBitmaps.getOrNull(idx)
-                            val label = members.getOrNull(idx)?.title.orEmpty()
-                            Box(
-                                Modifier
-                                    .size(18.dp)
-                                    .clip(RoundedCornerShape(5.dp))
-                                    .background(if (bmp != null) Color(0x22FFFFFF) else Color(0x18FFFFFF)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                when {
-                                    bmp != null -> {
+            Box(
+                modifier = Modifier.fillMaxSize().padding(6.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    for (row in 0..1) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            for (col in 0..1) {
+                                val idx = row * 2 + col
+                                val bmp = previewBitmaps.getOrNull(idx)
+                                val label = members.getOrNull(idx)?.title.orEmpty()
+                                Box(
+                                    Modifier
+                                        .size(19.dp)
+                                        .clip(RoundedCornerShape(5.dp))
+                                        .background(Color(0x2AFFFFFF))
+                                        .border(0.5.dp, Color(0x33FFFFFF), RoundedCornerShape(5.dp)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    if (bmp != null) {
                                         Image(
                                             bitmap = bmp,
                                             contentDescription = label,
                                             modifier = Modifier.size(16.dp),
                                             contentScale = ContentScale.Fit
                                         )
-                                    }
-                                    label.isNotBlank() -> {
-                                        Text(label.take(1).uppercase(), color = Color.White, fontSize = 8.sp, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
