@@ -28,6 +28,7 @@ object SettingsKeys {
     val UPDATE_LAST_CHECK = longPreferencesKey("update_last_check")
     val UPDATE_LAST_JSON = stringPreferencesKey("update_last_json")
     val ICON_FRAMES = booleanPreferencesKey("icon_frames")
+    val SHOW_ICON_LABELS = booleanPreferencesKey("show_icon_labels")
     val DEFAULT_HOME_PAGE = intPreferencesKey("default_home_page")
     val PAGE_COUNT = intPreferencesKey("home_page_count")
     val DOCK_PHONE_ACTION = stringPreferencesKey("dock_phone_action")
@@ -56,6 +57,7 @@ data class LauncherSettings(
     val updateLastCheck: Long = 0L,
     val updateLastJson: String = "",
     val iconFrames: Boolean = false,
+    val showIconLabels: Boolean = true,
     val defaultHomePage: Int = 3,
     val pageCount: Int = 7,
     val dockPhoneAction: String = "phone",
@@ -86,6 +88,7 @@ class SettingsRepository(private val context: Context) {
             updateLastCheck = p[SettingsKeys.UPDATE_LAST_CHECK] ?: 0L,
             updateLastJson = p[SettingsKeys.UPDATE_LAST_JSON] ?: "",
             iconFrames = p[SettingsKeys.ICON_FRAMES] ?: false,
+            showIconLabels = p[SettingsKeys.SHOW_ICON_LABELS] ?: true,
             defaultHomePage = (p[SettingsKeys.DEFAULT_HOME_PAGE] ?: 3).coerceIn(0, 6),
             pageCount = (p[SettingsKeys.PAGE_COUNT] ?: 7).coerceIn(1, 7),
             dockPhoneAction = p[SettingsKeys.DOCK_PHONE_ACTION] ?: "phone",

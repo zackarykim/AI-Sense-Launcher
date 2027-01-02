@@ -1,9 +1,9 @@
-{
-  "versionCode": 36,
-  "versionName": "1.8.17",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.17.apk",
-  "sha256": "2aa436fe17e29b0542f3df536414802ea28ea1843c425646c730248cec5ed31d",
+﻿{
+  "versionCode": 37,
+  "versionName": "1.8.18",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.18.apk",
+  "sha256": "b4a17cca41a0abd520179b63680dae2e45deb4d596210b22237ff3412b5afd20",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.17\n\n- Layout backup/export and restore (JSON, SAF) with preview/confirmation and safe validation.\n- Gesture toggles: swipe up drawer, swipe down notifications, pinch for Leap (persisted; defaults on).\n- Drag/drop correctness preserved."
+  "notes": "AI Sense Launcher v1.8.18\n\n- Unread badge counts on app icons (Phone/Messages at minimum) using notification listener data; count when available with dot fallback, updates/clears on notification changes.\n- Notification access CTA in Personalize > Settings when access is missing (safe, no crash).\n- \"Show icon labels\" toggle (default ON) applies consistently to home icons, folders, and drawer icons.\n- Drag/drop behavior unchanged (no correctness regression)."
 }

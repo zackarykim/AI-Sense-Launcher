@@ -65,6 +65,7 @@ fun WidgetGridPage(
     clockRollback: Boolean,
     appWidgetHost: AppWidgetHost,
     appWidgetManager: AppWidgetManager,
+    badgeCounts: Map<String, Int> = emptyMap(),
     onLaunchApp: (String, String?, android.graphics.Rect?) -> Unit,
     onLaunchShortcut: (WorkspaceItemEntity) -> Unit = {},
     onRemoveItem: (WorkspaceItemEntity) -> Unit,
@@ -249,9 +250,12 @@ fun WidgetGridPage(
                     when (item.type) {
                         "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap, onRefreshWeather) { onRemoveItem(item) }
                         "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
-                        "folder" -> FolderShortcut(item, settings.iconFrames, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
-                        "shortcut" -> ShortcutIcon(item, settings.iconSquircle, settings.iconFrames, onClick = { onLaunchShortcut(item) }, onLongClick = {})
-                        "app" -> AppShortcut(item, settings.iconSquircle, settings.iconFrames, { bounds -> onLaunchApp(item.packageName ?: "", item.componentName, bounds) }) { onRemoveItem(item) }
+                        "folder" -> FolderShortcut(item, settings.iconFrames, settings.showIconLabels, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
+                        "shortcut" -> ShortcutIcon(item, settings.iconSquircle, settings.iconFrames, settings.showIconLabels, onClick = { onLaunchShortcut(item) }, onLongClick = {})
+                        "app" -> {
+                            val badgeCount = item.packageName?.let { badgeCounts[it] } ?: 0
+                            AppShortcut(item, settings.iconSquircle, settings.iconFrames, settings.showIconLabels, badgeCount, { bounds -> onLaunchApp(item.packageName ?: "", item.componentName, bounds) }) { onRemoveItem(item) }
+                        }
                     }
                     if (resizeItemId == item.id && item.type == "widget") {
                         Box(Modifier.matchParentSize().border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)))
@@ -411,6 +415,7 @@ private fun ShortcutIcon(
     item: WorkspaceItemEntity,
     squircle: Boolean,
     showFrame: Boolean,
+    showLabel: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -427,8 +432,45 @@ private fun ShortcutIcon(
         ) {
             Text(item.title.take(1).ifBlank { "S" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         }
-        Spacer(Modifier.height(4.dp))
-        Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1)
+        if (showLabel) {
+            Spacer(Modifier.height(4.dp))
+            Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+        }
+    }
+}
+
+@Composable
+fun UnreadBadge(
+    count: Int,
+    modifier: Modifier = Modifier
+) {
+    if (count == 0) return
+    val text = when {
+        count < 0 -> ""
+        count > 99 -> "99+"
+        else -> count.toString()
+    }
+    val isDot = count < 0
+    Box(
+        modifier = modifier
+            .then(if (isDot) Modifier.size(10.dp) else Modifier.defaultMinSize(minWidth = 18.dp, minHeight = 18.dp))
+            .clip(RoundedCornerShape(9.dp))
+            .background(Color(0xFFE53935))
+            .border(1.dp, Color(0xCCFFFFFF), RoundedCornerShape(9.dp)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (!isDot) {
+            Text(
+                text = text,
+                color = Color.White,
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                lineHeight = 10.sp,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 1.dp),
+                maxLines = 1
+            )
+        }
     }
 }
 
@@ -437,6 +479,8 @@ fun AppShortcut(
     item: WorkspaceItemEntity,
     iconSquircle: Boolean,
     showIconFrames: Boolean,
+    showLabel: Boolean,
+    badgeCount: Int,
     onClick: (android.graphics.Rect?) -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -462,20 +506,30 @@ fun AppShortcut(
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        SenseIconPlate(
-            framed = showIconFrames,
-            size = 56.dp,
-            shape = if (iconSquircle) RoundedCornerShape(14.dp) else RoundedCornerShape(10.dp)
-        ) {
-            if (icon != null) {
-                AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(44.dp))
-            } else {
-                Text("?", color = Color.White, fontWeight = FontWeight.Bold)
+        Box(contentAlignment = Alignment.TopEnd) {
+            SenseIconPlate(
+                framed = showIconFrames,
+                size = 56.dp,
+                shape = if (iconSquircle) RoundedCornerShape(14.dp) else RoundedCornerShape(10.dp)
+            ) {
+                if (icon != null) {
+                    AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(44.dp))
+                } else {
+                    Text("?", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            }
+            if (badgeCount != 0) {
+                UnreadBadge(
+                    count = badgeCount,
+                    modifier = Modifier.offset(x = 4.dp, y = (-4).dp)
+                )
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+        if (showLabel) {
+            Spacer(Modifier.height(4.dp))
+            Text(item.title, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+        }
     }
 }
 
@@ -483,6 +537,7 @@ fun AppShortcut(
 private fun FolderShortcut(
     item: WorkspaceItemEntity,
     showIconFrames: Boolean,
+    showLabel: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit
 ) {
@@ -533,8 +588,10 @@ private fun FolderShortcut(
                 }
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(item.title.ifBlank { "Folder" }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-            style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+        if (showLabel) {
+            Spacer(Modifier.height(4.dp))
+            Text(item.title.ifBlank { "Folder" }, color = Color.White, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
+                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black, Offset(1f, 1f), 3f)))
+        }
     }
 }

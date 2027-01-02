@@ -102,6 +102,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     val workspaceItems by app.database.workspaceDao().observeItems().collectAsStateWithLifecycle(initialValue = emptyList())
     val scenes by app.database.sceneDao().observeScenes().collectAsStateWithLifecycle(initialValue = emptyList())
     val hidden by app.database.hiddenAppsDao().observeHidden().collectAsStateWithLifecycle(initialValue = emptyList())
+    val badgeCounts by com.aisense.launcher.service.MediaNotificationListener.badgeCounts.collectAsStateWithLifecycle(initialValue = emptyMap())
 
     var apps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
     var allApps by remember { mutableStateOf<List<AppEntry>>(emptyList()) }
@@ -184,6 +185,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     val statusBarTopPx = with(density) { WindowInsets.statusBars.asPaddingValues().calculateTopPadding().toPx() }
 
     var isDefaultHome by remember { mutableStateOf(isDefaultHomeApp(context)) }
+    var notificationAccessGranted by remember { mutableStateOf(com.aisense.launcher.service.MediaNotificationListener.isAccessEnabled(context)) }
     var defaultHomePromptDismissed by remember { mutableStateOf(false) }
     val roleRequestLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         isDefaultHome = isDefaultHomeApp(context)
@@ -246,6 +248,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
                 isDefaultHome = isDefaultHomeApp(context)
+                notificationAccessGranted = com.aisense.launcher.service.MediaNotificationListener.isAccessEnabled(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -463,6 +466,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     clockRollback = settings.clockRollback,
                     appWidgetHost = activity.appWidgetHost,
                     appWidgetManager = activity.appWidgetManager,
+                    badgeCounts = badgeCounts,
                     onLaunchApp = { pkg, comp, bounds -> activity.launchApp(pkg, comp, bounds) },
                     onLaunchShortcut = { item ->
                         try {
@@ -875,6 +879,7 @@ dockPhoneDropTarget = false
                     clockRollback = settings.clockRollback,
                     appWidgetHost = activity.appWidgetHost,
                     appWidgetManager = activity.appWidgetManager,
+                    badgeCounts = badgeCounts,
                     onLaunchApp = { _, _, _ -> },
                     onLaunchShortcut = { _ -> },
                     onRemoveItem = { _ -> },
@@ -927,6 +932,8 @@ dockPhoneDropTarget = false
                 apps = apps,
                 paginated = settings.drawerPaginated,
                 showIconFrames = settings.iconFrames,
+                showIconLabels = settings.showIconLabels,
+                badgeCounts = badgeCounts,
                 hapticsEnabled = settings.haptics,
                 onToggleLayout = {
                     scope.launch { app.settings.set(SettingsKeys.DRAWER_PAGINATED, !settings.drawerPaginated) }
@@ -1624,6 +1631,9 @@ dockPhoneDropTarget = false
                 },
                 onToggleAutoUpdateCheck = { scope.launch { app.settings.set(SettingsKeys.AUTO_UPDATE_CHECK, !settings.autoUpdateCheck) } },
                 onToggleIconFrames = { scope.launch { app.settings.set(SettingsKeys.ICON_FRAMES, !settings.iconFrames) } },
+                onToggleShowIconLabels = { scope.launch { app.settings.set(SettingsKeys.SHOW_ICON_LABELS, !settings.showIconLabels) } },
+                notificationAccessGranted = notificationAccessGranted,
+                onRequestNotificationAccess = { com.aisense.launcher.service.MediaNotificationListener.openAccessSettings(context) },
                 onRequestDefaultHome = { requestDefaultHome(context, roleRequestLauncher) },
                 isDefaultHome = isDefaultHome,
                 onUnhideApp = { comp ->

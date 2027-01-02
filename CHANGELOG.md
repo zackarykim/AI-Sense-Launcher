@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## v1.8.18 (2027-01-01) - versionCode 37
+
+- P1 Unread badges: Sense-style unread badge/count for app icons (Phone/Messages at minimum) using NotificationListener data. Count shown when available, dot fallback supported; badges clear when notifications are removed and update on notification changes.
+- P1 Notification access CTA: Personalize > Settings shows notification-access status and a safe CTA to open notification access settings when missing (no crash).
+- P2 Icon labels toggle: "Show icon labels" in Personalize > Settings (default ON) applies consistently to home icons, folders, and drawer icons; spacing/alignment preserved when hidden.
+- Refinement: no drag/drop logic change (correctness preserved).
+
 ## v1.8.17 (2027-01-01) - versionCode 36
 
 - P1 Layout backup/restore: export/import home layout (workspace items, scenes/scene items, dock, key prefs) as JSON via SAF. Import validates schema/version and shows preview/confirmation before overwrite; invalid files fail safely.

@@ -67,6 +67,9 @@ fun PersonalizeSheet(
     onUseDeviceLocation: () -> Unit,
     onToggleAutoUpdateCheck: () -> Unit,
     onToggleIconFrames: () -> Unit,
+    onToggleShowIconLabels: () -> Unit,
+    notificationAccessGranted: Boolean,
+    onRequestNotificationAccess: () -> Unit,
     onRequestDefaultHome: () -> Unit,
     isDefaultHome: Boolean,
     onUnhideApp: (String) -> Unit = {},
@@ -135,7 +138,7 @@ fun PersonalizeSheet(
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene, onRenameScene)
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, onAddFolder, onAddAndroidShortcut, apps)
-                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleSwipeUpDrawer, onToggleSwipeDownNotifications, onTogglePinchLeap, onToggleIconFrames, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage, onExportLayout, onImportLayout)
+                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleSwipeUpDrawer, onToggleSwipeDownNotifications, onTogglePinchLeap, onToggleIconFrames, onToggleShowIconLabels, notificationAccessGranted, onRequestNotificationAccess, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage, onExportLayout, onImportLayout)
                 4 -> UpdatesTab(
                     settings = settings,
                     updateCheck = updateCheck,
@@ -467,6 +470,9 @@ private fun SettingsTab(
     onToggleSwipeDownNotifications: () -> Unit,
     onTogglePinchLeap: () -> Unit,
     onToggleIconFrames: () -> Unit,
+    onToggleShowIconLabels: () -> Unit,
+    notificationAccessGranted: Boolean,
+    onRequestNotificationAccess: () -> Unit,
     onRequestDefaultHome: () -> Unit,
     onManualCity: (String) -> Unit,
     onUseDeviceLocation: () -> Unit,
@@ -511,8 +517,26 @@ private fun SettingsTab(
         item { ToggleRow("Clock rollback on unlock", settings.clockRollback, onToggleClockRollback) }
         item { ToggleRow("Squircle icons", settings.iconSquircle, onToggleSquircle) }
         item { ToggleRow("Classic Sense Icon Frames", settings.iconFrames, onToggleIconFrames) }
+        item { ToggleRow("Show icon labels", settings.showIconLabels, onToggleShowIconLabels) }
         item { ToggleRow("Haptic feedback", settings.haptics, onToggleHaptics) }
         item { ToggleRow("Lock home screen", settings.homeLocked, onToggleHomeLocked) }
+        item { SectionLabel("Notification badges") }
+        item {
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).clickable(onClick = onRequestNotificationAccess).padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text("Notification access", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        if (notificationAccessGranted) "Granted - unread badges can update" else "Not granted - tap to enable unread badges",
+                        color = if (notificationAccessGranted) SenseColors.SenseGreen else Color(0xFFFFB74D),
+                        fontSize = 12.sp
+                    )
+                }
+                Text(if (notificationAccessGranted) "\u2713" else "Enable", color = if (notificationAccessGranted) SenseColors.SenseGreen else Color.White)
+            }
+        }
         item { SectionLabel("Gestures") }
         item { ToggleRow("Swipe up to open app drawer", settings.gestureSwipeUpDrawer, onToggleSwipeUpDrawer) }
         item { ToggleRow("Swipe down for notifications", settings.gestureSwipeDownNotifications, onToggleSwipeDownNotifications) }

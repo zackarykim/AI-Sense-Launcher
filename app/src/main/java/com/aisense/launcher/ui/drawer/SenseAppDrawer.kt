@@ -77,6 +77,8 @@ fun SenseAppDrawer(
     apps: List<AppEntry>,
     paginated: Boolean,
     showIconFrames: Boolean,
+    showIconLabels: Boolean = true,
+    badgeCounts: Map<String, Int> = emptyMap(),
     hapticsEnabled: Boolean = true,
     onToggleLayout: () -> Unit,
     onAppClick: (AppEntry, android.graphics.Rect?) -> Unit,
@@ -187,7 +189,7 @@ fun SenseAppDrawer(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                items(pageApps, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
+                                items(pageApps, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, showIconLabels, badgeCounts[entry.packageName] ?: 0, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
                             }
                         }
                         Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) {
@@ -206,7 +208,7 @@ fun SenseAppDrawer(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(filtered, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
+                        items(filtered, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, showIconLabels, badgeCounts[entry.packageName] ?: 0, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
                     }
                 }
 
@@ -324,6 +326,8 @@ fun SenseAppDrawer(
 private fun DrawerAppIcon(
     entry: AppEntry,
     showIconFrames: Boolean,
+    showLabel: Boolean,
+    badgeCount: Int,
     onClick: (AppEntry, android.graphics.Rect?) -> Unit,
     onLongClick: (AppEntry) -> Unit,
     onDragStart: ((AppEntry, androidx.compose.ui.geometry.Offset) -> Unit)? = null,
@@ -363,34 +367,44 @@ private fun DrawerAppIcon(
             .padding(4.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        SenseIconPlate(
-            framed = showIconFrames,
-            size = 56.dp,
-            shape = RoundedCornerShape(14.dp)
-        ) {
-            if (entry.icon != null) {
-                AndroidView(
-                    factory = { ctx ->
-                        android.widget.ImageView(ctx).apply {
-                            setImageDrawable(entry.icon)
-                            scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                        }
-                    },
-                    modifier = Modifier.size(44.dp)
+        Box(contentAlignment = Alignment.TopEnd) {
+            SenseIconPlate(
+                framed = showIconFrames,
+                size = 56.dp,
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                if (entry.icon != null) {
+                    AndroidView(
+                        factory = { ctx ->
+                            android.widget.ImageView(ctx).apply {
+                                setImageDrawable(entry.icon)
+                                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
+                            }
+                        },
+                        modifier = Modifier.size(44.dp)
+                    )
+                } else {
+                    Text("?", color = Color.White)
+                }
+            }
+            if (badgeCount != 0) {
+                com.aisense.launcher.ui.workspace.UnreadBadge(
+                    count = badgeCount,
+                    modifier = Modifier.offset(x = 4.dp, y = (-4).dp)
                 )
-            } else {
-                Text("?", color = Color.White)
             }
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = entry.label,
-            color = Color(0xFFF0F0F0),
-            fontSize = 11.sp,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            lineHeight = 13.sp
-        )
+        if (showLabel) {
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = entry.label,
+                color = Color(0xFFF0F0F0),
+                fontSize = 11.sp,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                lineHeight = 13.sp
+            )
+        }
     }
 }
