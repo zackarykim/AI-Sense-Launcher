@@ -17,11 +17,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import android.net.Uri
+import coil.compose.AsyncImage
 import com.aisense.launcher.data.persistence.LauncherSettings
 import com.aisense.launcher.data.persistence.SceneEntity
 import com.aisense.launcher.data.update.UpdateCheckResult
@@ -393,28 +396,51 @@ private fun WallpaperTab(
         }
         item {
             val selected = settings.wallpaperType == "system"
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .background(Color(0xFF262A30))
-                    .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF7DBA2F) else Color(0x22FFFFFF), RoundedCornerShape(10.dp))
-                    .padding(10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF555A62)).border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
-                    Text("SYS", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text("System wallpaper", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                    Text("Uses the system wallpaper picker.", color = Color(0xFF999999), fontSize = 11.sp)
-                }
-                if (selected) {
-                    Box(Modifier.padding(end = 8.dp).size(10.dp).clip(CircleShape).background(Color(0xFFA6D84A)))
+            val systemUri = settings.wallpaperUri?.takeIf { it.isNotBlank() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                        .background(Color(0xFF262A30))
+                        .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF7DBA2F) else Color(0x22FFFFFF), RoundedCornerShape(10.dp))
+                        .clickable { onPickSystem() }
+                        .padding(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        Modifier.size(44.dp).clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF3A3F46))
+                            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(8.dp)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (systemUri != null) {
+                            val parsedUri = remember(systemUri) { runCatching { Uri.parse(systemUri) }.getOrNull() }
+                            if (parsedUri != null) {
+                                AsyncImage(
+                                    model = parsedUri,
+                                    contentDescription = "System wallpaper preview",
+                                    modifier = Modifier.fillMaxSize(),
+                                    contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Text("S", color = Color(0xFFB8BDC0), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            }
+                        } else {
+                            Text("S", color = Color(0xFFB8BDC0), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text("System wallpaper", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(if (selected) "Current gallery wallpaper" else "Gallery image", color = Color(0xFFB8BDC0), fontSize = 11.sp)
+                    }
+                    if (selected) {
+                        Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFFA6D84A)))
+                    }
                 }
                 SenseSecondaryButton(
                     label = "Choose from gallery",
                     onClick = onPickSystem,
-                    modifier = Modifier.defaultMinSize(minWidth = 1.dp),
+                    modifier = Modifier.padding(start = 2.dp),
                     fillMaxWidth = false,
                     fontSize = 13.sp
                 )

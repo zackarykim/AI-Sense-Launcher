@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.48 (2027-01-02) - versionCode 67
+
+- P2 Wallpaper tab system-wallpaper row Sense 2.1 parity (`ui/personalize/PersonalizeSheet.kt`, `WallpaperTab`): system wallpaper row uses the same Sense card chrome as procedural wallpaper rows (10dp radius, #262A30 fill, 1dp #22FFFFFF border; selected when wallpaper type is "system" => 2dp #7DBA2F border + 10dp #A6D84A check dot). Row shows "System wallpaper" label with subtitle "Current gallery wallpaper" (selected) / "Gallery image" (not selected) (11sp, #B8BDC0). Thumbnail is a 44dp rounded 8dp frame; shows system wallpaper preview when a system URI is present, otherwise a neutral #3A3F46 placeholder with "S". Tapping the row opens the existing system wallpaper picker; "Choose from gallery" remains below as a secondary action. Procedural wallpaper selection callbacks unchanged; no crash when system URI is missing/unreadable; no layout regression at 360dp width; no animation.
+- P2 Carbon Fiber wallpaper contrast/texture micro-parity (`ui/personalize/ProceduralWallpapers.kt`, `CarbonFiberWallpaper` only): base set to #121416; weave cells tuned to dark #1B1E22 / light #101214 with existing 18f step/pattern/offset logic unchanged. Vignette tuned to Transparent -> #B0000000, center (w/2f, h*0.45f), radius w*0.85f. Added subtle top sheen (#10FFFFFF -> Transparent over top 18% height). No change to other wallpapers; no performance regression; no animation.
+
 ## v1.8.47 (2027-01-02) - versionCode 66
 
 - P2 Crimson Streaks default wallpaper palette micro-parity (`ui/personalize/ProceduralWallpapers.kt`, `CrimsonStreaksWallpaper` only): base background set to #060607. Center glow radial set to #44E53935 -> #14000000 -> Transparent, radius w*0.9 at (w*0.56f, h*0.44f). Ribbon color tuning: deep base #7A0000 (alpha 0.85/0.75), mid #EF3A36 (0.80/0.72/0.50), highlight #FF9A90 (0.72/0.62), core #FFFFFF (0.36/0.30). Existing ribbon positions/thicknesses/paths and blend mode unchanged. No change to Carbon Fiber/Sense Grass/System wallpaper handling. No performance regression. No animation.

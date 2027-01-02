@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 66,
-  "versionName": "1.8.47",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.47.apk",
-  "sha256": "8a41d5207b3efc9f8eb81a8a9b45959929305cdbfe487262bd0ec1b4493084c0",
+  "versionCode": 67,
+  "versionName": "1.8.48",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.48.apk",
+  "sha256": "68fb837ddf29c56db0681720bab08d993b0b2d5af223f3d29756a9be5acdc1da",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.47\n\n- Crimson Streaks wallpaper micro-parity: deeper black base (#060607), tuned center glow (#44E53935 -> #14000000 -> Transparent, radius w*0.9 at 0.56/0.44), and ribbon palette tuning (deep base #7A0000, mid #EF3A36, highlight #FF9A90, core #FFFFFF) with existing ribbon positions/thicknesses/paths and blend mode unchanged.\n- Sense Grass wallpaper micro-parity: warmer sunbeam (#22FFF6B8 -> Transparent, radius w*0.58f at 0.68/0.12), bokeh alpha tuning (0.18/0.13/0.11/0.10/0.11/0.07), and brighter foreground blade palette (#8FD14A/#AEE06A/#D2EE8A) with hill shapes/blade counts/layers unchanged."
+  "notes": "AI Sense Launcher v1.8.48\n\n- Wallpaper tab: System wallpaper row now uses Sense-style card chrome with selected green border/dot when active, shows a system wallpaper preview thumbnail (or safe placeholder when unavailable), and opens the system picker on tap while keeping the Choose from gallery button as a secondary action.\n- Carbon Fiber wallpaper: slightly lighter base and tuned weave contrast for visible texture, with a gentle vignette and subtle top sheen for depth (procedural wallpaper selection and other wallpapers unchanged)."
 }

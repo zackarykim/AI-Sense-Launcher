@@ -85,17 +85,19 @@ fun CrimsonStreaksWallpaper(modifier: Modifier = Modifier) {
 @Composable
 fun CarbonFiberWallpaper(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(Color(0xFF141618))
+        val w = size.width
+        val h = size.height
+        drawRect(Color(0xFF121416))
         val step = 18f
         var y = 0f
         var row = 0
-        while (y < size.height + step) {
+        while (y < h + step) {
             var x = 0f
             val offset = if (row % 2 == 0) 0f else step / 2f
-            while (x < size.width + step) {
+            while (x < w + step) {
                 val dark = ((x / step).toInt() + row) % 2 == 0
                 drawRect(
-                    color = if (dark) Color(0xFF1C1F23) else Color(0xFF111315),
+                    color = if (dark) Color(0xFF1B1E22) else Color(0xFF101214),
                     topLeft = Offset(x - offset, y),
                     size = Size(step - 1f, step - 1f)
                 )
@@ -106,10 +108,19 @@ fun CarbonFiberWallpaper(modifier: Modifier = Modifier) {
         }
         drawRect(
             brush = Brush.radialGradient(
-                listOf(Color.Transparent, Color(0xAA000000)),
-                center = Offset(size.width / 2f, size.height * 0.45f),
-                radius = size.width * 0.9f
+                colors = listOf(Color.Transparent, Color(0xB0000000)),
+                center = Offset(w / 2f, h * 0.45f),
+                radius = w * 0.85f
             )
+        )
+        drawRect(
+            brush = Brush.verticalGradient(
+                colors = listOf(Color(0x10FFFFFF), Color.Transparent),
+                startY = 0f,
+                endY = h * 0.18f
+            ),
+            topLeft = Offset.Zero,
+            size = Size(w, h * 0.18f)
         )
     }
 }
