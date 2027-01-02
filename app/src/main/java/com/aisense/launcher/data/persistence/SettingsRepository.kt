@@ -38,6 +38,7 @@ object SettingsKeys {
     val GESTURE_SWIPE_UP_DRAWER = booleanPreferencesKey("gesture_swipe_up_drawer")
     val GESTURE_SWIPE_DOWN_NOTIFICATIONS = booleanPreferencesKey("gesture_swipe_down_notifications")
     val GESTURE_PINCH_LEAP = booleanPreferencesKey("gesture_pinch_leap")
+    val TEMP_UNIT = stringPreferencesKey("temp_unit") // "F" or "C"
 }
 
 data class LauncherSettings(
@@ -67,6 +68,7 @@ data class LauncherSettings(
     val gestureSwipeUpDrawer: Boolean = true,
     val gestureSwipeDownNotifications: Boolean = true,
     val gesturePinchLeap: Boolean = true,
+    val tempUnit: String = "F", // "F" or "C"
 )
 
 class SettingsRepository(private val context: Context) {
@@ -98,6 +100,7 @@ class SettingsRepository(private val context: Context) {
         gestureSwipeUpDrawer = p[SettingsKeys.GESTURE_SWIPE_UP_DRAWER] ?: true,
         gestureSwipeDownNotifications = p[SettingsKeys.GESTURE_SWIPE_DOWN_NOTIFICATIONS] ?: true,
         gesturePinchLeap = p[SettingsKeys.GESTURE_PINCH_LEAP] ?: true,
+        tempUnit = if (p[SettingsKeys.TEMP_UNIT] == "C") "C" else "F",
         )
     }
 

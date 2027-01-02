@@ -135,6 +135,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     }
     var showLeap by remember { mutableStateOf(false) }
     var weather by remember { mutableStateOf(WeatherState()) }
+    var weatherRefreshing by remember { mutableStateOf(false) }
     var weatherOverlayKind by remember { mutableStateOf<com.aisense.launcher.data.weather.WeatherKind?>(null) }
     var weatherOverlayNonce by remember { mutableLongStateOf(0L) }
     var showForecastSheet by remember { mutableStateOf(false) }
@@ -502,6 +503,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     onCityTap = { showCityPicker = true },
                     onRefreshWeather = {
                         scope.launch {
+                            if (weatherRefreshing) return@launch
+                            weatherRefreshing = true
                             val before = weather
                             val updated = loadWeather(app, settings)
                             weather = if (updated.error != null && before.isLoaded) {
@@ -509,6 +512,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             } else {
                                 updated
                             }
+                            weatherRefreshing = false
                             if (updated.error != null && !settings.useManualCity) {
                                 Toast.makeText(context, "Location unavailable. Set a manual city in Personalize > Settings.", Toast.LENGTH_LONG).show()
                             } else if (updated.error != null) {
@@ -516,6 +520,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                             }
                         }
                     },
+                    weatherRefreshing = weatherRefreshing,
                     onFolderOpen = { openFolderItem = it },
                     onLongPressEmpty = { if (!homeDragActive && !drawerDragActive) quickMenuOpen = true },
                     onPinchIn = { if (settings.gesturePinchLeap) showLeap = true },
@@ -1629,6 +1634,7 @@ dockPhoneDropTarget = false
                         weather = loadWeather(app, settings)
                     }
                 },
+                onSetTempUnit = { unit -> scope.launch { app.settings.set(SettingsKeys.TEMP_UNIT, if (unit == "C") "C" else "F") } },
                 onToggleAutoUpdateCheck = { scope.launch { app.settings.set(SettingsKeys.AUTO_UPDATE_CHECK, !settings.autoUpdateCheck) } },
                 onToggleIconFrames = { scope.launch { app.settings.set(SettingsKeys.ICON_FRAMES, !settings.iconFrames) } },
                 onToggleShowIconLabels = { scope.launch { app.settings.set(SettingsKeys.SHOW_ICON_LABELS, !settings.showIconLabels) } },
@@ -2479,8 +2485,20 @@ dockPhoneDropTarget = false
             WeatherForecastSheet(
                 weather = weather,
                 settings = settings,
+                tempUnit = settings.tempUnit,
                 onDismiss = { showForecastSheet = false },
-                onRefresh = { scope.launch { weather = loadWeather(app, settings) } },
+                onRefresh = { },
+                refreshWeather = {
+                    val before = weather
+                    val updated = loadWeather(app, settings)
+                    val merged = if (updated.error != null && before.isLoaded) {
+                        before.copy(error = updated.error)
+                    } else {
+                        updated
+                    }
+                    weather = merged
+                    updated
+                },
                 loadDetail = {
                     withContext(Dispatchers.IO) {
                         if (settings.useManualCity && settings.manualCity.isNotBlank()) {

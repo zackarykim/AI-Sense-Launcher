@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 37,
-  "versionName": "1.8.18",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.18.apk",
-  "sha256": "b4a17cca41a0abd520179b63680dae2e45deb4d596210b22237ff3412b5afd20",
+  "versionCode": 38,
+  "versionName": "1.8.19",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.19.apk",
+  "sha256": "eedab4714316b5fb37c47a5393c02db7ddefc60d40393b13d1fbb34277635bdf",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.18\n\n- Unread badge counts on app icons (Phone/Messages at minimum) using notification listener data; count when available with dot fallback, updates/clears on notification changes.\n- Notification access CTA in Personalize > Settings when access is missing (safe, no crash).\n- \"Show icon labels\" toggle (default ON) applies consistently to home icons, folders, and drawer icons.\n- Drag/drop behavior unchanged (no correctness regression)."
+  "notes": "AI Sense Launcher v1.8.19\n\n- Weather: added Temperature unit toggle (F/C, default F) in Personalize > Settings; applies immediately and consistently across clock/home weather and forecast values.\n- Weather: forecast sheet shows last-updated time and explicit Refresh with visible idle/loading/success/error state; failed refresh keeps last known data with non-misleading status.\n- Home: empty pages show a subtle pass-through \"Add to home\" hint card that opens the existing add/personalize flow without blocking drag/swipe/pager.\n- Refinement: 8dp dead-zone before drag visuals engage after long-press pickup to reduce jitter (remove/drop rules unchanged)."
 }

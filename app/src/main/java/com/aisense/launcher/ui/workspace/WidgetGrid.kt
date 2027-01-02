@@ -73,8 +73,10 @@ fun WidgetGridPage(
     onTemperatureTap: () -> Unit = {},
     onCityTap: () -> Unit = {},
     onRefreshWeather: () -> Unit = {},
+    weatherRefreshing: Boolean = false,
     onFolderOpen: (WorkspaceItemEntity) -> Unit = {},
     onLongPressEmpty: () -> Unit,
+    onOpenAddPersonalize: () -> Unit = onLongPressEmpty,
     onPinchIn: () -> Unit,
     onMoveItem: ((WorkspaceItemEntity, Int, Int) -> Unit)? = null,
     onMoveItem2D: ((WorkspaceItemEntity, Int, Int, Int) -> Unit)? = null,
@@ -178,9 +180,13 @@ fun WidgetGridPage(
                         .onGloballyPositioned { itemRootTopLeft = it.boundsInRoot().topLeft }
                         .pointerInput(item.id, item.cellX, item.cellY, item.spanX, item.spanY, forceDragItemId, resizeItemId, cols, rows) {
                             if (resizeItemId == item.id) return@pointerInput
+                            val dragDeadZonePx = with(density) { 8.dp.toPx() }
                             var dragStarted = false
+                            var dragEngaged = false
                             var dragEnded = false
                             var dragStartRoot = Offset.Zero
+                            var pendingAccumDx = 0f
+                            var pendingAccumDy = 0f
                             detectDragGesturesAfterLongPress(
                                 onDragStart = { offset ->
                                     if (homeLocked) {
@@ -192,29 +198,48 @@ fun WidgetGridPage(
                                         return@detectDragGesturesAfterLongPress
                                     }
                                     if (forceDragItemId == item.id) onForceDragConsumed()
-                                    draggingId = item.id
+                                    // Defer visual drag until movement exceeds dead-zone to avoid jitter.
+                                    dragStarted = true
+                                    dragEngaged = false
+                                    dragEnded = false
                                     dragDx = 0f
                                     dragDy = 0f
-                                    dragStarted = true
-                                    dragEnded = false
+                                    pendingAccumDx = 0f
+                                    pendingAccumDy = 0f
                                     dragStartRoot = itemRootTopLeft + offset
-                                    onStartHomeIconDrag?.invoke(item, dragStartRoot)
                                 },
                                 onDrag = { change, dragAmount ->
                                     change.consume()
-                                    dragDx += dragAmount.x
-                                    dragDy += dragAmount.y
-                                    if (onStartHomeIconDrag != null) {
-                                        val rootPos = dragStartRoot + Offset(dragDx, dragDy)
-                                        onHomeDrag?.invoke(rootPos)
+                                    if (!dragStarted) return@detectDragGesturesAfterLongPress
+                                    if (!dragEngaged) {
+                                        pendingAccumDx += dragAmount.x
+                                        pendingAccumDy += dragAmount.y
+                                        val dist = kotlin.math.sqrt(pendingAccumDx * pendingAccumDx + pendingAccumDy * pendingAccumDy)
+                                        if (dist < dragDeadZonePx) return@detectDragGesturesAfterLongPress
+                                        // Threshold crossed: engage visuals now.
+                                        draggingId = item.id
+                                        dragEngaged = true
+                                        dragDx = pendingAccumDx
+                                        dragDy = pendingAccumDy
+                                        onStartHomeIconDrag?.invoke(item, dragStartRoot)
+                                        if (onStartHomeIconDrag != null) {
+                                            onHomeDrag?.invoke(dragStartRoot + Offset(dragDx, dragDy))
+                                        }
+                                    } else {
+                                        dragDx += dragAmount.x
+                                        dragDy += dragAmount.y
+                                        if (onStartHomeIconDrag != null) {
+                                            val rootPos = dragStartRoot + Offset(dragDx, dragDy)
+                                            onHomeDrag?.invoke(rootPos)
+                                        }
                                     }
                                 },
                                 onDragEnd = {
                                     val dragged = items.find { it.id == draggingId }
-                                    if (dragStarted && onStartHomeIconDrag != null) {
+                                    if (dragStarted && dragEngaged && onStartHomeIconDrag != null) {
                                         onHomeDragEnd?.invoke()
                                         dragEnded = true
-                                    } else if (dragStarted && dragged != null && (onMoveItem2D != null || onMoveItem != null)) {
+                                    } else if (dragStarted && dragEngaged && dragged != null && (onMoveItem2D != null || onMoveItem != null)) {
                                         val targetCol = (dragged.cellX + (dragDx / cellWPx).roundToInt()).coerceIn(0, (cols - dragged.spanX.coerceAtLeast(1)).coerceAtLeast(0))
                                         val targetRow = (dragged.cellY + (dragDy / cellHPx).roundToInt()).coerceIn(0, (rows - dragged.spanY.coerceAtLeast(1)).coerceAtLeast(0))
                                         if (targetCol != dragged.cellX || targetRow != dragged.cellY) {
@@ -232,23 +257,32 @@ fun WidgetGridPage(
                                             }
                                         }
                                     }
+                                    // If never engaged, treat as no-drag (no visuals were shown).
                                     draggingId = null
                                     dragDx = 0f
                                     dragDy = 0f
+                                    dragStarted = false
+                                    dragEngaged = false
+                                    pendingAccumDx = 0f
+                                    pendingAccumDy = 0f
                                 },
                                 onDragCancel = {
-                                    if (dragStarted && !dragEnded && onStartHomeIconDrag != null) {
+                                    if (dragStarted && dragEngaged && !dragEnded && onStartHomeIconDrag != null) {
                                         onHomeDragCancel?.invoke()
                                     }
                                     draggingId = null
                                     dragDx = 0f
                                     dragDy = 0f
+                                    dragStarted = false
+                                    dragEngaged = false
+                                    pendingAccumDx = 0f
+                                    pendingAccumDy = 0f
                                 }
                             )
                         }
                 ) {
                     when (item.type) {
-                        "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap, onRefreshWeather) { onRemoveItem(item) }
+                        "sense_widget" -> SenseWidgetHost(item, weather, unlockTick, clockRollback, onWeatherTap, onTemperatureTap, onCityTap, onRefreshWeather, settings.tempUnit, weatherRefreshing) { onRemoveItem(item) }
                         "widget" -> AppWidgetHostView(item, appWidgetHost, appWidgetManager) { onRemoveItem(item) }
                         "folder" -> FolderShortcut(item, settings.iconFrames, settings.showIconLabels, onClick = { onFolderOpen(item) }, onLongClick = { /* drag handled by outer */ })
                         "shortcut" -> ShortcutIcon(item, settings.iconSquircle, settings.iconFrames, settings.showIconLabels, onClick = { onLaunchShortcut(item) }, onLongClick = {})
@@ -307,8 +341,42 @@ fun WidgetGridPage(
             }
 
             if (items.isEmpty()) {
+                // Pass-through overlay: only the card consumes touches.
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    Text("Long-press to personalize\nPinch to Leap view", color = Color(0x88FFFFFF), fontSize = 14.sp, textAlign = TextAlign.Center)
+                    Column(
+                        modifier = Modifier
+                            .widthIn(max = 280.dp)
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(Color(0x6622262B))
+                            .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(16.dp))
+                            .clickable { onOpenAddPersonalize() }
+                            .padding(horizontal = 20.dp, vertical = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            "This page is empty",
+                            color = Color.White,
+                            fontSize = 16.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Tap + or long-press to add items",
+                            color = Color(0xFFCDD5DD),
+                            fontSize = 12.sp,
+                            textAlign = TextAlign.Center
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(Brush.horizontalGradient(listOf(Color(0xFF8FCB52), SenseColors.SenseGreenDark)))
+                                .padding(horizontal = 16.dp, vertical = 9.dp)
+                        ) {
+                            Text("Add to home", color = Color(0xFF102000), fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
 
@@ -341,6 +409,8 @@ private fun SenseWidgetHost(
     onTemperatureTap: () -> Unit,
     onCityTap: () -> Unit,
     onRefreshWeather: () -> Unit = {},
+    tempUnit: String = "F",
+    isRefreshing: Boolean = false,
     onRemove: () -> Unit
 ) {
     when (item.senseWidgetType) {
@@ -352,6 +422,8 @@ private fun SenseWidgetHost(
             onTemperatureClick = onTemperatureTap,
             onCityClick = onCityTap,
             onRefresh = onRefreshWeather,
+            tempUnit = tempUnit,
+            isRefreshing = isRefreshing,
             modifier = Modifier.fillMaxWidth()
         )
         "headlines" -> SenseHeadlinesWidget(

@@ -22,6 +22,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.util.Locale
 import kotlin.coroutines.resume
+import kotlin.math.roundToInt
 
 @Serializable
 data class GeoResponse(val results: List<GeoResult>? = null)
@@ -141,6 +142,20 @@ fun conditionLabel(code: Int): String = when (code) {
     96, 99 -> "Thunderstorm hail"
     else -> "Unknown"
 }
+
+fun normalizeTempUnit(unit: String?): String = if (unit == "C") "C" else "F"
+
+fun tempToUnit(tempF: Int, unit: String): Int {
+    return if (normalizeTempUnit(unit) == "C") {
+        ((tempF - 32) * 5.0 / 9.0).roundToInt()
+    } else {
+        tempF
+    }
+}
+
+fun formatTemp(tempF: Int, unit: String): String = "${tempToUnit(tempF, unit)}\u00B0"
+
+fun formatTempLabel(label: String, tempF: Int, unit: String): String = "$label ${formatTemp(tempF, unit)}"
 
 class WeatherRepository(private val context: Context) {
     private val client = HttpClient(Android) {

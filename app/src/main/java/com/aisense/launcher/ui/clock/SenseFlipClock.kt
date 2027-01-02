@@ -51,6 +51,8 @@ fun SenseFlipClock(
     onTemperatureClick: () -> Unit,
     onCityClick: () -> Unit,
     onRefresh: () -> Unit = {},
+    tempUnit: String = "F",
+    isRefreshing: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -180,9 +182,9 @@ fun SenseFlipClock(
     }
 
     val noRipple = remember { MutableInteractionSource() }
-    val tempText = if (weather.isLoaded) "${weather.tempF}\u00B0" else "--\u00B0"
-    val hiLoTextH = if (weather.isLoaded) "H ${weather.highF}\u00B0" else "H --\u00B0"
-    val hiLoTextL = if (weather.isLoaded) "L ${weather.lowF}\u00B0" else "L --\u00B0"
+    val tempText = if (weather.isLoaded) com.aisense.launcher.data.weather.formatTemp(weather.tempF, tempUnit) else "--\u00B0"
+    val hiLoTextH = if (weather.isLoaded) "H ${com.aisense.launcher.data.weather.formatTemp(weather.highF, tempUnit)}" else "H --\u00B0"
+    val hiLoTextL = if (weather.isLoaded) "L ${com.aisense.launcher.data.weather.formatTemp(weather.lowF, tempUnit)}" else "L --\u00B0"
     val cityText = weather.city.ifBlank { "My Location" }
 
     // 3-layer Z-stack (exact Sense geometry)
@@ -235,12 +237,13 @@ fun SenseFlipClock(
                     )
                 )
                 Spacer(Modifier.height(2.dp))
-                val statusText = when {
-                    weather.error != null && weather.isLoaded -> "Update failed · tap to retry"
-                    weather.error != null && !weather.isLoaded -> "Weather unavailable · tap to retry"
+                                val statusText = when {
+                    isRefreshing -> "Refreshing weather..."
+                    weather.error != null && weather.isLoaded -> "Update failed - tap to retry"
+                    weather.error != null && !weather.isLoaded -> "Weather unavailable - tap to retry"
                     weather.lastUpdatedMillis > 0L -> {
                         val fmt = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, java.util.Locale.getDefault())
-                        "Updated ${fmt.format(java.util.Date(weather.lastUpdatedMillis))} · tap to refresh"
+                        "Updated  - tap to refresh"
                     }
                     else -> "Tap to refresh"
                 }

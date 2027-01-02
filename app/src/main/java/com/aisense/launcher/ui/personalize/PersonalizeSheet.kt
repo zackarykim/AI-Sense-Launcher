@@ -65,6 +65,7 @@ fun PersonalizeSheet(
     onTogglePinchLeap: () -> Unit,
     onManualCity: (String) -> Unit,
     onUseDeviceLocation: () -> Unit,
+    onSetTempUnit: (String) -> Unit,
     onToggleAutoUpdateCheck: () -> Unit,
     onToggleIconFrames: () -> Unit,
     onToggleShowIconLabels: () -> Unit,
@@ -138,7 +139,7 @@ fun PersonalizeSheet(
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene, onRenameScene)
                 1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, onAddFolder, onAddAndroidShortcut, apps)
-                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleSwipeUpDrawer, onToggleSwipeDownNotifications, onTogglePinchLeap, onToggleIconFrames, onToggleShowIconLabels, notificationAccessGranted, onRequestNotificationAccess, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onUnhideApp, onHideApp, onSetDefaultHomePage, onExportLayout, onImportLayout)
+                3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleSwipeUpDrawer, onToggleSwipeDownNotifications, onTogglePinchLeap, onToggleIconFrames, onToggleShowIconLabels, notificationAccessGranted, onRequestNotificationAccess, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onSetTempUnit, onUnhideApp, onHideApp, onSetDefaultHomePage, onExportLayout, onImportLayout)
                 4 -> UpdatesTab(
                     settings = settings,
                     updateCheck = updateCheck,
@@ -476,6 +477,7 @@ private fun SettingsTab(
     onRequestDefaultHome: () -> Unit,
     onManualCity: (String) -> Unit,
     onUseDeviceLocation: () -> Unit,
+    onSetTempUnit: (String) -> Unit,
     onUnhideApp: (String) -> Unit,
     onHideApp: (String) -> Unit,
     onSetDefaultHomePage: (Int) -> Unit,
@@ -549,6 +551,22 @@ private fun SettingsTab(
                     OutlinedButton(onClick = { onSetGrid(c, r) },
                         colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) SenseColors.SenseGreenDark else Color.Transparent)) {
                         Text("${c}x${r}", color = Color.White)
+                    }
+                }
+            }
+        }
+        item { SectionLabel("Temperature unit") }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf("F" to "Fahrenheit", "C" to "Celsius").forEach { (unit, label) ->
+                    val selected = settings.tempUnit == unit
+                    OutlinedButton(
+                        onClick = { onSetTempUnit(unit) },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (selected) SenseColors.SenseGreenDark else Color.Transparent
+                        )
+                    ) {
+                        Text("$label ($unit)", color = Color.White)
                     }
                 }
             }

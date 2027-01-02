@@ -1,5 +1,12 @@
 ﻿# Changelog
 
+## v1.8.19 (2027-01-01) - versionCode 38
+
+- P1 Weather unit toggle: added Temperature unit (F/C, default F) in Personalize > Settings, persisted in DataStore and applied immediately across clock/home weather and forecast current/high/low using one conversion/format path.
+- P1 Weather refresh reliability: forecast sheet shows last-updated time and an explicit Refresh action with visible idle/loading/success/error state; refresh runs off the main thread, preserves last known good data on failure, and handles missing permission/location/network/malformed data without crash or misleading timestamp.
+- P2 Empty-page helper: empty home pages show a subtle pass-through Sense-styled "Add to home" hint card ("Tap + or long-press to add items"); action opens existing add/personalize flow and does not block drag/swipe/pager/widget touches.
+- Refinement: 8dp movement dead-zone before drag visuals engage after long-press pickup to reduce jitter (no remove-target highlight before threshold); drop/remove/persistence rules unchanged.
+
 ## v1.8.18 (2027-01-01) - versionCode 37
 
 - P1 Unread badges: Sense-style unread badge/count for app icons (Phone/Messages at minimum) using NotificationListener data. Count shown when available, dot fallback supported; badges clear when notifications are removed and update on notification changes.

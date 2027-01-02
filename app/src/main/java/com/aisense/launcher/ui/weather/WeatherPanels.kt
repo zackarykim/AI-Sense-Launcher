@@ -26,30 +26,108 @@ import com.aisense.launcher.data.persistence.LauncherSettings
 import com.aisense.launcher.data.weather.ForecastDetail
 import com.aisense.launcher.data.weather.WeatherState
 import com.aisense.launcher.data.weather.conditionLabel
+import com.aisense.launcher.data.weather.formatTemp
 import com.aisense.launcher.ui.theme.SenseColors
+import kotlinx.coroutines.launch
+import java.text.DateFormat
 import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+
+private enum class RefreshUiState { IDLE, LOADING, SUCCESS, ERROR }
 
 @Composable
 fun WeatherForecastSheet(
     weather: WeatherState,
     settings: LauncherSettings,
+    tempUnit: String = "F",
     onDismiss: () -> Unit,
     onRefresh: () -> Unit,
+    refreshWeather: suspend () -> WeatherState,
     loadDetail: suspend () -> ForecastDetail
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var detail by remember { mutableStateOf<ForecastDetail?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
+    var currentWeather by remember(weather) { mutableStateOf(weather) }
+    var refreshState by remember { mutableStateOf(if (weather.error != null) RefreshUiState.ERROR else RefreshUiState.IDLE) }
+    var statusMessage by remember(weather.lastUpdatedMillis, weather.error) {
+        mutableStateOf(
+            when {
+                weather.error != null && weather.isLoaded -> "Update failed. Showing last known data."
+                weather.error != null -> "Weather unavailable."
+                weather.lastUpdatedMillis > 0L -> "Updated ${formatUpdatedTime(weather.lastUpdatedMillis)}"
+                else -> "Not updated yet"
+            }
+        )
+    }
+    val scope = rememberCoroutineScope()
 
-    LaunchedEffect(weather.city, settings.useManualCity, settings.manualCity) {
-        loading = true
+    suspend fun load(showLoading: Boolean) {
+        if (showLoading) loading = true
         error = null
-        val result = try { loadDetail() } catch (e: Exception) { ForecastDetail(city = weather.city, error = e.message) }
+        val result = try {
+            loadDetail()
+        } catch (e: Exception) {
+            ForecastDetail(city = currentWeather.city, error = e.message ?: "Unable to load forecast")
+        }
         detail = result
         error = result.error
         loading = false
+    }
+
+    LaunchedEffect(weather.city, settings.useManualCity, settings.manualCity) {
+        load(showLoading = true)
+    }
+
+    fun doRefresh() {
+        if (refreshState == RefreshUiState.LOADING) return
+        scope.launch {
+            refreshState = RefreshUiState.LOADING
+            statusMessage = "Refreshing..."
+            val updated = try {
+                refreshWeather()
+            } catch (e: Exception) {
+                currentWeather.copy(error = e.message ?: "Refresh failed")
+            }
+            currentWeather = if (updated.error != null && currentWeather.isLoaded) {
+                updated.copy(
+                    // keep last known good data but mark error and do not advance timestamp
+                    city = if (updated.city.isNotBlank() && updated.city != "Loading...") updated.city else currentWeather.city,
+                    condition = currentWeather.condition,
+                    tempF = currentWeather.tempF,
+                    highF = currentWeather.highF,
+                    lowF = currentWeather.lowF,
+                    weatherCode = currentWeather.weatherCode,
+                    isDay = currentWeather.isDay,
+                    isLoaded = true,
+                    lastUpdatedMillis = currentWeather.lastUpdatedMillis
+                )
+            } else {
+                updated
+            }
+            val resultDetail = try {
+                loadDetail()
+            } catch (e: Exception) {
+                ForecastDetail(city = currentWeather.city, error = e.message ?: "Unable to load forecast")
+            }
+            detail = resultDetail
+            error = resultDetail.error
+            if (updated.error != null) {
+                refreshState = RefreshUiState.ERROR
+                statusMessage = if (currentWeather.isLoaded) {
+                    "Update failed. Showing last known data."
+                } else {
+                    "Weather unavailable. Check network or location."
+                }
+            } else {
+                refreshState = RefreshUiState.SUCCESS
+                statusMessage = "Updated ${formatUpdatedTime(currentWeather.lastUpdatedMillis)}"
+            }
+            loading = false
+            onRefresh()
+        }
     }
 
     Box(
@@ -70,11 +148,27 @@ fun WeatherForecastSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Text(weather.city.ifBlank { "Weather" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                    Text(if (weather.isLoaded) weather.condition else "Loading...", color = Color(0xFFCCCCCC), fontSize = 12.sp)
+                    Text(currentWeather.city.ifBlank { "Weather" }, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                    Text(if (currentWeather.isLoaded) currentWeather.condition else "Loading...", color = Color(0xFFCCCCCC), fontSize = 12.sp)
                 }
-                TextButton(onClick = onRefresh) { Text("Refresh", color = SenseColors.SenseGreen) }
+                TextButton(onClick = { doRefresh() }, enabled = refreshState != RefreshUiState.LOADING) {
+                    Text(if (refreshState == RefreshUiState.LOADING) "Refreshing..." else "Refresh", color = SenseColors.SenseGreen)
+                }
                 TextButton(onClick = onDismiss) { Text("Close", color = Color(0xFFDDDDDD)) }
+            }
+
+            // Last updated / status
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp, bottom = 4.dp)) {
+                if (refreshState == RefreshUiState.LOADING) {
+                    CircularProgressIndicator(modifier = Modifier.size(12.dp), color = SenseColors.SenseGreen, strokeWidth = 1.5.dp)
+                    Spacer(Modifier.width(6.dp))
+                }
+                val statusColor = when (refreshState) {
+                    RefreshUiState.ERROR -> Color(0xFFFFCC80)
+                    RefreshUiState.LOADING -> Color(0xFFBBDDB0)
+                    else -> Color(0xFF9FB0A0)
+                }
+                Text(statusMessage, color = statusColor, fontSize = 11.sp)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -105,40 +199,44 @@ fun WeatherForecastSheet(
             }
 
             val d = detail
-            if (d == null || error != null) {
+            if (d == null || (error != null && !currentWeather.isLoaded)) {
                 Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
-                    Text(error ?: "No forecast data", color = Color(0xFFFFCC80), fontSize = 13.sp)
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(error ?: "No forecast data", color = Color(0xFFFFCC80), fontSize = 13.sp)
+                        Spacer(Modifier.height(8.dp))
+                        TextButton(onClick = { doRefresh() }) { Text("Retry", color = SenseColors.SenseGreen) }
+                    }
                 }
                 return@Column
             }
 
             when (tab) {
-                0 -> NowTab(d)
-                1 -> HourlyTab(d)
-                2 -> DailyTab(d)
+                0 -> NowTab(d, tempUnit)
+                1 -> HourlyTab(d, tempUnit)
+                2 -> DailyTab(d, tempUnit)
             }
         }
     }
 }
 
 @Composable
-private fun ColumnScope.NowTab(detail: ForecastDetail) {
+private fun ColumnScope.NowTab(detail: ForecastDetail, tempUnit: String) {
     val c = detail.current
     Column(Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("\u00B0", color = Color.White, fontSize = 54.sp, fontWeight = FontWeight.Light)
+        Text(formatTemp(c.tempF, tempUnit), color = Color.White, fontSize = 54.sp, fontWeight = FontWeight.Light)
         Text(c.condition, color = Color(0xFFEAEAEA), fontSize = 16.sp)
-        Text("High \u00B0   Low \u00B0", color = Color(0xFFCCCCCC), fontSize = 14.sp)
+        Text("High ${formatTemp(c.highF, tempUnit)}   Low ${formatTemp(c.lowF, tempUnit)}", color = Color(0xFFCCCCCC), fontSize = 14.sp)
         Spacer(Modifier.height(6.dp))
-        InfoRow("Feels like", detail.feelsLikeF?.let { "\u00B0" } ?: "--")
-        InfoRow("Humidity", detail.humidity?.let { "%" } ?: "--")
-        InfoRow("Wind", detail.windMph?.let { " mph" } ?: "--")
+        InfoRow("Feels like", detail.feelsLikeF?.let { formatTemp(it, tempUnit) } ?: "--")
+        InfoRow("Humidity", detail.humidity?.let { "${it}%" } ?: "--")
+        InfoRow("Wind", detail.windMph?.let { "${it} mph" } ?: "--")
         Spacer(Modifier.weight(1f))
         Text("Powered by Open-Meteo", color = Color(0xFF888888), fontSize = 10.sp)
     }
 }
 
 @Composable
-private fun ColumnScope.HourlyTab(detail: ForecastDetail) {
+private fun ColumnScope.HourlyTab(detail: ForecastDetail, tempUnit: String) {
     if (detail.hourly.isEmpty()) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Text("No hourly data", color = Color(0xFFCCCCCC))
@@ -162,7 +260,7 @@ private fun ColumnScope.HourlyTab(detail: ForecastDetail) {
             ) {
                 Text(formatHour(h.time), color = Color(0xFFDDDDDD), fontSize = 11.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("\u00B0", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text(formatTemp(h.tempF, tempUnit), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
                 Text(conditionLabel(h.weatherCode), color = Color(0xFFBBBBBB), fontSize = 9.sp, maxLines = 2, lineHeight = 11.sp)
             }
@@ -172,7 +270,7 @@ private fun ColumnScope.HourlyTab(detail: ForecastDetail) {
 }
 
 @Composable
-private fun ColumnScope.DailyTab(detail: ForecastDetail) {
+private fun ColumnScope.DailyTab(detail: ForecastDetail, tempUnit: String) {
     if (detail.daily.isEmpty()) {
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
             Text("No daily data", color = Color(0xFFCCCCCC))
@@ -194,9 +292,9 @@ private fun ColumnScope.DailyTab(detail: ForecastDetail) {
             ) {
                 Text(formatDay(d.date), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(72.dp))
                 Text(conditionLabel(d.weatherCode), color = Color(0xFFCCCCCC), fontSize = 12.sp, modifier = Modifier.weight(1f))
-                Text("H \u00B0", color = Color(0xFFF2F2F2), fontSize = 13.sp)
+                Text("H ${formatTemp(d.highF, tempUnit)}", color = Color(0xFFF2F2F2), fontSize = 13.sp)
                 Spacer(Modifier.width(10.dp))
-                Text("L \u00B0", color = Color(0xFFAAAAAA), fontSize = 13.sp)
+                Text("L ${formatTemp(d.lowF, tempUnit)}", color = Color(0xFFAAAAAA), fontSize = 13.sp)
             }
         }
     }
@@ -309,5 +407,14 @@ private fun formatDay(iso: String): String {
         SimpleDateFormat("EEE", Locale.getDefault()).format(date)
     } catch (_: Exception) {
         iso
+    }
+}
+
+private fun formatUpdatedTime(millis: Long): String {
+    if (millis <= 0L) return "unknown"
+    return try {
+        DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(millis))
+    } catch (_: Exception) {
+        ""
     }
 }
