@@ -1,9 +1,9 @@
 {
-  "versionCode": 42,
-  "versionName": "1.8.23",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.23.apk",
-  "sha256": "c0a7c07fcbffec36ff4c6faef54e1b9ef577c81e2d3c31f0483c1ee081b75199",
+  "versionCode": 43,
+  "versionName": "1.8.24",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.24.apk",
+  "sha256": "1555d9331cfa9f934b953825f1a8f38e0a641d9fdd5acde27acdd5bd6635eae5",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.23\n\n- Personalize > Settings now includes a Permissions & access panel showing Location, Contacts, Calendar, and Notification access status with short descriptions and a single action per row. Runtime permissions request only on user tap (or open app settings when already granted/permanently denied); Notification access opens the listener settings screen. Status refreshes when the sheet opens/resumes.\n- Leap view clarifies home page management: each page is labeled (Page 1, Page 2, ...), the current home page shows a clear Home badge, and a selected non-home page offers an explicit Set as home action. Default home updates immediately, persists, and is normalized safely after page reorder/delete."
+  "notes": "AI Sense Launcher v1.8.24\n\n- Folder member drag-out to home: long-press drag a folder member to place it on a home cell using existing grid placement rules. The folder popup minimizes during handoff; the member is removed from folder storage only on successful drop (atomic transaction), with no duplicate/lost app. Cancel leaves the folder unchanged; empty folders are removed after successful move-out.\n- Sense-style Analog Clock widget: added a clear Analog Clock option in Personalize > Widgets (2x2 default) with a readable dial showing current time (minute-boundary updates). Tap opens clock/alarm; widget supports add/move/resize/remove like other widgets."
 }

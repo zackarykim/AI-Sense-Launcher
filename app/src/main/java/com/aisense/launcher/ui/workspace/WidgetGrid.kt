@@ -177,7 +177,7 @@ fun WidgetGridPage(
                         .offset { if (draggingId == item.id) IntOffset(dragDx.roundToInt(), dragDy.roundToInt()) else IntOffset.Zero }
                         .graphicsLayer { if (isDragging) { alpha = 0f } }
                         .padding(4.dp)
-                        .then(if (resizeItemId == item.id && item.type == "widget") Modifier.border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)) else Modifier)
+                        .then(if (resizeItemId == item.id && (item.type == "widget" || item.type == "sense_widget")) Modifier.border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)) else Modifier)
                         .onGloballyPositioned { itemRootTopLeft = it.boundsInRoot().topLeft }
                         .pointerInput(item.id, item.cellX, item.cellY, item.spanX, item.spanY, forceDragItemId, resizeItemId, cols, rows) {
                             if (resizeItemId == item.id) return@pointerInput
@@ -194,7 +194,7 @@ fun WidgetGridPage(
                                         onBlockedEdit?.invoke()
                                         return@detectDragGesturesAfterLongPress
                                     }
-                                    if (item.type == "widget" && onAppWidgetLongPress != null && forceDragItemId != item.id) {
+                                    if ((item.type == "widget" || item.type == "sense_widget") && onAppWidgetLongPress != null && forceDragItemId != item.id) {
                                         onAppWidgetLongPress(item)
                                         return@detectDragGesturesAfterLongPress
                                     }
@@ -295,7 +295,7 @@ fun WidgetGridPage(
                             AppShortcut(item, settings.iconSquircle, settings.iconFrames, settings.showIconLabels, badgeCount, { bounds -> onLaunchApp(item.packageName ?: "", item.componentName, bounds) }) { onRemoveItem(item) }
                         }
                     }
-                    if (resizeItemId == item.id && item.type == "widget") {
+                    if (resizeItemId == item.id && (item.type == "widget" || item.type == "sense_widget")) {
                         Box(Modifier.matchParentSize().border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp)))
                         Box(Modifier.align(Alignment.TopStart).padding(2.dp).size(14.dp).background(SenseColors.SenseGreen, RoundedCornerShape(2.dp)))
                         Box(Modifier.align(Alignment.TopEnd).padding(2.dp).size(14.dp).background(SenseColors.SenseGreen, RoundedCornerShape(2.dp)))
@@ -430,6 +430,7 @@ private fun SenseWidgetHost(
             isRefreshing = isRefreshing,
             modifier = Modifier.fillMaxWidth()
         )
+        "analog_clock" -> com.aisense.launcher.ui.widgets.SenseAnalogClockWidget(modifier = Modifier.fillMaxSize())
         "headlines" -> SenseHeadlinesWidget(
             weather = weather,
             unlockTick = unlockTick,

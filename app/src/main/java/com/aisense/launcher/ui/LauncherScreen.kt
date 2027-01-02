@@ -28,6 +28,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.pager.HorizontalPager
@@ -53,6 +54,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.IntOffset
 import kotlin.math.roundToInt
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.room.withTransaction
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -156,6 +158,13 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var homeDragActive by remember { mutableStateOf(false) }
     var homeDragStartPos by remember { mutableStateOf(Offset.Zero) }
     var homeDragMoved by remember { mutableStateOf(false) }
+    // Folder member drag-out (long-press a folder member, drag to home grid)
+    var folderDragMember by remember { mutableStateOf<com.aisense.launcher.data.model.FolderMember?>(null) }
+    var folderDragSourceFolderId by remember { mutableStateOf<String?>(null) }
+    var folderDragPos by remember { mutableStateOf(Offset.Zero) }
+    var folderDragStartPos by remember { mutableStateOf(Offset.Zero) }
+    var folderDragActive by remember { mutableStateOf(false) }
+    var folderDragMoved by remember { mutableStateOf(false) }
     var dragTargetCell by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     var dragOverRemove by remember { mutableStateOf(false) }
     var dragOverAppInfo by remember { mutableStateOf(false) }
@@ -521,7 +530,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     .fillMaxSize()
                     .onGloballyPositioned { workspaceBounds = it.boundsInRoot() },
                 beyondViewportPageCount = 1,
-                userScrollEnabled = !showLeap && !drawerOpen && !drawerDragActive && !homeDragActive
+                userScrollEnabled = !showLeap && !drawerOpen && !drawerDragActive && !homeDragActive && !folderDragActive
             ) { page ->
                 val pageItems = workspaceItems.filter { it.page == page }
                 WidgetGridPage(
@@ -588,7 +597,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                     },
                     weatherRefreshing = weatherRefreshing,
                     onFolderOpen = { openFolderItem = it },
-                    onLongPressEmpty = { if (!homeDragActive && !drawerDragActive) quickMenuOpen = true },
+                    onLongPressEmpty = { if (!homeDragActive && !drawerDragActive && !folderDragActive) quickMenuOpen = true },
                     onPinchIn = { if (settings.gesturePinchLeap) showLeap = true },
                     onMoveItem = { item, newPage, newCellY ->
                         scope.launch(Dispatchers.IO) {
@@ -867,7 +876,7 @@ dockPhoneDropTarget = false
                         }
                     },
                     draggingItemId = if (homeDragActive) homeDragItem?.id else null,
-                    dragTargetCell = if ((drawerDragActive || homeDragActive) && page == pagerState.currentPage) dragTargetCell else null,
+                    dragTargetCell = if ((drawerDragActive || homeDragActive || folderDragActive) && page == pagerState.currentPage) dragTargetCell else null,
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -1294,13 +1303,13 @@ dockPhoneDropTarget = false
 
         // App widget action sheet
         val actionWidget = widgetActionItem
-        if (actionWidget != null && actionWidget.type == "widget") {
+        if (actionWidget != null && (actionWidget.type == "widget" || actionWidget.type == "sense_widget")) {
             val widgetId = actionWidget.appWidgetId
             val info = remember(widgetId) { widgetId?.let { activity.appWidgetManager.getAppWidgetInfo(it) } }
             val provider = info?.provider
             val pkg = provider?.packageName
             val resizeMode = info?.resizeMode ?: 0
-            val canResize = resizeMode != 0
+            val canResize = actionWidget.type == "sense_widget" || resizeMode != 0
             Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { widgetActionItem = null }, contentAlignment = Alignment.Center) {
                 Column(
                     modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
@@ -1346,13 +1355,13 @@ dockPhoneDropTarget = false
 
         // Resize widget dialog
         val resizing = resizeWidgetItem
-        if (resizing != null && resizing.type == "widget") {
+        if (resizing != null && (resizing.type == "widget" || resizing.type == "sense_widget")) {
             val widgetId = resizing.appWidgetId
             val info = remember(widgetId) { widgetId?.let { activity.appWidgetManager.getAppWidgetInfo(it) } }
             val cellWdp = (360 / settings.gridCols).coerceAtLeast(60)
             val cellHdp = 100
-            val minW = ((info?.minWidth ?: cellWdp) + cellWdp - 1) / cellWdp
-            val minH = ((info?.minHeight ?: cellHdp) + cellHdp - 1) / cellHdp
+            val minW = if (resizing.type == "sense_widget") 1 else ((info?.minWidth ?: cellWdp) + cellWdp - 1) / cellWdp
+            val minH = if (resizing.type == "sense_widget") 1 else ((info?.minHeight ?: cellHdp) + cellHdp - 1) / cellHdp
             val maxW = settings.gridCols
             val maxH = settings.gridRows
             var spanX by remember(resizing.id) { mutableIntStateOf(resizing.spanX.coerceIn(minW.coerceAtLeast(1), maxW)) }
@@ -2100,7 +2109,7 @@ dockPhoneDropTarget = false
         }
 
         // Drag-and-drop overlay (drawer app -> home, or home icon move/remove)
-        if (drawerDragActive || homeDragActive) {
+        if (drawerDragActive || homeDragActive || folderDragActive) {
             val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
             val gridTop = with(density) { (statusTop + 8.dp).toPx() }
             val gridBottomPad = with(density) { 120.dp.toPx() }
@@ -2120,8 +2129,8 @@ dockPhoneDropTarget = false
             }
 
             // Edge auto-advance while holding near left/right edge (44dp, 350ms)
-            val edgeHoverDir = remember(drawerDragPos, homeDragPos, drawerDragActive, homeDragActive) {
-                val pos = if (drawerDragActive) drawerDragPos else homeDragPos
+            val edgeHoverDir = remember(drawerDragPos, homeDragPos, folderDragPos, drawerDragActive, homeDragActive, folderDragActive) {
+                val pos = when { drawerDragActive -> drawerDragPos; folderDragActive -> folderDragPos; else -> homeDragPos }
                 val w = workspaceBounds.width
                 val edgePx = with(density) { 44.dp.toPx() }
                 when {
@@ -2131,10 +2140,10 @@ dockPhoneDropTarget = false
                     else -> 0
                 }
             }
-            LaunchedEffect(edgeHoverDir, drawerDragActive, homeDragActive, pagerState.currentPage) {
-                if ((drawerDragActive || homeDragActive) && edgeHoverDir != 0) {
+            LaunchedEffect(edgeHoverDir, drawerDragActive, homeDragActive, folderDragActive, pagerState.currentPage) {
+                if ((drawerDragActive || homeDragActive || folderDragActive) && edgeHoverDir != 0) {
                     kotlinx.coroutines.delay(350)
-                    val pos = if (drawerDragActive) drawerDragPos else homeDragPos
+                    val pos = when { drawerDragActive -> drawerDragPos; folderDragActive -> folderDragPos; else -> homeDragPos }
                     val w = workspaceBounds.width
                     val edgePx = with(density) { 44.dp.toPx() }
                     val stillDir = when {
@@ -2154,8 +2163,12 @@ dockPhoneDropTarget = false
             run {
                 val barHeight = statusTop + 72.dp
                 val barHeightPx = with(density) { barHeight.toPx() }
-                val pos = if (drawerDragActive) drawerDragPos else homeDragPos
-                val moved = if (homeDragActive) homeDragMoved else (kotlin.math.abs(drawerDragPos.x - drawerDragStartPos.x) > 18f || kotlin.math.abs(drawerDragPos.y - drawerDragStartPos.y) > 18f)
+                val pos = when { drawerDragActive -> drawerDragPos; folderDragActive -> folderDragPos; else -> homeDragPos }
+                val moved = when {
+                    homeDragActive -> homeDragMoved
+                    folderDragActive -> folderDragMoved
+                    else -> (kotlin.math.abs(drawerDragPos.x - drawerDragStartPos.x) > 18f || kotlin.math.abs(drawerDragPos.y - drawerDragStartPos.y) > 18f)
+                }
                 val overRemove = moved && pos.y <= barHeightPx && pos.x < workspaceBounds.left + workspaceBounds.width * 0.45f
                 val overInfo = moved && pos.y <= barHeightPx && pos.x >= workspaceBounds.left + workspaceBounds.width * 0.45f
                 LaunchedEffect(overRemove, overInfo) {
@@ -2204,18 +2217,19 @@ dockPhoneDropTarget = false
                 }
             }
 
-            // Visual-only overlay (drawer drag tracked by drawer gesture; home drag by grid gesture)
+            // Visual-only overlay (drawer drag tracked by drawer gesture; home/folder drag by grid/folder gesture)
             Box(Modifier.fillMaxSize()) {
                 // Floating icon being dragged (glides back on invalid drop/cancel)
                 val pos = when {
                     glideBackActive -> Offset(glideX.value, glideY.value)
                     drawerDragActive -> drawerDragPos
+                    folderDragActive -> folderDragPos
                     else -> homeDragPos
                 }
-                val label = drawerDragApp?.label ?: homeDragItem?.title ?: ""
-                val iconDrawable = remember(drawerDragApp?.componentName, homeDragItem?.componentName) {
-                    val pkg = drawerDragApp?.packageName ?: homeDragItem?.packageName
-                    val comp = drawerDragApp?.componentName ?: homeDragItem?.componentName
+                val label = drawerDragApp?.label ?: homeDragItem?.title ?: folderDragMember?.title ?: ""
+                val iconDrawable = remember(drawerDragApp?.componentName, homeDragItem?.componentName, folderDragMember?.componentName, folderDragMember?.packageName) {
+                    val pkg = drawerDragApp?.packageName ?: homeDragItem?.packageName ?: folderDragMember?.packageName
+                    val comp = drawerDragApp?.componentName ?: homeDragItem?.componentName ?: folderDragMember?.componentName
                     try {
                         if (comp != null) {
                             val cn = android.content.ComponentName.unflattenFromString(comp)
@@ -2349,9 +2363,10 @@ dockPhoneDropTarget = false
                 val members = com.aisense.launcher.data.model.decodeFolderMembers(currentFolder.componentName)
                 var arrangeMode by remember(currentFolder.id) { mutableStateOf(false) }
                 var memberMenu by remember(currentFolder.id) { mutableStateOf<com.aisense.launcher.data.model.FolderMember?>(null) }
+                val draggingOutThisFolder = folderDragActive && folderDragSourceFolderId == currentFolder.id
                 // Empty folder: close and remove entry.
-                LaunchedEffect(currentFolder.id, members.size, openFolderItem?.id) {
-                    if (openFolderItem?.id == currentFolder.id && members.isEmpty()) {
+                LaunchedEffect(currentFolder.id, members.size, openFolderItem?.id, draggingOutThisFolder) {
+                    if (!draggingOutThisFolder && openFolderItem?.id == currentFolder.id && members.isEmpty()) {
                         app.database.workspaceDao().deleteById(currentFolder.id)
                         openFolderItem = null
                     }
@@ -2359,10 +2374,12 @@ dockPhoneDropTarget = false
                 Box(
                     Modifier
                         .fillMaxSize()
+                        .graphicsLayer { alpha = if (draggingOutThisFolder) 0f else 1f }
                         .background(Color(0xAA000000))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = null
+                            indication = null,
+                            enabled = !draggingOutThisFolder
                         ) { openFolderItem = null },
                     contentAlignment = Alignment.Center
                 ) {
@@ -2407,19 +2424,262 @@ dockPhoneDropTarget = false
                                         try { context.packageManager.getApplicationIcon(m.packageName) } catch (_: Exception) { null }
                                     }
                                 }
+                                var memberRowRoot by remember(m.packageName, m.componentName, m.title) { mutableStateOf(Offset.Zero) }
                                 Row(
                                     Modifier
                                         .fillMaxWidth()
                                         .clip(RoundedCornerShape(10.dp))
-                                        .combinedClickable(
-                                            onClick = {
-                                                if (!arrangeMode) {
-                                                    activity.launchApp(m.packageName, m.componentName)
-                                                    openFolderItem = null
+                                        .onGloballyPositioned { memberRowRoot = it.boundsInRoot().topLeft }
+                                        .pointerInput(currentFolder.id, m.packageName, m.componentName, m.title, arrangeMode, settings.homeLocked) {
+                                            if (arrangeMode) return@pointerInput
+                                            val dragDeadZonePx = with(density) { 8.dp.toPx() }
+                                            var dragStarted = false
+                                            var dragEngaged = false
+                                            var dragEnded = false
+                                            var localStartRoot = Offset.Zero
+                                            var pendingDx = 0f
+                                            var pendingDy = 0f
+                                            detectDragGesturesAfterLongPress(
+                                                onDragStart = { offset ->
+                                                    if (settings.homeLocked) {
+                                                        Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                                                        return@detectDragGesturesAfterLongPress
+                                                    }
+                                                    dragStarted = true
+                                                    dragEngaged = false
+                                                    dragEnded = false
+                                                    pendingDx = 0f
+                                                    pendingDy = 0f
+                                                    localStartRoot = memberRowRoot + offset
+                                                    folderDragStartPos = localStartRoot
+                                                    folderDragPos = localStartRoot
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    if (!dragStarted) return@detectDragGesturesAfterLongPress
+                                                    if (!dragEngaged) {
+                                                        pendingDx += dragAmount.x
+                                                        pendingDy += dragAmount.y
+                                                        val dist = kotlin.math.sqrt(pendingDx * pendingDx + pendingDy * pendingDy)
+                                                        if (dist < dragDeadZonePx) return@detectDragGesturesAfterLongPress
+                                                        dragEngaged = true
+                                                        folderDragMember = m
+                                                        folderDragSourceFolderId = currentFolder.id
+                                                        folderDragActive = true
+                                                        folderDragMoved = true
+                                                        folderDragPos = localStartRoot + Offset(pendingDx, pendingDy)
+                                                        view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                                                    } else {
+                                                        folderDragPos = folderDragPos + Offset(dragAmount.x, dragAmount.y)
+                                                    }
+                                                    if (dragEngaged) {
+                                                        val pos = folderDragPos
+                                                        val b = workspaceBounds
+                                                        if (b.width > 0f) {
+                                                            val densityVal = context.resources.displayMetrics.density
+                                                            val gridTop = b.top + statusBarTopPx + 8f * densityVal
+                                                            val gridLeft = b.left + 8f * densityVal
+                                                            val gridW = (b.width - 16f * densityVal).coerceAtLeast(1f)
+                                                            val gridH = (b.height - (statusBarTopPx + 8f * densityVal) - 120f * densityVal).coerceAtLeast(1f)
+                                                            val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
+                                                            val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
+                                                            dragTargetCell = col to row
+                                                        }
+                                                    }
+                                                },
+                                                onDragEnd = {
+                                                    val member = m
+                                                    val sourceFolderId = currentFolder.id
+                                                    val target = dragTargetCell
+                                                    val wasTap = dragStarted && !dragEngaged
+                                                    val wasActiveDrag = dragStarted && dragEngaged
+                                                    dragStarted = false
+                                                    dragEngaged = false
+                                                    pendingDx = 0f
+                                                    pendingDy = 0f
+                                                    if (wasTap) {
+                                                        memberMenu = member
+                                                        return@detectDragGesturesAfterLongPress
+                                                    }
+                                                    if (!wasActiveDrag) return@detectDragGesturesAfterLongPress
+                                                    dragEnded = true
+                                                    val pos = folderDragPos
+                                                    val moved = folderDragMoved
+                                                    val barBottom = statusBarTopPx + with(density) { 72.dp.toPx() }
+                                                    val overBar = moved && pos.y <= barBottom
+                                                    val overRemove = overBar && pos.x < workspaceBounds.left + workspaceBounds.width * 0.45f
+                                                    val overInfo = overBar && pos.x >= workspaceBounds.left + workspaceBounds.width * 0.45f
+                                                    var placed = false
+                                                    val resolvedTarget = target ?: run {
+                                                        val b = workspaceBounds
+                                                        if (b.width > 0f) {
+                                                            val densityVal = context.resources.displayMetrics.density
+                                                            val gridTop = b.top + statusBarTopPx + 8f * densityVal
+                                                            val gridLeft = b.left + 8f * densityVal
+                                                            val gridW = (b.width - 16f * densityVal).coerceAtLeast(1f)
+                                                            val gridH = (b.height - (statusBarTopPx + 8f * densityVal) - 120f * densityVal).coerceAtLeast(1f)
+                                                            val col = ((pos.x - gridLeft) / (gridW / settings.gridCols)).toInt().coerceIn(0, settings.gridCols - 1)
+                                                            val row = ((pos.y - gridTop) / (gridH / settings.gridRows)).toInt().coerceIn(0, settings.gridRows - 1)
+                                                            col to row
+                                                        } else null
+                                                    }
+                                                    if (!overRemove && !overInfo && resolvedTarget != null) {
+                                                        val (col, row) = resolvedTarget
+                                                        val page = pagerState.currentPage
+                                                        fun overlaps(aX:Int,aY:Int,aSX:Int,aSY:Int,bX:Int,bY:Int,bSX:Int,bSY:Int): Boolean {
+                                                            val r1 = aX until (aX + aSX); val r2 = bX until (bX + bSX)
+                                                            val q1 = aY until (aY + aSY); val q2 = bY until (bY + bSY)
+                                                            return r1.any { it in r2 } && q1.any { it in q2 }
+                                                        }
+                                                        val overlapsList = workspaceItems.filter { it.page == page && overlaps(col, row, 1, 1, it.cellX, it.cellY, it.spanX.coerceAtLeast(1), it.spanY.coerceAtLeast(1)) }
+                                                        val existing = overlapsList.firstOrNull()
+                                                        // Do not drop onto the source folder itself.
+                                                        val dropOnSourceFolder = existing?.id == sourceFolderId
+                                                        if (!dropOnSourceFolder) {
+                                                            when {
+                                                                existing != null && existing.type == "app" && overlapsList.size == 1 -> {
+                                                                    // Create folder from existing app + dragged member: remove member from source then show folder dialog flow is complex.
+                                                                    // Simpler: add to new folder by performing DB move now (atomic-ish) and create folder.
+                                                                    placed = true
+                                                                    scope.launch(Dispatchers.IO) {
+                                                                        app.database.withTransaction {
+                                                                            val latest = app.database.workspaceDao().getById(sourceFolderId) ?: return@withTransaction
+                                                                            val listNow = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName).toMutableList()
+                                                                            val idxNow = listNow.indexOfFirst { it.packageName == member.packageName && it.componentName == member.componentName && it.title == member.title }
+                                                                            if (idxNow < 0) return@withTransaction
+                                                                            val newFolder = WorkspaceItemEntity(
+                                                                                id = java.util.UUID.randomUUID().toString(),
+                                                                                page = page, type = "folder", title = "Folder",
+                                                                                componentName = com.aisense.launcher.data.model.encodeFolderMembers(listOf(
+                                                                                    com.aisense.launcher.data.model.FolderMember(existing.title, existing.packageName ?: "", existing.componentName ?: ""),
+                                                                                    com.aisense.launcher.data.model.FolderMember(member.title, member.packageName, member.componentName)
+                                                                                )),
+                                                                                cellX = existing.cellX, cellY = existing.cellY, spanX = 1, spanY = 1
+                                                                            )
+                                                                            app.database.workspaceDao().deleteById(existing.id)
+                                                                            app.database.workspaceDao().upsert(newFolder)
+                                                                            listNow.removeAt(idxNow)
+                                                                            if (listNow.isEmpty()) app.database.workspaceDao().deleteById(latest.id)
+                                                                            else app.database.workspaceDao().upsert(latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(listNow)))
+                                                                        }
+                                                                        withContext(Dispatchers.Main) { Toast.makeText(context, "Folder created", Toast.LENGTH_SHORT).show() }
+                                                                    }
+                                                                }
+                                                                existing != null && existing.type == "folder" && overlapsList.size == 1 -> {
+                                                                    placed = true
+                                                                    scope.launch(Dispatchers.IO) {
+                                                                        app.database.withTransaction {
+                                                                            val latest = app.database.workspaceDao().getById(sourceFolderId) ?: return@withTransaction
+                                                                            val listNow = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName).toMutableList()
+                                                                            val idxNow = listNow.indexOfFirst { it.packageName == member.packageName && it.componentName == member.componentName && it.title == member.title }
+                                                                            if (idxNow < 0) return@withTransaction
+                                                                            val targetFolder = app.database.workspaceDao().getById(existing.id) ?: return@withTransaction
+                                                                            val targetMembers = com.aisense.launcher.data.model.decodeFolderMembers(targetFolder.componentName).toMutableList()
+                                                                            targetMembers.add(com.aisense.launcher.data.model.FolderMember(member.title, member.packageName, member.componentName))
+                                                                            app.database.workspaceDao().upsert(targetFolder.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(targetMembers)))
+                                                                            listNow.removeAt(idxNow)
+                                                                            if (listNow.isEmpty()) app.database.workspaceDao().deleteById(latest.id)
+                                                                            else app.database.workspaceDao().upsert(latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(listNow)))
+                                                                        }
+                                                                        withContext(Dispatchers.Main) { Toast.makeText(context, "Added ${member.title} to folder", Toast.LENGTH_SHORT).show() }
+                                                                    }
+                                                                }
+                                                                overlapsList.size == 1 && existing != null -> {
+                                                                    // occupied by one non-app/non-folder item: make room by moving existing to first empty cell
+                                                                    placed = true
+                                                                    scope.launch(Dispatchers.IO) {
+                                                                        val pageItems = app.database.workspaceDao().getAll().filter { it.page == page }
+                                                                        fun cellOccupied(c:Int,r2:Int, ignoreId:String?): Boolean = pageItems.any { o ->
+                                                                            if (ignoreId != null && o.id == ignoreId) return@any false
+                                                                            c >= o.cellX && c < o.cellX + o.spanX.coerceAtLeast(1) && r2 >= o.cellY && r2 < o.cellY + o.spanY.coerceAtLeast(1)
+                                                                        }
+                                                                        val empty = (0 until settings.gridRows).asSequence().flatMap { r2 -> (0 until settings.gridCols).asSequence().map { c2 -> c2 to r2 } }
+                                                                            .firstOrNull { (c2, r2) -> !cellOccupied(c2,r2, existing.id) && !(c2 == col && r2 == row) }
+                                                                        if (empty == null) {
+                                                                            withContext(Dispatchers.Main) { Toast.makeText(context, "No free space", Toast.LENGTH_SHORT).show() }
+                                                                            return@launch
+                                                                        }
+                                                                        app.database.withTransaction {
+                                                                            val latest = app.database.workspaceDao().getById(sourceFolderId) ?: return@withTransaction
+                                                                            val listNow = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName).toMutableList()
+                                                                            val idxNow = listNow.indexOfFirst { it.packageName == member.packageName && it.componentName == member.componentName && it.title == member.title }
+                                                                            if (idxNow < 0) return@withTransaction
+                                                                            app.database.workspaceDao().upsert(existing.copy(cellX = empty.first, cellY = empty.second))
+                                                                            app.database.workspaceDao().upsert(
+                                                                                WorkspaceItemEntity(
+                                                                                    id = java.util.UUID.randomUUID().toString(),
+                                                                                    page = page, type = "app", title = member.title,
+                                                                                    packageName = member.packageName, componentName = member.componentName,
+                                                                                    cellX = col, cellY = row, spanX = 1, spanY = 1
+                                                                                )
+                                                                            )
+                                                                            listNow.removeAt(idxNow)
+                                                                            if (listNow.isEmpty()) app.database.workspaceDao().deleteById(latest.id)
+                                                                            else app.database.workspaceDao().upsert(latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(listNow)))
+                                                                        }
+                                                                        withContext(Dispatchers.Main) { Toast.makeText(context, "Placed ${member.title}", Toast.LENGTH_SHORT).show() }
+                                                                    }
+                                                                }
+                                                                overlapsList.isEmpty() -> {
+                                                                    placed = true
+                                                                    scope.launch(Dispatchers.IO) {
+                                                                        app.database.withTransaction {
+                                                                            val latest = app.database.workspaceDao().getById(sourceFolderId) ?: return@withTransaction
+                                                                            val listNow = com.aisense.launcher.data.model.decodeFolderMembers(latest.componentName).toMutableList()
+                                                                            val idxNow = listNow.indexOfFirst { it.packageName == member.packageName && it.componentName == member.componentName && it.title == member.title }
+                                                                            if (idxNow < 0) return@withTransaction
+                                                                            app.database.workspaceDao().upsert(
+                                                                                WorkspaceItemEntity(
+                                                                                    id = java.util.UUID.randomUUID().toString(),
+                                                                                    page = page, type = "app", title = member.title,
+                                                                                    packageName = member.packageName, componentName = member.componentName,
+                                                                                    cellX = col, cellY = row, spanX = 1, spanY = 1
+                                                                                )
+                                                                            )
+                                                                            listNow.removeAt(idxNow)
+                                                                            if (listNow.isEmpty()) app.database.workspaceDao().deleteById(latest.id)
+                                                                            else app.database.workspaceDao().upsert(latest.copy(componentName = com.aisense.launcher.data.model.encodeFolderMembers(listNow)))
+                                                                        }
+                                                                        withContext(Dispatchers.Main) { Toast.makeText(context, "Placed ${member.title}", Toast.LENGTH_SHORT).show() }
+                                                                    }
+                                                                }
+                                                                else -> { /* multiple overlaps -> cancel */ }
+                                                            }
+                                                        }
+                                                    }
+                                                    // Cleanup drag state. On cancel/no placement, folder remains unchanged.
+                                                    folderDragActive = false
+                                                    folderDragMoved = false
+                                                    folderDragMember = null
+                                                    folderDragSourceFolderId = null
+                                                    dragTargetCell = null
+                                                    dragOverRemove = false
+                                                    dragOverAppInfo = false
+                                                    if (placed) {
+                                                        openFolderItem = null
+                                                    }
+                                                    // if not placed, popup stays open (minimized state was visual only) - restore by leaving openFolderItem as is
+                                                },
+                                                onDragCancel = {
+                                                    dragStarted = false
+                                                    dragEngaged = false
+                                                    pendingDx = 0f
+                                                    pendingDy = 0f
+                                                    folderDragActive = false
+                                                    folderDragMoved = false
+                                                    folderDragMember = null
+                                                    folderDragSourceFolderId = null
+                                                    dragTargetCell = null
+                                                    dragOverRemove = false
+                                                    dragOverAppInfo = false
+                                                    // keep folder open/unchanged on cancel
                                                 }
-                                            },
-                                            onLongClick = { memberMenu = m }
-                                        )
+                                            )
+                                        }
+                                        .clickable(enabled = !arrangeMode && !folderDragActive) {
+                                            activity.launchApp(m.packageName, m.componentName)
+                                            openFolderItem = null
+                                        }
                                         .padding(horizontal = 8.dp, vertical = 8.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {

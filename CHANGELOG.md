@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.24 (2027-01-01) - versionCode 43
+
+- P1 Folder member drag-out to home: long-press drag on a folder member starts a home-placement drag; the folder popup minimizes while the drag is handed off to the home grid. Dropping on a valid home cell places the app using existing grid placement rules (snap, occupied-cell handling, bounds). The app is removed from folder storage only on successful drop (atomic Room transaction), preserving package/component/label identity with no duplicate/lost item. Cancel (invalid drop/back/cancel) keeps the folder unchanged. If the source folder becomes empty after a successful move-out it is removed; non-empty folders remain intact. Drag overlay/target cleanup runs on end/cancel.
+- P2 Sense-style Analog Clock widget: added "Analog Clock" option in Personalize > Widgets with a readable Sense-style dial (hour/minute hands, clear markers, high contrast) that shows current time and updates on minute boundaries (low battery impact, no per-frame work). Widget is add/move/resize/remove like other widgets (2x2 default). Tap opens clock/alarm using the existing clock intent.
+
 ## v1.8.23 (2027-01-01) - versionCode 42
 
 - P1 Permissions & access panel (Personalize > Settings): shows status rows for Location, Contacts, Calendar, and Notification access with short Sense-styled descriptions, current status (Granted/Not granted), and a single action button per row. Runtime permissions (Location/Contacts/Calendar) prompt only on user tap when not granted; if already granted or permanently denied, the action opens app settings. Notification access opens the notification listener settings screen. Status refreshes when the sheet opens/resumes. No permission prompts on app startup because of this panel; missing/denied permissions keep existing safe fallbacks.

@@ -421,6 +421,7 @@ private fun WidgetsTab(
         item { Text("Add to Home", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         item { SectionLabel("Sense widgets") }
         item { SenseWidgetCard("Sense Clock & Weather", "Flip clock with local weather", "4x2", "🕒", Color(0xFF2E5D3A)) { onAddSense("clock_weather", 4, 2) } }
+        item { SenseWidgetCard("Analog Clock", "Sense-style analog dial clock", "2x2", "O", Color(0xFF2A4A3A)) { onAddSense("analog_clock", 2, 2) } }
         item { SenseWidgetCard("Flip Clock + Headlines", "Clock with weather and news ticker", "4x2", "📰", Color(0xFF3A4A5D)) { onAddSense("headlines", 4, 2) } }
         item { SenseWidgetCard("Analog Photo Stack", "Polaroid-style photo frame", "2x2", "🖼", Color(0xFF5A4632)) { onAddSense("photo_stack", 2, 2) } }
         item { SenseWidgetCard("Sense Music Controller", "Album art and media controls", "4x1", "🎵", Color(0xFF3E345A)) { onAddSense("music_controller", 4, 1) } }
