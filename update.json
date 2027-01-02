@@ -1,9 +1,9 @@
-﻿{
-  "versionCode": 55,
-  "versionName": "1.8.36",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.36.apk",
-  "sha256": "80d0b3fab54ef686dd1a7521f8a22ea12564aaf81bb1475dd622665a82e55fd7",
+{
+  "versionCode": 56,
+  "versionName": "1.8.37",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.37.apk",
+  "sha256": "216792206f21083eef5fe53e3966c900fdb475df4c9faaf718d3eb192a2c77ca",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.36\n\n- SenseIconPlate framed material parity (drawer/home): framed gradient #78F4F6F8 -> #2E3A3F47 (45%) -> #6630343A, 56dp default, 14dp radius. Border 1dp #CCFFFFFF -> #55FFFFFF -> #33000000. Top gloss #66FFFFFF -> #00FFFFFF over top 42%. Bottom inner shadow #00000000 (65%) -> #44000000 (100%). Subtle 1dp inner bottom rim #22000000 (no blur). Unframed backing unchanged; no icon size/alignment change.\n- Drawer/home icon label consistency: drawer labels #FFFFFFFF, 11sp, 2 lines, ellipsis, centered, 13sp lineHeight, Shadow(#CC000000,1,1,3). Home app/folder/shortcut labels 11sp white single-line with same shadow and 4dp spacer. No label text or launch/drag behavior changes."
+  "notes": "AI Sense Launcher v1.8.37\n\n- Flip clock face/hinge micro-parity: top/bottom card gradients and seam/gloss shadows tuned, numerals set to #1A1C1F crisp shadowless, round metallic hinge pins, AM/PM label #5A5F66 11sp bold. No flip timing/12h-24h/tap behavior change.\n- Weather canvas icon palette/clarity micro-parity: tuned sun/cloud/rain/thunder/moon/fog colors/strokes (including cleaner cloud shadow and dp-based strokes) with existing kind mapping/sizing/positioning unchanged."
 }

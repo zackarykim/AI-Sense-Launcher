@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 import com.aisense.launcher.data.weather.WeatherKind
 import com.aisense.launcher.data.weather.weatherKindFromCode
 import kotlin.math.cos
@@ -52,7 +53,7 @@ private fun DrawScope.drawSun(cx: Float, cy: Float, r: Float) {
     // glow
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0x88FFEE88), Color(0x22FFCC44), Color.Transparent),
+            listOf(Color(0x77FFE57A), Color(0x22FFC94A), Color.Transparent),
             center = Offset(cx, cy), radius = r * 2.2f
         ),
         radius = r * 2.2f, center = Offset(cx, cy)
@@ -63,29 +64,29 @@ private fun DrawScope.drawSun(cx: Float, cy: Float, r: Float) {
         val inner = r * 1.15f
         val outer = r * if (i % 2 == 0) 1.85f else 1.55f
         drawLine(
-            color = Color(0xFFFFD860),
+            color = if (i % 2 == 0) Color(0xFFFFD86A) else Color(0xFFFFCC4A),
             start = Offset(cx + cos(a).toFloat() * inner, cy + sin(a).toFloat() * inner),
             end = Offset(cx + cos(a).toFloat() * outer, cy + sin(a).toFloat() * outer),
-            strokeWidth = if (i % 2 == 0) 3f else 2f,
+            strokeWidth = if (i % 2 == 0) 2.5.dp.toPx() else 1.8.dp.toPx(),
             cap = androidx.compose.ui.graphics.StrokeCap.Round
         )
     }
     // sun body
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0xFFFFE082), Color(0xFFFFB300), Color(0xFFFF6F00)),
+            listOf(Color(0xFFFFF3A3), Color(0xFFFFC233), Color(0xFFFF8A00)),
             center = Offset(cx - r * 0.2f, cy - r * 0.2f), radius = r * 1.2f
         ),
         radius = r, center = Offset(cx, cy)
     )
     // highlight
-    drawCircle(Color(0x55FFFFFF), radius = r * 0.45f, center = Offset(cx - r * 0.25f, cy - r * 0.25f))
+    drawCircle(Color(0x66FFFFFF), radius = r * 0.45f, center = Offset(cx - r * 0.25f, cy - r * 0.25f))
 }
 
 private fun DrawScope.drawMoon(cx: Float, cy: Float, r: Float) {
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0xFFF5F5DC), Color(0xFFD8D8C8), Color(0xFFB8B8A8)),
+            listOf(Color(0xFFF4F4E6), Color(0xFFDADACC), Color(0xFFBEBEAE)),
             center = Offset(cx - r * 0.2f, cy - r * 0.2f), radius = r
         ),
         radius = r, center = Offset(cx, cy)
@@ -94,19 +95,19 @@ private fun DrawScope.drawMoon(cx: Float, cy: Float, r: Float) {
     drawCircle(Color(0xFF1A2030), radius = r * 0.82f, center = Offset(cx + r * 0.42f, cy - r * 0.15f))
     // glow
     drawCircle(
-        brush = Brush.radialGradient(listOf(Color(0x33FFFFEE), Color.Transparent), center = Offset(cx, cy), radius = r * 1.8f),
+        brush = Brush.radialGradient(listOf(Color(0x2AFFFFEE), Color.Transparent), center = Offset(cx, cy), radius = r * 1.8f),
         radius = r * 1.8f, center = Offset(cx, cy)
     )
 }
 
 private fun DrawScope.drawCloud(cx: Float, cy: Float, r: Float, alpha: Float = 1f, dark: Boolean = false) {
-    val base = if (dark) Color(0xFFCFD8DC) else Color(0xFFFFFFFF)
-    val mid = if (dark) Color(0xFF90A4AE) else Color(0xFFCFD8DC)
-    val shadow = if (dark) Color(0xFF607D8B) else Color(0xFF90A4AE)
+    val base = if (dark) Color(0xFFD7DEE5) else Color(0xFFFFFFFF)
+    val mid = if (dark) Color(0xFFAAB6C2) else Color(0xFFDCE3EA)
+    val shadow = if (dark) Color(0xFF7F8D99) else Color(0xFFAEBBC7)
     fun c(color: Color) = color.copy(alpha = color.alpha * alpha)
 
     // shadow/base
-    drawOval(c(shadow), topLeft = Offset(cx - r, cy - r * 0.25f), size = Size(r * 2f, r * 0.85f))
+    drawOval(c(shadow).copy(alpha = c(shadow).alpha * 0.9f), topLeft = Offset(cx - r, cy - r * 0.25f), size = Size(r * 2f, r * 0.85f))
     // puffs
     drawCircle(brush = Brush.radialGradient(listOf(c(base), c(mid)), center = Offset(cx - r * 0.45f, cy - r * 0.1f), radius = r * 0.65f),
         radius = r * 0.62f, center = Offset(cx - r * 0.45f, cy - r * 0.05f))
@@ -126,10 +127,10 @@ private fun DrawScope.drawRain(cx: Float, cy: Float, width: Float) {
         val x = cx + dx * width
         val y = cy + (i % 3) * 8f
         drawLine(
-            color = Color(0xAA8EC5FF),
+            color = Color(0xFFA9D7FF),
             start = Offset(x, y),
             end = Offset(x - 4f, y + 18f),
-            strokeWidth = 2.5f,
+            strokeWidth = 2.2.dp.toPx(),
             cap = androidx.compose.ui.graphics.StrokeCap.Round
         )
     }
@@ -145,8 +146,8 @@ private fun DrawScope.drawLightning(cx: Float, cy: Float, h: Float) {
         lineTo(cx + h * 0.02f, cy + h * 0.02f)
         close()
     }
-    drawPath(path, Color(0xFFFFF176))
-    drawPath(path, Color(0xCCFFD54F), style = Stroke(width = 1.5f))
+    drawPath(path, Color(0xFFFFF59A))
+    drawPath(path, Color(0xFFFFD86A), style = Stroke(width = 1.5f))
 }
 
 private fun DrawScope.drawSnow(cx: Float, cy: Float, width: Float) {
@@ -162,10 +163,10 @@ private fun DrawScope.drawFog(cx: Float, cy: Float, width: Float) {
         val y = cy + i * 10f
         val w = width * (1f - i * 0.1f)
         drawLine(
-            Color(0x99C8D2DC),
+            Color(0xAFC2CFD8),
             start = Offset(cx - w / 2f, y),
             end = Offset(cx + w / 2f, y),
-            strokeWidth = 4f,
+            strokeWidth = 3.5.dp.toPx(),
             cap = androidx.compose.ui.graphics.StrokeCap.Round
         )
     }

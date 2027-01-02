@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.37 (2027-01-02) - versionCode 56
+
+- P1 Flip-clock card face/hinge micro-parity (SenseFlipClock): top half face gradient #FFFFFF -> #F1F3F6 with top gloss strip increased to #66FFFFFF -> transparent over top 16dp and added bottom seam shadow #00000000 -> #12000000 over bottom 8dp. Bottom half face gradient set to #ECEFF3 -> #D7DBE1 with top seam shadow kept at #18000000 over 10dp. Numeral color set to #1A1C1F with crisp shadowless rendering. Hinge pins redrawn as round metallic pins (outer ring #2A2D31 radius 4.5dp, metal fill gradient #AAB0B8 -> #5A6068 -> #3A3F45 radius 3.5dp, specular dot #88FFFFFF radius 1.2dp at -1dp/-1.2dp) while keeping center seam line treatment unchanged. AM/PM label on hour card set to #5A5F66 11sp bold at existing position. No flip timing/behavior, 12h/24h logic, tap callback, layout/size, or animation changes.
+- P2 Weather canvas icon Sense palette/clarity micro-parity (WeatherCanvasIcons): sun glow #77FFE57A/#22FFC94A, rays #FFD86A (even) / #FFCC4A (odd) at 2.5dp/1.8dp stroke, body radial #FFF3A3 -> #FFC233 -> #FF8A00, highlight #66FFFFFF. Cloud colors updated (normal base #FFFFFF/mid #DCE3EA/shadow #AEBBC7; dark base #D7DEE5/mid #AAB6C2/shadow #7F8D99) with shadow oval alpha reduced ~10% for cleaner look; puff layout unchanged. Rain drops #A9D7FF at 2.2dp stroke. Thunder bolt fill #FFF59A stroke #FFD86A. Moon body #F4F4E6 -> #DADACC -> #BEBEAE, crescent cut #1A2030 kept, glow #2AFFFFEE. Fog lines #AFC2CFD8 at 3.5dp. Weather kind mapping/sizing/positioning and tap/refresh behavior unchanged; no animation.
+
 ## v1.8.36 (2027-01-02) - versionCode 55
 
 - P1 SenseIconPlate framed material parity (drawer/home): framed plate gradient updated to #78F4F6F8 -> #2E3A3F47 (45%) -> #6630343A with 56dp default size and 14dp radius. Border updated to 1dp gradient #CCFFFFFF -> #55FFFFFF -> #33000000. Top gloss overlay is #66FFFFFF -> #00FFFFFF over the top 42%. Bottom inner shadow is #00000000 (65%) -> #44000000 (100%). Added subtle 1dp inner bottom rim (#22000000) for depth with no blur API. Unframed translucent backing remains unchanged. No icon size/alignment change and no animation.

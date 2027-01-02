@@ -430,9 +430,9 @@ private fun FlipCard(
         if (!amPm.isNullOrBlank()) {
             Text(
                 text = amPm,
-                color = Color(0xFFD8DDE3).copy(alpha = 0.70f),
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
+                color = Color(0xFF5A5F66),
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .align(Alignment.TopStart)
                     .padding(start = 8.dp, top = 8.dp)
@@ -499,9 +499,9 @@ private fun FlipCard(
                 size = Size(size.width, 2.dp.toPx())
             )
 
-            // Slim rectangular metallic hinge tabs on outside left/right bezel edges only.
-            drawHingeTab(Offset(0f, hingeY))
-            drawHingeTab(Offset(size.width - 3.dp.toPx(), hingeY))
+            // Metallic hinge pins on outside left/right bezel edges.
+            drawHingePin(Offset(3.dp.toPx(), hingeY))
+            drawHingePin(Offset(size.width - 3.dp.toPx(), hingeY))
         }
     }
 }
@@ -545,15 +545,15 @@ private fun FlipHalf(
         modifier = modifier
             .clip(shape)
             .background(
-                if (isTop) Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF7F8FA)))
-                else Brush.verticalGradient(listOf(Color(0xFFE6E9EF), Color(0xFFD5D9E2)))
+                if (isTop) Brush.verticalGradient(listOf(Color(0xFFFFFFFF), Color(0xFFF1F3F6)))
+                else Brush.verticalGradient(listOf(Color(0xFFECEFF3), Color(0xFFD7DBE1)))
             )
     ) {
         // Numeral - condensed bold, centered so hinge cuts through middle (~80% card height).
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = text,
-                color = Color(0xFF181A1D),
+                color = Color(0xFF1A1C1F),
                 fontSize = 86.sp,
                 fontWeight = FontWeight.Black,
                 letterSpacing = (-2).sp,
@@ -565,15 +565,26 @@ private fun FlipHalf(
             )
         }
 
-        // Top half subtle highlight
+        // Top half gloss strip + bottom seam shadow
         if (isTop) {
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .height(18.dp)
+                    .height(16.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0x55FFFFFF), Color.Transparent)
+                            listOf(Color(0x66FFFFFF), Color.Transparent)
+                        )
+                    )
+            )
+            Box(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(8.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(Color(0x00000000), Color(0x12000000))
                         )
                     )
             )
@@ -585,7 +596,7 @@ private fun FlipHalf(
                     .height(10.dp)
                     .background(
                         Brush.verticalGradient(
-                            listOf(Color(0x12000000), Color.Transparent)
+                            listOf(Color(0x18000000), Color.Transparent)
                         )
                     )
             )
@@ -612,30 +623,29 @@ private fun FlipHalf(
     }
 }
 
-private fun DrawScope.drawHingeTab(topLeftAnchor: Offset) {
-    // Slim rectangular metallic hinge tab: 3.dp wide x 10.dp tall, on outside bezel edge.
-    val tabW = 3.dp.toPx()
-    val tabH = 10.dp.toPx()
-    val left = topLeftAnchor.x
-    val top = topLeftAnchor.y - tabH / 2f
-    drawRect(
-        color = Color(0xFF1A1D21),
-        topLeft = Offset(left, top),
-        size = Size(tabW, tabH)
+private fun DrawScope.drawHingePin(center: Offset) {
+    // Round metallic hinge pin on outside bezel edge.
+    val outerR = 4.5.dp.toPx()
+    val innerR = 3.5.dp.toPx()
+    val specR = 1.2.dp.toPx()
+    drawCircle(
+        color = Color(0xFF2A2D31),
+        radius = outerR,
+        center = center
     )
-    drawRect(
-        brush = Brush.verticalGradient(
-            colors = listOf(Color(0xFF9AA1A9), Color(0xFF6A717A), Color(0xFF3D434B)),
-            startY = top,
-            endY = top + tabH
+    drawCircle(
+        brush = Brush.radialGradient(
+            colors = listOf(Color(0xFFAAB0B8), Color(0xFF5A6068), Color(0xFF3A3F45)),
+            center = Offset(center.x - innerR * 0.25f, center.y - innerR * 0.35f),
+            radius = innerR * 1.4f
         ),
-        topLeft = Offset(left + 0.5f, top + 0.5f),
-        size = Size((tabW - 1f).coerceAtLeast(1f), (tabH - 1f).coerceAtLeast(1f))
+        radius = innerR,
+        center = center
     )
-    drawRect(
-        color = Color(0x55FFFFFF),
-        topLeft = Offset(left + 0.5f, top + 0.5f),
-        size = Size((tabW - 1f).coerceAtLeast(1f), 1.5f)
+    drawCircle(
+        color = Color(0x88FFFFFF),
+        radius = specR,
+        center = Offset(center.x - 1.dp.toPx(), center.y - 1.2.dp.toPx())
     )
 }
 
