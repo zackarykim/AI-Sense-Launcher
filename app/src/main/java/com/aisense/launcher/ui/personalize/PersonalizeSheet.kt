@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aisense.launcher.data.persistence.LauncherSettings
@@ -467,9 +468,7 @@ private fun WidgetsTab(
                     Text("System widgets", color = Color.White, fontWeight = FontWeight.SemiBold)
                     Text("Choose from installed Android widgets", color = Color(0xFFAAAAAA), fontSize = 11.sp)
                 }
-                Button(onClick = onAddAndroid, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) {
-                    Text("Pick")
-                }
+                SenseSecondaryButton(label = "Pick", onClick = onAddAndroid, fillMaxWidth = false)
             }
         }
         item { SectionLabel("Shortcuts & folders") }
@@ -481,7 +480,7 @@ private fun WidgetsTab(
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(value = folderName, onValueChange = { folderName = it }, singleLine = true, label = { Text("Folder name") })
                 Spacer(Modifier.height(8.dp))
-                Button(onClick = { onAddFolder(folderName.ifBlank { "Folder" }) }, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Add folder") }
+                SenseActionButton(label = "Add folder", onClick = { onAddFolder(folderName.ifBlank { "Folder" }) })
             }
         }
         item {
@@ -497,23 +496,35 @@ private fun WidgetsTab(
                     Text("Android shortcut", color = Color.White, fontWeight = FontWeight.SemiBold)
                     Text("Add a supported app shortcut", color = Color(0xFFAAAAAA), fontSize = 11.sp)
                 }
-                Button(onClick = onAddAndroidShortcut, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Pick") }
+                SenseSecondaryButton(label = "Pick", onClick = onAddAndroidShortcut, fillMaxWidth = false)
             }
         }
         item { SectionLabel("App Shortcuts") }
         item {
-            Button(onClick = { showApps = !showApps }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A3F46)), modifier = Modifier.fillMaxWidth()) {
-                Text(if (showApps) "Hide apps" else "Add app shortcut to current page")
-            }
+            SenseSecondaryButton(
+                label = if (showApps) "Hide apps" else "Add app shortcut to current page",
+                onClick = { showApps = !showApps }
+            )
         }
         if (showApps) {
-            items(apps.take(60), key = { it.componentName }) { app ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable { onAddApp(app) }.padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Text(app.label, color = Color.White, modifier = Modifier.weight(1f))
-                    Text("Add", color = SenseColors.SenseGreen)
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    apps.take(60).forEach { app ->
+                        Row(
+                            Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFF262A30))
+                                .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp))
+                                .clickable { onAddApp(app) }
+                                .defaultMinSize(minHeight = 44.dp)
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(app.label, color = Color.White, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                            Text("Add", color = Color(0xFFA6D84A), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
                 }
             }
         }
@@ -523,7 +534,7 @@ private fun WidgetsTab(
 @Composable
 private fun SenseWidgetCard(title: String, subtitle: String, sizeHint: String, preview: String, previewColor: Color, onAdd: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -534,17 +545,60 @@ private fun SenseWidgetCard(title: String, subtitle: String, sizeHint: String, p
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            }
-            Text(subtitle, color = Color(0xFFAAAAAA), fontSize = 11.sp)
+            Text(title, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+            Text(subtitle, color = Color(0xFFB8BDC0), fontSize = 11.sp)
             Spacer(Modifier.height(4.dp))
             Box(Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF1E2126)).padding(horizontal = 8.dp, vertical = 2.dp)) {
                 Text(sizeHint, color = SenseColors.SenseGreen, fontSize = 10.sp, fontWeight = FontWeight.Bold)
             }
         }
         Spacer(Modifier.width(8.dp))
-        Button(onClick = onAdd, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark), contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)) { Text("Add") }
+        SenseActionButton(label = "Add", onClick = onAdd)
+    }
+}
+
+@Composable
+private fun SenseActionButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    minHeight: Dp = 34.dp,
+    fillMaxWidth: Boolean = false
+) {
+    Box(
+        modifier = modifier
+            .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
+            .defaultMinSize(minHeight = minHeight)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF3A3F46))
+            .border(1.dp, Color(0xFF7DBA2F), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = Color(0xFFA6D84A), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun SenseSecondaryButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    fillMaxWidth: Boolean = true
+) {
+    Box(
+        modifier = modifier
+            .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier)
+            .defaultMinSize(minHeight = 44.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF2F343A))
+            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 

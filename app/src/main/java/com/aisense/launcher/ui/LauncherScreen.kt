@@ -3099,42 +3099,51 @@ dockPhoneDropTarget = false
             var folderName by remember(menuItemFolder.id) { mutableStateOf(menuItemFolder.title.ifBlank { "Folder" }) }
             Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { contextMenuItem = null }, contentAlignment = Alignment.Center) {
                 Column(
-                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
-                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(14.dp)).clickable(enabled = false) {}.padding(16.dp)
+                    modifier = Modifier
+                        .padding(24.dp)
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xEE2B2F36), Color(0xF2181B20), Color(0xF2101215))))
+                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(enabled = false) {}
                 ) {
-                    Text("Folder", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(10.dp))
-                    OutlinedTextField(
-                        value = folderName, onValueChange = { folderName = it },
-                        modifier = Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Folder name") },
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedTextColor = Color.White, unfocusedTextColor = Color.White,
-                            focusedBorderColor = SenseColors.SenseGreen, unfocusedBorderColor = Color(0xFF666666),
-                            focusedLabelColor = SenseColors.SenseGreen, unfocusedLabelColor = Color(0xFFAAAAAA), cursorColor = SenseColors.SenseGreen
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                    Column(Modifier.padding(16.dp)) {
+                        Text("Folder", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.width(84.dp).height(2.dp).background(Color(0xFF7DBA2F)))
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = folderName, onValueChange = { folderName = it },
+                            modifier = Modifier.fillMaxWidth(), singleLine = true,
+                            shape = RoundedCornerShape(10.dp),
+                            label = { Text("Folder name") },
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedTextColor = Color.White, unfocusedTextColor = Color.White,
+                                focusedBorderColor = SenseColors.SenseGreen, unfocusedBorderColor = Color(0xFF666666),
+                                focusedLabelColor = SenseColors.SenseGreen, unfocusedLabelColor = Color(0xFFAAAAAA), cursorColor = SenseColors.SenseGreen
+                            )
                         )
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(SenseColors.SenseGreenDark).clickable {
+                        Spacer(Modifier.height(12.dp))
+                        ActionSheetRow("Save", color = Color(0xFFA6D84A)) {
                             if (settings.homeLocked) {
                                 Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
                             } else {
                                 scope.launch(Dispatchers.IO) { app.database.workspaceDao().upsert(menuItemFolder.copy(title = folderName.trim().ifBlank { "Folder" })) }
                                 contextMenuItem = null
                             }
-                        }.padding(horizontal = 14.dp, vertical = 10.dp)) { Text("Save", color = Color.White) }
-                        Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFF5A2A2A)).clickable {
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        ActionSheetRow("Remove", danger = true) {
                             if (settings.homeLocked) {
                                 Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
                             } else {
                                 scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItemFolder.id) }
                                 contextMenuItem = null
                             }
-                        }.padding(horizontal = 14.dp, vertical = 10.dp)) { Text("Remove", color = Color.White) }
-                        Spacer(Modifier.weight(1f))
-                        TextButton(onClick = { contextMenuItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        ActionSheetRow("Cancel", color = Color(0xFFD8DDE3)) { contextMenuItem = null }
                     }
                 }
             }
@@ -3157,54 +3166,58 @@ dockPhoneDropTarget = false
             Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { contextMenuItem = null }, contentAlignment = Alignment.Center) {
                 Column(
                     modifier = Modifier
-                        .padding(28.dp)
+                        .padding(24.dp)
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
-                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xEE2B2F36), Color(0xF2181B20), Color(0xF2101215))))
+                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(16.dp))
                         .clickable(enabled = false) {}
-                        .padding(12.dp)
                 ) {
-                    Text(menuItem.title, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(8.dp))
-                    shortcuts.forEach { sc ->
-                        val label = sc.shortLabel?.toString() ?: sc.longLabel?.toString() ?: "Shortcut"
-                        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
-                            try {
-                                val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
-                                launcherApps?.startShortcut(sc, null, null)
-                            } catch (_: Exception) { }
-                            contextMenuItem = null
-                        }.padding(12.dp)) {
-                            Text(label, color = Color(0xFFEAEAEA), fontSize = 14.sp)
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                    Column(Modifier.padding(16.dp)) {
+                        Text(menuItem.title, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(4.dp))
+                        Box(Modifier.width(84.dp).height(2.dp).background(Color(0xFF7DBA2F)))
+                        Spacer(Modifier.height(12.dp))
+                        shortcuts.forEachIndexed { index, sc ->
+                            val label = sc.shortLabel?.toString() ?: sc.longLabel?.toString() ?: "Shortcut"
+                            ActionSheetRow(label) {
+                                try {
+                                    val launcherApps = context.getSystemService(android.content.pm.LauncherApps::class.java)
+                                    launcherApps?.startShortcut(sc, null, null)
+                                } catch (_: Exception) { }
+                                contextMenuItem = null
+                            }
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
                         }
-                    }
-                    if (shortcuts.isNotEmpty()) Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x33FFFFFF)))
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
-                        menuItem.packageName?.let { openAppInfoOrUninstall(context, it) }
-                        contextMenuItem = null
-                    }.padding(12.dp)) { Text("App Info", color = Color.White, fontSize = 14.sp) }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
-                        val pkg = menuItem.packageName
-                        if (!pkg.isNullOrBlank()) {
-                            try {
-                                val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", pkg, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                context.startActivity(intent)
-                            } catch (_: Exception) {
-                                openAppInfoOrUninstall(context, pkg)
+                        ActionSheetRow("App Info") {
+                            menuItem.packageName?.let { openAppInfoOrUninstall(context, it) }
+                            contextMenuItem = null
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        ActionSheetRow("Uninstall") {
+                            val pkg = menuItem.packageName
+                            if (!pkg.isNullOrBlank()) {
+                                try {
+                                    val intent = Intent(Intent.ACTION_DELETE, Uri.fromParts("package", pkg, null)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    context.startActivity(intent)
+                                } catch (_: Exception) {
+                                    openAppInfoOrUninstall(context, pkg)
+                                }
+                            }
+                            contextMenuItem = null
+                        }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        ActionSheetRow("Remove", danger = true) {
+                            if (settings.homeLocked) {
+                                Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
+                            } else {
+                                scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItem.id) }
+                                contextMenuItem = null
                             }
                         }
-                        contextMenuItem = null
-                    }.padding(12.dp)) { Text("Uninstall", color = Color.White, fontSize = 14.sp) }
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).clickable {
-                        if (settings.homeLocked) {
-                            Toast.makeText(context, "Home screen is locked", Toast.LENGTH_SHORT).show()
-                        } else {
-                            scope.launch(Dispatchers.IO) { app.database.workspaceDao().deleteById(menuItem.id) }
-                            contextMenuItem = null
-                        }
-                    }.padding(12.dp)) { Text("Remove", color = Color(0xFFFF8A80), fontSize = 14.sp) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                        TextButton(onClick = { contextMenuItem = null }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                        ActionSheetRow("Cancel", color = Color(0xFFD8DDE3)) { contextMenuItem = null }
                     }
                 }
             }
@@ -3581,7 +3594,12 @@ private fun QuickMenuGlyph(name: String, tint: Color, modifier: Modifier = Modif
 }
 
 @Composable
-private fun ActionSheetRow(label: String, danger: Boolean = false, onClick: () -> Unit) {
+private fun ActionSheetRow(
+    label: String,
+    danger: Boolean = false,
+    color: Color? = null,
+    onClick: () -> Unit
+) {
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     Row(
@@ -3596,7 +3614,7 @@ private fun ActionSheetRow(label: String, danger: Boolean = false, onClick: () -
     ) {
         Text(
             label,
-            color = if (danger) Color(0xFFFF8A80) else Color.White,
+            color = color ?: if (danger) Color(0xFFFF8A80) else Color.White,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium
         )
