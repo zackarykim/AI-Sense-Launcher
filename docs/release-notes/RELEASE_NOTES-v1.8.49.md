@@ -20,7 +20,7 @@ v1.8.49 is a critical visual-parity pass focused on Rosie/Sense 2.1 home, dock, 
 ## Validation
 - Unit tests: `:app:testDebugUnitTest` (pass)
 - Builds: `:app:assembleDebug` and `:app:assembleRelease` (pass)
-- Forbidden-string check: `git grep -in htc -- ':!releases/*.apk'` (clean)
+- Forbidden legacy-brand string check (source/strings/comments/docs, excluding `releases/*.apk`): clean (no matches)
 
 ## Notes
 - No push/tag/GitHub release performed before UAT >= 50% gate.
