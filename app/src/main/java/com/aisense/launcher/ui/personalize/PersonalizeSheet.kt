@@ -744,30 +744,76 @@ private fun SettingsTab(
         item { Text("Settings", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         item {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).clickable(onClick = onRequestDefaultHome).padding(12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF262A30))
+                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp))
+                    .clickable(onClick = onRequestDefaultHome)
+                    .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Default Home App", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text(if (isDefaultHome) "Active" else "Not Set - Tap to Set", color = if (isDefaultHome) SenseColors.SenseGreen else Color(0xFFFFB74D), fontSize = 12.sp)
+                    Text("Default Home App", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = if (isDefaultHome) "Active" else "Not Set - Tap to Set",
+                        color = if (isDefaultHome) Color(0xFFA6D84A) else Color(0xFFFFB74D),
+                        fontSize = 12.sp
+                    )
                 }
-                Text(if (isDefaultHome) "\u2713" else "Set", color = if (isDefaultHome) SenseColors.SenseGreen else Color.White)
+                if (isDefaultHome) {
+                    Text(
+                        text = "\u2713",
+                        color = Color(0xFFA6D84A),
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 32.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color(0xFF3A3F46))
+                            .border(1.dp, Color(0xFF7DBA2F), RoundedCornerShape(8.dp))
+                            .padding(horizontal = 12.dp, vertical = 6.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("Set", color = Color(0xFFA6D84A), fontSize = 12.sp)
+                    }
+                }
             }
         }
         item { SectionLabel("Default home panel") }
         item {
             val safeHome = settings.defaultHomePage.coerceIn(0, 6)
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF262A30))
+                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp))
+                    .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text("Home panel", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text("Home: Page ${safeHome + 1} • Viewing: Page ${currentPage + 1}", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+                    Text("Home panel", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Home: Page ${safeHome + 1} \u2022 Viewing: Page ${currentPage + 1}",
+                        color = Color(0xFFC2C8D0),
+                        fontSize = 12.sp
+                    )
                 }
-                OutlinedButton(onClick = { onSetDefaultHomePage(currentPage) },
-                    colors = ButtonDefaults.outlinedButtonColors(containerColor = SenseColors.SenseGreenDark)) {
-                    Text("Set as home", color = Color.White, fontSize = 12.sp)
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 32.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF3A3F46))
+                        .border(1.dp, Color(0xFF7DBA2F), RoundedCornerShape(8.dp))
+                        .clickable(onClick = { onSetDefaultHomePage(currentPage) })
+                        .padding(horizontal = 12.dp, vertical = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Set current", color = Color(0xFFA6D84A), fontSize = 12.sp)
                 }
             }
         }
@@ -973,15 +1019,33 @@ private fun ToggleRow(label: String, value: Boolean, onToggle: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(10.dp))
             .background(Color(0xFF262A30))
-            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp))
+            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp))
             .clickable(onClick = onToggle)
-            .padding(12.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(label, color = Color.White, modifier = Modifier.weight(1f))
-        Switch(checked = value, onCheckedChange = { onToggle() }, colors = SwitchDefaults.colors(checkedTrackColor = SenseColors.SenseGreen))
+        Text(
+            text = label,
+            color = Color(0xFFF0F2F5),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier.weight(1f)
+        )
+        Switch(
+            checked = value,
+            onCheckedChange = { onToggle() },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color(0xFFF2F2F2),
+                checkedTrackColor = Color(0xFF7DBA2F),
+                uncheckedThumbColor = Color(0xFFD0D4DA),
+                uncheckedTrackColor = Color(0xFF4A4F57),
+                uncheckedBorderColor = Color(0xFF777D86),
+                checkedBorderColor = Color.Transparent
+            )
+        )
     }
 }
 

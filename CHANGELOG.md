@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.46 (2027-01-02) - versionCode 65
+
+- P2 Settings ToggleRow Sense 2.1 row/switch parity (`ui/personalize/PersonalizeSheet.kt`, `ToggleRow`): row container set to 10dp radius, #262A30 fill, 1dp #22FFFFFF border, 52dp min height, and 12dp horizontal / 10dp vertical padding (click-to-toggle preserved). Label set to 14sp #F0F2F5 Medium with weight(1f). Switch colors set to checkedThumb #F2F2F2, checkedTrack #7DBA2F, uncheckedThumb #D0D4DA, uncheckedTrack #4A4F57, uncheckedBorder #777D86, checkedBorder transparent. onToggle/onCheckedChange behavior unchanged; no behavior regression; no animation.
+- P2 Settings Default Home / Home panel card Sense 2.1 chrome parity (`ui/personalize/PersonalizeSheet.kt`, `SettingsTab`): both cards use 10dp radius, #262A30 fill, 1dp #22FFFFFF border, 12dp padding. "Default Home App" title 14sp semibold white; status 12sp (#A6D84A active, #FFB74D not active). Active shows "✓" #A6D84A 16sp semibold; inactive shows Sense-style small "Set" action (bg #3A3F46, 1dp #7DBA2F border, #A6D84A 12sp, 32dp min height, 8dp radius). "Home panel" title 14sp semibold white; subtitle 12sp #C2C8D0 ("Home: Page X • Viewing: Page Y"). "Set as home" replaced by Sense-style small "Set current" action with same chrome. Existing callbacks/values unchanged; no clipping/regression at 360dp width; no animation.
+
 ## v1.8.45 (2027-01-02) - versionCode 64
 
 - P2 Friend Stream widget feed card parity (`ui/widgets/SenseWidgets.kt`, `SenseFriendStreamWidget`): verified/aligned widget body padding 8dp and row spacing 6dp. Each feed card uses 8dp radius, #2A2F35 background, 1dp #33FFFFFF border, and 8dp padding. Source row shows source (11sp bold #A6D84A, left) and time (10sp #AAB2BC, right). Message text is 12sp #EDF0F2, maxLines 2, ellipsis, lineHeight 15sp. 1dp #1AFFFFFF divider sits below source row with 2dp top / 4dp bottom spacing for Sense list feel. Placeholder items/content and no-click behavior unchanged; no functional/layout/animation changes.

@@ -1,9 +1,9 @@
-﻿{
-  "versionCode": 64,
-  "versionName": "1.8.45",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.45.apk",
-  "sha256": "f88864d2b387c8b0dd680f0bcdc7de928a95b521e531c8e1e13d2a791d8f1cd4",
+{
+  "versionCode": 65,
+  "versionName": "1.8.46",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.46.apk",
+  "sha256": "3e54e75353b3f63b91457cf15e280f4ef269c75172ebc141398c688bedb7ab26",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.45\n\n- Friend Stream widget feed card parity: dark Sense-styled feed cards (8dp radius, #2A2F35 bg, 1dp #33FFFFFF border, 8dp padding) with source row (11sp bold #A6D84A + 10sp #AAB2BC time), 1dp #1AFFFFFF divider, and message text (12sp #EDF0F2, max 2 lines, 15sp line height). Placeholder content and no-click behavior unchanged.\n- Weather unlock overlay visual tone parity (static values only): rain wash #1A001018 with #66A8D4FF streak color (fade retained), sunny warm wash #14FFD36A with warm ray/glow tones (#FFF3A3/#FFC233/#FF8A00), cloudy/fog neutral wash #120F141A, snow cool wash #10202A33. Animation timing/behavior and non-blocking touch passthrough unchanged."
+  "notes": "AI Sense Launcher v1.8.46\n\n- Settings ToggleRow parity: 10dp radius Sense row (52dp min height, #262A30 fill, 1dp #22FFFFFF border, 12dp/10dp padding), 14sp #F0F2F5 medium label, and Sense-tuned switch colors (green checked track, neutral unchecked track/thumb/border). Toggle behavior unchanged.\n- Settings Default Home / Home panel card parity: 10dp Sense chrome cards with 14sp semibold titles, 12sp status/subtitle styling, active default-home check state, and Sense-style small action buttons (\"Set\" / \"Set current\") with green accent border. Existing callbacks unchanged; no clipping at 360dp width."
 }
