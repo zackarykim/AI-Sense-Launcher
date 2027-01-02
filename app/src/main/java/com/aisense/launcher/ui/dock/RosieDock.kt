@@ -1,4 +1,4 @@
-package com.aisense.launcher.ui.dock
+﻿package com.aisense.launcher.ui.dock
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.Canvas
@@ -35,7 +35,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.core.graphics.drawable.toBitmap
-import kotlin.math.min
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.pow
 
 @Composable
 fun RosieDock(
@@ -109,7 +111,7 @@ fun RosieDock(
             )
 
             clipPath(path) {
-                // Upper-half curved glass reflection band #14FFFFFF fading to transparent.
+                // Upper-half curved glass reflection band.
                 val reflectionBottom = apexY + (bottom - apexY) * 0.55f
                 drawRect(
                     brush = Brush.verticalGradient(
@@ -137,20 +139,6 @@ fun RosieDock(
             val rimPath = buildDockTopRimPath(w = w, edgeY = edgeY, apexY = apexY)
             drawPath(
                 path = rimPath,
-                brush = Brush.horizontalGradient(
-                    colorStops = arrayOf(
-                        0.0f to Color(0x33FFFFFF),
-                        0.5f to Color(0x99FFFFFF),
-                        1.0f to Color(0x33FFFFFF)
-                    ),
-                    startX = 0f,
-                    endX = w
-                ),
-                style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
-            )
-            // Soft dark drop shadow line just above/along rim for separation.
-            drawPath(
-                path = rimPath,
                 color = Color(0x55000000),
                 style = Stroke(width = 2.5.dp.toPx(), cap = StrokeCap.Round)
             )
@@ -168,8 +156,7 @@ fun RosieDock(
                 style = Stroke(width = 1.5.dp.toPx(), cap = StrokeCap.Round)
             )
 
-            // Page indicator: curved white/silver arc, 7dp above top edge of arch (apex),
-            // tracking pagerState proportionally across full curve width.
+            // Faint smoked-glass curved track + active glowing capsule indicator.
             drawPageIndicatorArc(
                 pagerState = pagerState,
                 pageCount = pageCount,
@@ -179,8 +166,8 @@ fun RosieDock(
             )
         }
 
-        // Buttons row. Side icons float with >=12dp dark glass above them.
-        // Place row so its content sits within the dock body below apex area.
+        // Buttons row. Side icons float with dark glass above them.
+        // Labels sit 6dp above nav inset (row bottom padding includes nav inset).
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -207,8 +194,6 @@ fun RosieDock(
                 contentAlignment = Alignment.TopCenter
             ) {
                 // Center pill centered at highest arch crest (apex).
-                // Apex is topPadding from top of this Box's parent; row is bottom-aligned.
-                // Easier: use absolute offset from top of canvas via padding.
                 PhonePill(
                     onClick = onPhoneClick,
                     onLongClick = onPhoneLongClick,
@@ -235,38 +220,36 @@ fun RosieDock(
     }
 }
 
+private fun dockTopY(x: Float, width: Float, edgeY: Float, apexY: Float): Float {
+    val normalized = ((x / width.coerceAtLeast(1f)) * 2f - 1f).coerceIn(-1f, 1f)
+    val archCurve = cos(normalized * (PI.toFloat() / 2f)).pow(1.35f)
+    return edgeY - (edgeY - apexY) * archCurve
+}
+
 private fun buildDockPath(w: Float, bottom: Float, edgeY: Float, apexY: Float): Path {
+    val segments = 64
     return Path().apply {
         moveTo(0f, bottom)
         lineTo(0f, edgeY)
-        cubicTo(
-            w * 0.18f, edgeY,
-            w * 0.34f, apexY + (edgeY - apexY) * 0.45f,
-            w * 0.50f, apexY
-        )
-        cubicTo(
-            w * 0.66f, apexY + (edgeY - apexY) * 0.45f,
-            w * 0.82f, edgeY,
-            w, edgeY
-        )
+        for (i in 0..segments) {
+            val x = w * i / segments.toFloat()
+            val y = dockTopY(x, w, edgeY, apexY)
+            lineTo(x, y)
+        }
         lineTo(w, bottom)
         close()
     }
 }
 
 private fun buildDockTopRimPath(w: Float, edgeY: Float, apexY: Float): Path {
+    val segments = 64
     return Path().apply {
-        moveTo(0f, edgeY)
-        cubicTo(
-            w * 0.18f, edgeY,
-            w * 0.34f, apexY + (edgeY - apexY) * 0.45f,
-            w * 0.50f, apexY
-        )
-        cubicTo(
-            w * 0.66f, apexY + (edgeY - apexY) * 0.45f,
-            w * 0.82f, edgeY,
-            w, edgeY
-        )
+        moveTo(0f, dockTopY(0f, w, edgeY, apexY))
+        for (i in 1..segments) {
+            val x = w * i / segments.toFloat()
+            val y = dockTopY(x, w, edgeY, apexY)
+            lineTo(x, y)
+        }
     }
 }
 
@@ -278,76 +261,68 @@ private fun DrawScope.drawPageIndicatorArc(
     apexY: Float
 ) {
     val count = pageCount.coerceAtLeast(1)
-    // 7dp above top edge of arch (apex) at center; follow curve proportionally across full width.
-    val indicatorLift = 7.dp.toPx()
-    val startX = width * 0.16f
-    val endX = width * 0.84f
+    val trackInset = 8.dp.toPx() // follow topY - 8.dp
+    val startX = width * 0.08f
+    val endX = width * 0.92f
     val span = (endX - startX).coerceAtLeast(1f)
-    val activePos = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, (count - 1).toFloat())
+    val segments = 96
 
-    // Draw a subtle arc track (white/silver) across full curve width.
-    val trackPoints = 40
-    for (i in 0 until trackPoints) {
-        val t0 = i / trackPoints.toFloat()
-        val t1 = (i + 1) / trackPoints.toFloat()
+    fun curveY(x: Float): Float = dockTopY(x, width, edgeY, apexY) - trackInset
+
+    // Faint smoked-glass curved track.
+    for (i in 0 until segments) {
+        val t0 = i / segments.toFloat()
+        val t1 = (i + 1) / segments.toFloat()
         val x0 = startX + span * t0
         val x1 = startX + span * t1
-        val y0 = dockCurveY(x0, width, edgeY, apexY) - indicatorLift
-        val y1 = dockCurveY(x1, width, edgeY, apexY) - indicatorLift
         drawLine(
-            color = Color(0x55D8DDE3),
-            start = Offset(x0, y0),
-            end = Offset(x1, y1),
-            strokeWidth = 1.2.dp.toPx(),
+            color = Color(0x33FFFFFF),
+            start = Offset(x0, curveY(x0)),
+            end = Offset(x1, curveY(x1)),
+            strokeWidth = 2.dp.toPx(),
             cap = StrokeCap.Round
         )
     }
 
-    // Slot markers across the arc.
-    for (i in 0 until count.coerceAtMost(9)) {
-        val t = if (count == 1) 0.5f else i / (count - 1).toFloat()
-        val x = startX + span * t
-        val y = dockCurveY(x, width, edgeY, apexY) - indicatorLift
-        drawCircle(
-            color = Color(0x55C8CED6),
-            radius = 2.1.dp.toPx(),
-            center = Offset(x, y)
-        )
-    }
-    // Active indicator tracks pager position proportionally (including fractional offset).
+    // Active indicator: curved glowing white capsule segment.
+    val activePos = (pagerState.currentPage + pagerState.currentPageOffsetFraction)
+        .coerceIn(0f, (count - 1).toFloat())
     val activeT = if (count == 1) 0.5f else activePos / (count - 1).toFloat()
-    val ax = startX + span * activeT
-    val ay = dockCurveY(ax, width, edgeY, apexY) - indicatorLift
-    drawCircle(color = Color(0xDDE8EDF2), radius = 3.4.dp.toPx(), center = Offset(ax, ay))
-    drawCircle(color = Color(0xAAFFFFFF), radius = 3.4.dp.toPx(), center = Offset(ax, ay), style = Stroke(width = 0.9.dp.toPx()))
-}
+    val arcWidth = (width * 0.88f / count.toFloat()).coerceIn(32.dp.toPx(), 72.dp.toPx())
+    val centerX = startX + span * activeT
+    val half = arcWidth / 2f
+    val segStartX = (centerX - half).coerceIn(startX, endX)
+    val segEndX = (centerX + half).coerceIn(startX, endX)
+    val activeSegments = 36
+    val activeSpan = (segEndX - segStartX).coerceAtLeast(1f)
 
-private fun dockCurveY(x: Float, w: Float, edgeY: Float, apexY: Float): Float {
-    val t = (x / w).coerceIn(0f, 1f)
-    return if (t <= 0.5f) {
-        val u = (t / 0.5f)
-        cubicBezierY(
-            u,
-            edgeY,
-            edgeY,
-            apexY + (edgeY - apexY) * 0.45f,
-            apexY
-        )
-    } else {
-        val u = ((t - 0.5f) / 0.5f)
-        cubicBezierY(
-            u,
-            apexY,
-            apexY + (edgeY - apexY) * 0.45f,
-            edgeY,
-            edgeY
+    // Soft glow under capsule.
+    for (i in 0 until activeSegments) {
+        val t0 = i / activeSegments.toFloat()
+        val t1 = (i + 1) / activeSegments.toFloat()
+        val x0 = segStartX + activeSpan * t0
+        val x1 = segStartX + activeSpan * t1
+        drawLine(
+            color = Color(0x55FFFFFF),
+            start = Offset(x0, curveY(x0)),
+            end = Offset(x1, curveY(x1)),
+            strokeWidth = 8.dp.toPx(),
+            cap = StrokeCap.Round
         )
     }
-}
-
-private fun cubicBezierY(t: Float, p0: Float, p1: Float, p2: Float, p3: Float): Float {
-    val mt = 1f - t
-    return mt * mt * mt * p0 + 3f * mt * mt * t * p1 + 3f * mt * t * t * p2 + t * t * t * p3
+    for (i in 0 until activeSegments) {
+        val t0 = i / activeSegments.toFloat()
+        val t1 = (i + 1) / activeSegments.toFloat()
+        val x0 = segStartX + activeSpan * t0
+        val x1 = segStartX + activeSpan * t1
+        drawLine(
+            color = Color(0xF2FFFFFF),
+            start = Offset(x0, curveY(x0)),
+            end = Offset(x1, curveY(x1)),
+            strokeWidth = 5.dp.toPx(),
+            cap = StrokeCap.Round
+        )
+    }
 }
 
 @Composable
@@ -360,7 +335,7 @@ private fun DockSideAction(
     val pressed by interaction.collectIsPressedAsState()
     val glowAlpha by animateFloatAsState(if (pressed) 0.15f else 0f, label = "dockGlow")
     val iconColor = Color(0xFFF2F4F7)
-    val label = if (isLeft) (if (drawerOpen) "Home" else "All apps") else "Personalize"
+    val label = if (isLeft) (if (drawerOpen) "Close" else "All apps") else "Personalize"
 
     Column(
         modifier = Modifier
@@ -393,32 +368,28 @@ private fun DockSideAction(
                 }
 
                 if (isLeft) {
-                    // Floating 3D silver-white upward chevron above 2x2 mini grid icon (24dp total).
-                    val chevron = Path().apply {
+                    // Crisp filled upward/downward triangle above mini 2x2 grid icon (classic drawer emblem).
+                    val tri = Path().apply {
                         if (!drawerOpen) {
-                            moveTo(cx - 7.dp.toPx(), cy - 5.dp.toPx())
-                            lineTo(cx, cy - 11.dp.toPx())
-                            lineTo(cx + 7.dp.toPx(), cy - 5.dp.toPx())
+                            // Upward triangle (▲)
+                            moveTo(cx - 7.dp.toPx(), cy - 4.5.dp.toPx())
+                            lineTo(cx, cy - 11.5.dp.toPx())
+                            lineTo(cx + 7.dp.toPx(), cy - 4.5.dp.toPx())
+                            close()
                         } else {
-                            moveTo(cx - 7.dp.toPx(), cy - 11.dp.toPx())
-                            lineTo(cx, cy - 5.dp.toPx())
-                            lineTo(cx + 7.dp.toPx(), cy - 11.dp.toPx())
+                            // Downward triangle (▼) for drawer "Close"
+                            moveTo(cx - 7.dp.toPx(), cy - 11.5.dp.toPx())
+                            lineTo(cx, cy - 4.5.dp.toPx())
+                            lineTo(cx + 7.dp.toPx(), cy - 11.5.dp.toPx())
+                            close()
                         }
                     }
-                    // subtle dark drop shadow
-                    drawPath(
-                        chevron,
-                        color = Color(0xAA000000),
-                        style = Stroke(width = 2.4.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
-                    val chevron2 = Path().apply { addPath(chevron, Offset(0f, (-0.5f) * 1.dp.toPx())) }
-                    drawPath(
-                        chevron2,
-                        color = iconColor,
-                        style = Stroke(width = 1.9.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
-                    )
+                    // soft drop shadow
+                    drawPath(tri, color = Color(0xAA000000), style = Stroke(width = 2.6.dp.toPx(), join = StrokeJoin.Round))
+                    drawPath(tri, color = iconColor)
+                    drawPath(tri, color = Color(0x66FFFFFF), style = Stroke(width = 0.8.dp.toPx(), join = StrokeJoin.Round))
 
-                    // 2x2 mini grid icon below chevron
+                    // 2x2 mini grid icon below triangle
                     val dot = 4.2.dp.toPx()
                     val gap = 2.4.dp.toPx()
                     val gridW = dot * 2 + gap
@@ -455,10 +426,10 @@ private fun DockSideAction(
                 }
             }
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(4.dp))
         Text(
             text = label,
-            color = Color(0xFFE4E7EC),
+            color = Color(0xFFF0F2F5),
             fontSize = 11.sp,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
@@ -468,12 +439,6 @@ private fun DockSideAction(
             )
         )
     }
-}
-
-private fun Path.translate(offset: Offset): Path {
-    val p = Path()
-    p.addPath(this, offset)
-    return p
 }
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
@@ -495,7 +460,7 @@ private fun PhonePill(
     val iconBitmap = remember(customIcon, isCustomApp) {
         if (!isCustomApp || customIcon == null) null
         else try {
-            val sizePx = with(density) { 24.dp.roundToPx().coerceAtLeast(24) }
+            val sizePx = with(density) { 22.dp.roundToPx().coerceAtLeast(22) }
             customIcon.mutate().toBitmap(sizePx, sizePx).asImageBitmap()
         } catch (_: Exception) {
             null
@@ -522,7 +487,7 @@ private fun PhonePill(
                 onClick = onClick,
                 onLongClick = onLongClick
             ),
-        contentAlignment = Alignment.CenterStart
+        contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.matchParentSize()) {
             val corner = CornerRadius(size.height / 2f)
@@ -552,16 +517,16 @@ private fun PhonePill(
                 cornerRadius = corner
             )
 
-            // Subtle inner top glass sheen #26FFFFFF
+            // Subtle upper-half glass reflection gradient over top half.
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color(0x26FFFFFF), Color(0x08FFFFFF), Color.Transparent),
+                    colors = listOf(Color(0x38FFFFFF), Color(0x08FFFFFF), Color.Transparent),
                     startY = 0f,
-                    endY = size.height * 0.55f
+                    endY = size.height * 0.50f
                 ),
-                topLeft = Offset(2f, 2f),
-                size = Size(size.width - 4f, size.height * 0.55f),
-                cornerRadius = CornerRadius((size.height - 4f) / 2f)
+                topLeft = Offset(1f, 1f),
+                size = Size(size.width - 2f, size.height * 0.50f),
+                cornerRadius = CornerRadius((size.height - 2f) / 2f)
             )
 
             // Crisp 1dp outer silver-chrome rim (vertical gradient #80FFFFFF -> #26FFFFFF)
@@ -584,55 +549,64 @@ private fun PhonePill(
                     style = Stroke(width = 1.5.dp.toPx())
                 )
             }
-
-            if (isCustomApp && iconBitmap != null) {
-                val iconSize = 22.dp.toPx()
-                val left = 18.dp.toPx()
-                val top = (size.height - iconSize) / 2f
-                drawImage(
-                    image = iconBitmap,
-                    dstOffset = IntOffset(left.toInt(), top.toInt()),
-                    dstSize = IntSize(iconSize.toInt(), iconSize.toInt())
-                )
-            } else if (isCustomApp) {
-                // generic fallback icon when custom app icon missing
-                val cx = 18.dp.toPx() + 11.dp.toPx()
-                val cy = size.height / 2f
-                drawRoundRect(
-                    color = Color(0xFF607D8B),
-                    topLeft = Offset(cx - 10.dp.toPx(), cy - 10.dp.toPx()),
-                    size = Size(20.dp.toPx(), 20.dp.toPx()),
-                    cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
-                )
-                drawCircle(color = Color(0xFFECEFF1), radius = 4.dp.toPx(), center = Offset(cx, cy - 2.dp.toPx()))
-                drawRoundRect(
-                    color = Color(0xFFECEFF1),
-                    topLeft = Offset(cx - 5.dp.toPx(), cy + 2.dp.toPx()),
-                    size = Size(10.dp.toPx(), 6.dp.toPx()),
-                    cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
-                )
-            } else {
-                // Left glossy lime-green 45-degree handset icon (22dp)
-                val iconSize = 22.dp.toPx()
-                val cx = 18.dp.toPx() + iconSize / 2f
-                val cy = size.height / 2f
-                drawLimeHandsetIcon(cx = cx, cy = cy, sizePx = iconSize)
-            }
         }
 
-        val textStart = 18.dp + 22.dp + 8.dp // left padding + icon + spacing
-        Text(
-            text = if (isCustomApp) label.ifBlank { "App" } else "Phone",
-            color = Color.White,
-            fontSize = 16.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(start = textStart, end = 16.dp),
-            style = TextStyle(
-                shadow = Shadow(Color.Black.copy(alpha = 0.65f), offset = Offset(0f, 1f), blurRadius = 2f)
+        // Centered content: icon + gap + label (vertically centered).
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Box(modifier = Modifier.size(22.dp), contentAlignment = Alignment.Center) {
+                if (isCustomApp && iconBitmap != null) {
+                    androidx.compose.foundation.Image(
+                        bitmap = iconBitmap,
+                        contentDescription = label,
+                        modifier = Modifier.size(22.dp)
+                    )
+                } else {
+                    Canvas(Modifier.size(22.dp)) {
+                        if (isCustomApp) {
+                            val cx = size.width / 2f
+                            val cy = size.height / 2f
+                            drawRoundRect(
+                                color = Color(0xFF607D8B),
+                                topLeft = Offset(cx - 10.dp.toPx(), cy - 10.dp.toPx()),
+                                size = Size(20.dp.toPx(), 20.dp.toPx()),
+                                cornerRadius = CornerRadius(5.dp.toPx(), 5.dp.toPx())
+                            )
+                            drawCircle(color = Color(0xFFECEFF1), radius = 4.dp.toPx(), center = Offset(cx, cy - 2.dp.toPx()))
+                            drawRoundRect(
+                                color = Color(0xFFECEFF1),
+                                topLeft = Offset(cx - 5.dp.toPx(), cy + 2.dp.toPx()),
+                                size = Size(10.dp.toPx(), 6.dp.toPx()),
+                                cornerRadius = CornerRadius(2.dp.toPx(), 2.dp.toPx())
+                            )
+                        } else {
+                            drawLimeHandsetIcon(
+                                cx = size.width / 2f,
+                                cy = size.height / 2f,
+                                sizePx = size.minDimension
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Text(
+                text = if (isCustomApp) label.ifBlank { "App" } else "Phone",
+                color = Color.White,
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                style = TextStyle(
+                    shadow = Shadow(Color.Black.copy(alpha = 0.65f), offset = Offset(0f, 1f), blurRadius = 2f)
+                )
             )
-        )
+        }
     }
 }
 

@@ -1087,6 +1087,21 @@ dockPhoneDropTarget = false
                     view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
                     drawerMenuApp = entry
                 },
+                onPhoneClick = {
+                    haptic(view, settings.haptics)
+                    launchDockPhoneAction(context, activity, settings)
+                },
+                onPhoneLongClick = {
+                    haptic(view, settings.haptics)
+                    dockPhoneMenuOpen = true
+                },
+                onPersonalizeClick = {
+                    haptic(view, settings.haptics)
+                    quickMenuOpen = true
+                },
+                phoneLabel = dockCustomLabel,
+                phoneIcon = dockCustomIcon,
+                phoneIsCustomApp = dockCustomIsApp,
                 onAppDragStart = { entry, startPos ->
                     if (glideBackActive) return@SenseAppDrawer
                     if (settings.homeLocked) {

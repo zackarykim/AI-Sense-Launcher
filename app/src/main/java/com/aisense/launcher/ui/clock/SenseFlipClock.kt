@@ -37,7 +37,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.aisense.launcher.data.weather.WeatherState
 import com.aisense.launcher.ui.theme.SenseColors
-import com.aisense.launcher.ui.weather.drawWeatherIcon
+import com.aisense.launcher.ui.weather.WeatherCanvasIcon
 import kotlinx.coroutines.delay
 import java.util.Calendar
 import kotlin.math.abs
@@ -233,7 +233,7 @@ fun SenseFlipClock(
                 Spacer(Modifier.height(2.dp))
                 Text(
                     text = weather.condition.ifBlank { "Partly Cloudy" },
-                    color = Color(0xFFCFD4DC),
+                    color = Color(0xFFD7DCE2),
                     fontSize = 12.sp,
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -244,7 +244,7 @@ fun SenseFlipClock(
 
             }
 
-            // Bottom-right date/temp (snug, 10dp bottom margin). Weather icon is drawn as overlay above.
+            // Bottom-right date/temp (snug, 10dp bottom margin). Weather icon is rendered as top overlay.
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
@@ -259,11 +259,10 @@ fun SenseFlipClock(
                         shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                     )
                 )
-                Spacer(Modifier.height(4.dp))
+                Spacer(Modifier.height(6.dp))
                 Row(
                     verticalAlignment = Alignment.Bottom,
                     modifier = Modifier
-                        .padding(start = 96.dp)
                         .clickable(interactionSource = noRipple, indication = null) { onTemperatureClick() }
                 ) {
                     Text(
@@ -277,12 +276,12 @@ fun SenseFlipClock(
                     )
                     Spacer(Modifier.width(6.dp))
                     Column(
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
                         horizontalAlignment = Alignment.End
                     ) {
                         Text(
                             text = hiLoTextH,
-                            color = Color(0xFFD7DCE2),
+                            color = Color(0xFFD0D6DE),
                             fontSize = 11.sp,
                             lineHeight = 12.sp,
                             style = androidx.compose.ui.text.TextStyle(
@@ -291,7 +290,7 @@ fun SenseFlipClock(
                         )
                         Text(
                             text = hiLoTextL,
-                            color = Color(0xFFD7DCE2),
+                            color = Color(0xFFD0D6DE),
                             fontSize = 11.sp,
                             lineHeight = 12.sp,
                             style = androidx.compose.ui.text.TextStyle(
@@ -303,24 +302,18 @@ fun SenseFlipClock(
             }
         }
 
-        // Weather illustration: ~92dp wide x 68dp tall, anchored overlapping lower-right corner
-        // of Minutes tile and extending down into dark glass plate directly left of temperature.
-        Box(
+        // Weather artwork: always rendered (safe fallback only for truly unknown state).
+        // Anchored to lower-right of Minutes tile, bridging into dark glass base plate next to temperature.
+        WeatherCanvasIcon(
+            conditionCode = weather.weatherCode,
+            isDay = weather.isDay,
+            width = 96.dp,
+            height = 68.dp,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                .padding(end = 92.dp, bottom = 18.dp)
-                .size(width = 92.dp, height = 68.dp)
-                .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick),
-            contentAlignment = Alignment.Center
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                drawWeatherIcon(
-                    code = weather.weatherCode,
-                    isDay = weather.isDay,
-                    size = size
-                )
-            }
-        }
+                .offset(x = (-68).dp, y = (-20).dp)
+                .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick)
+        )
 
         // Layer 2 - Two stepped white split-flap tiles (TopCenter, protrude 36dp above base)
         Row(

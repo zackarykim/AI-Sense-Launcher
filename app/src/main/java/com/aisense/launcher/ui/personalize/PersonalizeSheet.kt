@@ -888,7 +888,7 @@ private fun SettingsTab(
         item { ToggleRow("Unlock weather animation", settings.unlockWeather, onToggleUnlockWeather) }
         item { ToggleRow("Clock rollback on unlock", settings.clockRollback, onToggleClockRollback) }
         item { ToggleRow("Squircle icons", settings.iconSquircle, onToggleSquircle) }
-        item { ToggleRow("Classic Sense Icon Frames", settings.iconFrames, onToggleIconFrames) }
+        item { ToggleRow("Classic Icon Frames", settings.iconFrames, onToggleIconFrames) }
         item { ToggleRow("Show icon labels", settings.showIconLabels, onToggleShowIconLabels) }
         item { ToggleRow("Haptic feedback", settings.haptics, onToggleHaptics) }
         item { ToggleRow("Lock home screen", settings.homeLocked, onToggleHomeLocked) }

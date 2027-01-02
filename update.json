@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 67,
-  "versionName": "1.8.48",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.48.apk",
-  "sha256": "68fb837ddf29c56db0681720bab08d993b0b2d5af223f3d29756a9be5acdc1da",
+  "versionCode": 68,
+  "versionName": "1.8.49",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.49.apk",
+  "sha256": "adc800f39c946a7029b6a1725cf9f612d70dca5109450da33588dec730f46a95",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.48\n\n- Wallpaper tab: System wallpaper row now uses Sense-style card chrome with selected green border/dot when active, shows a system wallpaper preview thumbnail (or safe placeholder when unavailable), and opens the system picker on tap while keeping the Choose from gallery button as a secondary action.\n- Carbon Fiber wallpaper: slightly lighter base and tuned weave contrast for visible texture, with a gentle vignette and subtle top sheen for depth (procedural wallpaper selection and other wallpapers unchanged)."
+  "notes": "AI Sense Launcher v1.8.49\n\n- Fix: App Drawer icons now load per-component with a thread-safe icon cache and dedicated bitmaps so each app shows its own icon reliably.\n- Fix: Home/drawer dock uses a smooth rounded arch with a curved smoked-glass track and glowing capsule indicator that tracks page position.\n- Fix: Clock weather artwork always renders for supported conditions (clear/partly cloudy/overcast/rain/snow/fog/thunder) with Sense-style placement.\n- Fix: App Drawer bottom bar replaced with the same curved Rosie dock, including a Close action in drawer mode.\n- Fix: Dock emblem/phone pill gloss and Classic Icon Frames defaults refined for Sense 2.1 visual parity, plus drawer/clock spacing polish."
 }

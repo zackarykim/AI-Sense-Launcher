@@ -149,7 +149,7 @@ object LayoutBackupManager {
             s.setDefaultHomePage(settingsObj.optInt("defaultHomePage", 3))
             s.set(SettingsKeys.HOME_LOCKED, settingsObj.optBoolean("homeLocked", false))
             s.set(SettingsKeys.ICON_SQUIRCLE, settingsObj.optBoolean("iconSquircle", false))
-            s.set(SettingsKeys.ICON_FRAMES, settingsObj.optBoolean("iconFrames", false))
+            s.set(SettingsKeys.ICON_FRAMES, settingsObj.optBoolean("iconFrames", true))
             s.set(SettingsKeys.HAPTICS, settingsObj.optBoolean("haptics", true))
             s.set(SettingsKeys.CLOCK_ROLLBACK, settingsObj.optBoolean("clockRollback", true))
             s.set(SettingsKeys.UNLOCK_WEATHER, settingsObj.optBoolean("unlockWeather", true))

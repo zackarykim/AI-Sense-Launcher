@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.aisense.launcher.ui.dock.RosieDock
 import com.aisense.launcher.ui.icons.AppIconCache
 import com.aisense.launcher.ui.icons.SenseIconPlate
 import androidx.compose.foundation.Image
@@ -67,7 +68,14 @@ data class AppEntry(
     val packageName: String,
     val componentName: String,
     val icon: Drawable?
-)
+) {
+    val componentKey: String
+        get() {
+            val cn = ComponentName.unflattenFromString(componentName)
+            val activityName = cn?.className ?: componentName
+            return "$packageName/$activityName"
+        }
+}
 
 suspend fun loadLaunchableApps(context: Context, hidden: Set<String>): List<AppEntry> = withContext(Dispatchers.IO) {
     val pm = context.packageManager
@@ -99,6 +107,12 @@ fun SenseAppDrawer(
     onAppDragEnd: (() -> Unit)? = null,
     onAppDragCancel: (() -> Unit)? = null,
     onClose: () -> Unit,
+    onPhoneClick: () -> Unit = {},
+    onPhoneLongClick: () -> Unit = {},
+    onPersonalizeClick: () -> Unit = {},
+    phoneLabel: String = "Phone",
+    phoneIcon: android.graphics.drawable.Drawable? = null,
+    phoneIsCustomApp: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     var query by remember { mutableStateOf("") }
@@ -123,9 +137,8 @@ fun SenseAppDrawer(
     Box(
         modifier = modifier
             .offset { IntOffset(0, dragOffsetY.roundToInt()) }
-            .background(Brush.verticalGradient(listOf(Color(0xF2111316), Color(0xF81A1D21), Color(0xFC0B0D10))))
+            .background(Brush.verticalGradient(listOf(Color(0xF214161A), Color(0xF81B1E23), Color(0xFC101215))))
             .statusBarsPadding()
-            .navigationBarsPadding()
             .pointerInput(atTop) {
                 awaitEachGesture {
                     val down = awaitFirstDown(requireUnconsumed = false)
@@ -345,7 +358,7 @@ fun SenseAppDrawer(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.fillMaxSize()
                             ) {
-                                items(pageApps, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, showIconLabels, badgeCounts[entry.packageName] ?: 0, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
+                                items(pageApps, key = { it.componentKey }) { entry -> DrawerAppIcon(entry, showIconFrames, showIconLabels, badgeCounts[entry.packageName] ?: 0, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
                             }
                         }
                         Box(
@@ -391,7 +404,7 @@ fun SenseAppDrawer(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize()
                     ) {
-                        items(filtered, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, showIconLabels, badgeCounts[entry.packageName] ?: 0, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
+                        items(filtered, key = { it.componentKey }) { entry -> DrawerAppIcon(entry, showIconFrames, showIconLabels, badgeCounts[entry.packageName] ?: 0, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
                     }
                 }
 
@@ -501,78 +514,34 @@ fun SenseAppDrawer(
                 }
             }
 
-            // Bottom curved dock (seamless with home)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(76.dp)
-                    .background(Brush.verticalGradient(listOf(Color(0xFF3C4047), Color(0xFF23272D), Color(0xFF15181C)))),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).background(Color(0x88FFFFFF)))
-                Box(Modifier.fillMaxWidth().height(1.dp).align(Alignment.TopCenter).offset(y = 1.dp).background(Color(0x44000000)))
-                val pillInteraction = remember { MutableInteractionSource() }
-                val pillPressed by pillInteraction.collectIsPressedAsState()
-                Box(
-                    modifier = Modifier
-                        .width(132.dp)
-                        .height(40.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .background(Brush.verticalGradient(listOf(Color(0xFF4A4F57), Color(0xFF262A30))))
-                        .border(1.dp, Color(0x66FFFFFF), RoundedCornerShape(20.dp))
-                        .clickable(interactionSource = pillInteraction, indication = null, onClick = onClose),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Box(
-                        Modifier
-                            .fillMaxWidth()
-                            .height(20.dp)
-                            .align(Alignment.TopCenter)
-                            .background(Color(0x18FFFFFF))
-                    )
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Canvas(Modifier.size(16.dp)) {
-                            val c = Color(0xFFF0F2F5)
-                            val w = size.width
-                            val h = size.height
-                            val roof = androidx.compose.ui.graphics.Path().apply {
-                                moveTo(w * 0.50f, h * 0.12f)
-                                lineTo(w * 0.90f, h * 0.50f)
-                                lineTo(w * 0.10f, h * 0.50f)
-                                close()
-                            }
-                            drawPath(roof, c)
-                            drawRect(
-                                color = c,
-                                topLeft = Offset(w * 0.22f, h * 0.48f),
-                                size = androidx.compose.ui.geometry.Size(w * 0.56f, h * 0.40f)
-                            )
-                        }
-                        Spacer(Modifier.width(6.dp))
-                        Text("Home", color = Color(0xFFF0F2F5), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                    }
-                    if (pillPressed) {
-                        Box(Modifier.matchParentSize().background(Color(0x14000000)))
-                    }
-                }
-            }
+            // Bottom dock (same curved RosieDock as home, drawer mode).
+            val dockPagerState = rememberPagerState(pageCount = { 1 })
+            RosieDock(
+                pagerState = dockPagerState,
+                pageCount = 1,
+                drawerOpen = true,
+                onAllAppsClick = onClose,
+                onPhoneClick = onPhoneClick,
+                onPhoneLongClick = onPhoneLongClick,
+                onPersonalizeClick = onPersonalizeClick,
+                phoneLabel = phoneLabel,
+                phoneIcon = phoneIcon,
+                phoneIsCustomApp = phoneIsCustomApp
+            )
         }
 
-        // Drawer body backdrop overlays (no new assets)
+        // Drawer body backdrop overlays (glass-sheen parity)
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(2.dp)
+                .fillMaxHeight(0.20f)
                 .align(Alignment.TopCenter)
-                .background(Color(0x10FFFFFF))
+                .background(Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color.Transparent)))
         )
         Box(
             Modifier
                 .fillMaxWidth()
-                .height(96.dp)
+                .fillMaxHeight(0.25f)
                 .align(Alignment.BottomCenter)
                 .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x33000000))))
         )
@@ -597,9 +566,7 @@ private fun DrawerAppIcon(
     var itemPos by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var iconBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
     val componentKey = remember(entry.packageName, entry.componentName) {
-        val cn = android.content.ComponentName.unflattenFromString(entry.componentName)
-        val activityName = cn?.className ?: entry.componentName
-        "/"
+        entry.componentKey
     }
     val iconBitmap by produceState<ImageBitmap?>(initialValue = AppIconCache.getCached(componentKey), key1 = componentKey) {
         value = withContext(Dispatchers.IO) { AppIconCache.getOrLoad(context, componentKey, entry.packageName, entry.componentName, 128) }
@@ -612,10 +579,10 @@ private fun DrawerAppIcon(
                 val b = it.boundsInRoot()
                 iconBounds = android.graphics.Rect(b.left.toInt(), b.top.toInt(), b.right.toInt(), b.bottom.toInt())
             }
-            .pointerInput(entry.componentName) {
+            .pointerInput(componentKey) {
                 var dragStarted = false
                 detectDragGesturesAfterLongPress(
-                    onDragStart = { offset ->
+                    onDragStart = { _ ->
                         dragStarted = false
                         onLongClick(entry)
                     },
@@ -632,7 +599,7 @@ private fun DrawerAppIcon(
                 )
             }
             .combinedClickable(onClick = { onClick(entry, iconBounds) }, onLongClick = { onLongClick(entry) })
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            .padding(horizontal = 4.dp, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Box(contentAlignment = Alignment.TopEnd, modifier = Modifier.size(56.dp)) {
@@ -660,16 +627,16 @@ private fun DrawerAppIcon(
             }
         }
         if (showLabel) {
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(6.dp))
             Text(
                 text = entry.label,
                 color = Color(0xFFFFFFFF),
                 fontSize = 11.sp,
+                lineHeight = 12.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                lineHeight = 13.sp,
-                style = androidx.compose.ui.text.TextStyle(
+                style = TextStyle(
                     shadow = androidx.compose.ui.graphics.Shadow(
                         color = Color(0xCC000000),
                         offset = Offset(1f, 1f),
