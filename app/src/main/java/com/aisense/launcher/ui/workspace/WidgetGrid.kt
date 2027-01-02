@@ -403,9 +403,17 @@ fun WidgetGridPage(
                         .size(cellW, cellH)
                         .padding(6.dp)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(Color(0x338BC34A))
-                        .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(10.dp))
-                )
+                        .background(Color(0x1A8BC34A))
+                        .border(2.dp, Color(0xFFA6D84A), RoundedCornerShape(10.dp))
+                ) {
+                    // Inner inset glow for soft Sense green landing-zone feel
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .padding(3.dp)
+                            .border(1.dp, Color(0x55D7FF9A), RoundedCornerShape(7.dp))
+                    )
+                }
             }
         }
     }

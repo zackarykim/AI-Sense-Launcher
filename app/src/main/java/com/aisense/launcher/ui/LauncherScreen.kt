@@ -2425,22 +2425,22 @@ dockPhoneDropTarget = false
                 if (pos != Offset.Zero) {
                     Box(
                         Modifier
-                            .offset { IntOffset((pos.x - with(density) { 38.dp.toPx() }).roundToInt(), (pos.y - with(density) { 38.dp.toPx() }).roundToInt()) }
-                            .size(76.dp)
+                            .offset { IntOffset((pos.x - with(density) { 36.dp.toPx() }).roundToInt(), (pos.y - with(density) { 36.dp.toPx() }).roundToInt()) }
+                            .size(72.dp)
                             .graphicsLayer {
-                                scaleX = 1.15f
-                                scaleY = 1.15f
-                                alpha = 0.92f
-                                shadowElevation = 18.dp.toPx()
-                                shape = RoundedCornerShape(16.dp)
+                                scaleX = 1.08f
+                                scaleY = 1.08f
+                                alpha = 0.96f
+                                shadowElevation = 14.dp.toPx()
+                                shape = RoundedCornerShape(14.dp)
                                 clip = true
                             }
-                            .background(Color(0x66FFFFFF))
-                            .border(2.dp, SenseColors.SenseGreen, RoundedCornerShape(16.dp)),
+                            .background(Color(0xCC2A2E34))
+                            .border(1.dp, Color(0x99A6D84A), RoundedCornerShape(14.dp)),
                         contentAlignment = Alignment.Center
                     ) {
                         if (iconDrawable != null) {
-                            AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(iconDrawable); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(62.dp))
+                            AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(iconDrawable); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(58.dp))
                         } else {
                             Text(label.take(1), color = Color.White, fontWeight = FontWeight.Bold)
                         }

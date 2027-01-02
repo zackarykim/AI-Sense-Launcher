@@ -1,9 +1,9 @@
-{
-  "versionCode": 56,
-  "versionName": "1.8.37",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.37.apk",
-  "sha256": "216792206f21083eef5fe53e3966c900fdb475df4c9faaf718d3eb192a2c77ca",
+﻿{
+  "versionCode": 57,
+  "versionName": "1.8.38",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.38.apk",
+  "sha256": "e4c30461066902b8fdce9c00e69f8bd1b54ecc6727c9d80ab1b4f06d9e7f014f",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.37\n\n- Flip clock face/hinge micro-parity: top/bottom card gradients and seam/gloss shadows tuned, numerals set to #1A1C1F crisp shadowless, round metallic hinge pins, AM/PM label #5A5F66 11sp bold. No flip timing/12h-24h/tap behavior change.\n- Weather canvas icon palette/clarity micro-parity: tuned sun/cloud/rain/thunder/moon/fog colors/strokes (including cleaner cloud shadow and dp-based strokes) with existing kind mapping/sizing/positioning unchanged."
+  "notes": "AI Sense Launcher v1.8.38\n\n- Home drop-target placement highlight parity: drag landing cell now uses 10dp rounded fill #1A8BC34A with 2dp #A6D84A border plus a 3dp-inset 1dp #55D7FF9A inner glow, keeping existing cell math/positioning and showing only during active drag.\n- Dragged icon ghost parity (drawer/home): floating drag ghost is now a 72dp 14dp-rounded dark smoked plate (#CC2A2E34) with 1dp #99A6D84A border, 14dp shadow, 1.08x scale, 0.96 alpha, centered 58dp icon (or white initial fallback), icon-only with no label chip; drag/drop/glide-back behavior unchanged."
 }
