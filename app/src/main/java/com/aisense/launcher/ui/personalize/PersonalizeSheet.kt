@@ -252,6 +252,7 @@ private fun ScenesTab(
                     modifier = Modifier.weight(1f),
                     label = { Text("Save current as...") },
                     singleLine = true,
+                    shape = RoundedCornerShape(10.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                         focusedBorderColor = SenseColors.SenseGreen, unfocusedBorderColor = Color(0xFF666666),
@@ -259,18 +260,21 @@ private fun ScenesTab(
                     )
                 )
                 Spacer(Modifier.width(8.dp))
-                Button(onClick = { if (newName.isNotBlank()) { onSave(newName.trim()); newName = "" } },
-                    colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) {
-                    Text("Save")
-                }
+                SenseActionButton(
+                    label = "Save",
+                    onClick = { if (newName.isNotBlank()) { onSave(newName.trim()); newName = "" } },
+                    minHeight = 40.dp,
+                    fontSize = 13.sp
+                )
             }
         }
         items(scenes, key = { it.id }) { scene ->
             val active = scene.isActive
+            val canDelete = scenes.size > 1 && !active
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
-                    .background(if (active) Color(0xFF2F3A2C) else Color(0xFF2A2E34))
-                    .border(if (active) 2.dp else 1.dp, if (active) SenseColors.SenseGreen else Color(0xFF44484E), RoundedCornerShape(10.dp))
+                    .background(Color(0xFF262A30))
+                    .border(if (active) 2.dp else 1.dp, if (active) Color(0xFF7DBA2F) else Color(0x22FFFFFF), RoundedCornerShape(10.dp))
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -278,20 +282,21 @@ private fun ScenesTab(
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(scene.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                        Text(scene.name, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                         if (active) {
                             Spacer(Modifier.width(8.dp))
-                            Text("ACTIVE", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(SenseColors.SenseGreen).padding(horizontal = 6.dp, vertical = 2.dp))
+                            Text("Active", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFFA6D84A)).padding(horizontal = 6.dp, vertical = 2.dp))
                         }
                     }
-                    Text(wallpaperDisplayName(scene.wallpaperName), color = Color(0xFFBBBBBB), fontSize = 11.sp)
+                    Text(wallpaperDisplayName(scene.wallpaperName), color = Color(0xFFB8BDC0), fontSize = 11.sp)
                 }
-                Column(horizontalAlignment = Alignment.End) {
-                    TextButton(onClick = { onApply(scene) }) { Text("Apply", color = SenseColors.SenseGreen) }
-                    Row {
-                        TextButton(onClick = { renameScene = scene; renameText = scene.name }) { Text("Rename", color = Color(0xFFDDDDDD)) }
-                        val canDelete = scenes.size > 1 && !active
-                        TextButton(onClick = { if (canDelete) deleteScene = scene }) { Text("Delete", color = if (canDelete) Color(0xFFFF8888) else Color(0xFF777777)) }
+                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    SenseTextAction(label = "Apply", color = Color(0xFFA6D84A), onClick = { onApply(scene) })
+                    Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                        SenseTextAction(label = "Rename", color = Color(0xFFD8DDE3), onClick = { renameScene = scene; renameText = scene.name })
+                        if (canDelete) {
+                            SenseTextAction(label = "Delete", color = Color(0xFFFF8A80), onClick = { deleteScene = scene })
+                        }
                     }
                 }
             }
@@ -365,46 +370,53 @@ private fun WallpaperTab(
         items(options) { (type, name, label) ->
             val selected = settings.wallpaperType == type && settings.wallpaperName == name
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .background(if (selected) Color(0xFF2F3A2C) else Color(0xFF2A2E34))
-                    .border(if (selected) 2.dp else 1.dp, if (selected) SenseColors.SenseGreen else Color(0xFF44484E), RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF262A30))
+                    .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF7DBA2F) else Color(0x22FFFFFF), RoundedCornerShape(10.dp))
                     .clickable { onSet(type, name, null) }
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp))) {
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(8.dp))) {
                     ProceduralWallpaper(name = name, modifier = Modifier.fillMaxSize())
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(label, color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text(if (selected) "Selected" else "Tap to apply", color = if (selected) SenseColors.SenseGreen else Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Text(label, color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(if (selected) "Selected" else "Tap to apply", color = if (selected) Color(0xFFB8BDC0) else Color(0xFFAAAAAA), fontSize = 11.sp)
                 }
                 if (selected) {
-                    Text("ACTIVE", color = Color.Black, fontSize = 9.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(SenseColors.SenseGreen).padding(horizontal = 6.dp, vertical = 2.dp))
+                    Box(Modifier.size(10.dp).clip(CircleShape).background(Color(0xFFA6D84A)))
                 }
             }
         }
         item {
             val selected = settings.wallpaperType == "system"
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
-                    .background(if (selected) Color(0xFF2F3A2C) else Color(0xFF2A2E34))
-                    .border(if (selected) 2.dp else 1.dp, if (selected) SenseColors.SenseGreen else Color(0xFF44484E), RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF262A30))
+                    .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF7DBA2F) else Color(0x22FFFFFF), RoundedCornerShape(10.dp))
                     .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Box(Modifier.size(56.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF555A62)).border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
-                    Text("SYS", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(8.dp)).background(Color(0xFF555A62)).border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(8.dp)), contentAlignment = Alignment.Center) {
+                    Text("SYS", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
-                    Text("System wallpaper", color = Color.White, fontWeight = FontWeight.SemiBold)
-                    Text(if (selected) "Selected from gallery/system" else "Choose from gallery", color = if (selected) SenseColors.SenseGreen else Color(0xFFAAAAAA), fontSize = 11.sp)
+                    Text("System wallpaper", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text("Uses the system wallpaper picker.", color = Color(0xFF999999), fontSize = 11.sp)
                 }
-                Button(onClick = onPickSystem, colors = ButtonDefaults.buttonColors(containerColor = if (selected) SenseColors.SenseGreenDark else Color(0xFF3A3F46))) {
-                    Text(if (selected) "Change" else "Pick")
+                if (selected) {
+                    Box(Modifier.padding(end = 8.dp).size(10.dp).clip(CircleShape).background(Color(0xFFA6D84A)))
                 }
+                SenseSecondaryButton(
+                    label = "Choose from gallery",
+                    onClick = onPickSystem,
+                    modifier = Modifier.defaultMinSize(minWidth = 1.dp),
+                    fillMaxWidth = false,
+                    fontSize = 13.sp
+                )
             }
         }
         item { SectionLabel("Wallpaper dim") }
@@ -558,12 +570,31 @@ private fun SenseWidgetCard(title: String, subtitle: String, sizeHint: String, p
 }
 
 @Composable
+private fun SenseTextAction(
+    label: String,
+    color: Color,
+    onClick: () -> Unit
+) {
+    Box(
+        modifier = Modifier
+            .defaultMinSize(minHeight = 44.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(label, color = color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
 private fun SenseActionButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     minHeight: Dp = 34.dp,
-    fillMaxWidth: Boolean = false
+    fillMaxWidth: Boolean = false,
+    fontSize: androidx.compose.ui.unit.TextUnit = 12.sp
 ) {
     Box(
         modifier = modifier
@@ -576,7 +607,7 @@ private fun SenseActionButton(
             .padding(horizontal = 14.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = Color(0xFFA6D84A), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        Text(label, color = Color(0xFFA6D84A), fontSize = fontSize, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -585,7 +616,8 @@ private fun SenseSecondaryButton(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    fillMaxWidth: Boolean = true
+    fillMaxWidth: Boolean = true,
+    fontSize: androidx.compose.ui.unit.TextUnit = 14.sp
 ) {
     Box(
         modifier = modifier
@@ -598,7 +630,7 @@ private fun SenseSecondaryButton(
             .padding(horizontal = 14.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(label, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(label, color = Color.White, fontSize = fontSize, fontWeight = FontWeight.Medium)
     }
 }
 
