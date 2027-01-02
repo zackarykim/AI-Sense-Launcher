@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.clock
+package com.aisense.launcher.ui.clock
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -187,20 +187,21 @@ fun SenseFlipClock(
     val hiLoTextL = if (weather.isLoaded) "L ${com.aisense.launcher.data.weather.formatTemp(weather.lowF, tempUnit)}" else "L --\u00B0"
     val cityText = weather.city.ifBlank { "My Location" }
 
-    // 3-layer Z-stack (exact Sense geometry)
+    // 3-layer Z-stack (classic Sense 2.1 geometry)
+    // Base plate: height 132dp starting 38dp below top of flip cards.
     Box(
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 16.dp)
-            .height((36 + 148).dp),
+            .height((38 + 132).dp),
         contentAlignment = Alignment.TopCenter
     ) {
-        // Layer 1 - Dark smoked-glass base plate (starts 36.dp below top, 148.dp tall)
+        // Layer 1 - Dark smoked-glass base plate
         Box(
             modifier = Modifier
-                .padding(top = 36.dp)
+                .padding(top = 38.dp)
                 .fillMaxWidth()
-                .height(148.dp)
+                .height(132.dp)
                 .shadow(8.dp, RoundedCornerShape(14.dp), clip = false)
                 .clip(RoundedCornerShape(14.dp))
                 .background(
@@ -210,13 +211,12 @@ fun SenseFlipClock(
                 )
                 .border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(14.dp))
         ) {
-            // Layer 3 content inside dark base plate
-            // Bottom-left weather text
+            // Bottom-left weather text (snug, 10dp bottom margin)
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 14.dp, bottom = 12.dp)
-                    .widthIn(max = 170.dp)
+                    .padding(start = 14.dp, bottom = 10.dp)
+                    .widthIn(max = 160.dp)
                     .clickable(interactionSource = noRipple, indication = null) { onCityClick() }
             ) {
                 Text(
@@ -241,31 +241,14 @@ fun SenseFlipClock(
                         shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                     )
                 )
-                Spacer(Modifier.height(2.dp))
-                val statusText = when {
-                    isRefreshing -> "Refreshing weather..."
-                    weather.error != null && weather.isLoaded -> "Update failed - tap to retry"
-                    weather.error != null && !weather.isLoaded -> "Weather unavailable - tap to retry"
-                    weather.lastUpdatedMillis > 0L -> "Updated  - tap to refresh"
-                    else -> "Tap to refresh"
-                }
-                Text(
-                    text = statusText,
-                    color = if (weather.error != null) Color(0xFFFFCC80) else Color(0xFF9FB0A0),
-                    fontSize = 9.sp,
-                    maxLines = 1,
-                    modifier = Modifier.clickable(interactionSource = noRipple, indication = null) { onRefresh() },
-                    style = androidx.compose.ui.text.TextStyle(
-                        shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
-                    )
-                )
+
             }
 
-            // Bottom-right weather text (baseline-aligned to left block bottom padding)
+            // Bottom-right date/temp (snug, 10dp bottom margin). Weather icon is drawn as overlay above.
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 14.dp, bottom = 12.dp),
+                    .padding(end = 14.dp, bottom = 10.dp),
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
@@ -278,65 +261,65 @@ fun SenseFlipClock(
                 )
                 Spacer(Modifier.height(4.dp))
                 Row(
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Bottom,
+                    modifier = Modifier
+                        .padding(start = 96.dp)
+                        .clickable(interactionSource = noRipple, indication = null) { onTemperatureClick() }
                 ) {
-                    // Weather icon: 28dp visual, fixed box 10dp left of temp column, centered to temp
-                    Box(
-                        modifier = Modifier
-                            .size(width = 28.dp, height = 48.dp)
-                            .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Canvas(Modifier.size(28.dp)) {
-                            drawWeatherIcon(
-                                code = weather.weatherCode,
-                                isDay = weather.isDay,
-                                size = size
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Row(
-                        verticalAlignment = Alignment.Bottom,
-                        modifier = Modifier.clickable(interactionSource = noRipple, indication = null) { onTemperatureClick() }
+                    Text(
+                        text = tempText,
+                        color = Color.White,
+                        fontSize = 28.sp,
+                        fontWeight = FontWeight.Bold,
+                        style = androidx.compose.ui.text.TextStyle(
+                            shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(1f, 1f), 3f)
+                        )
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        horizontalAlignment = Alignment.End
                     ) {
                         Text(
-                            text = tempText,
-                            color = Color.White,
-                            fontSize = 28.sp,
-                            fontWeight = FontWeight.Bold,
+                            text = hiLoTextH,
+                            color = Color(0xFFD7DCE2),
+                            fontSize = 11.sp,
+                            lineHeight = 12.sp,
                             style = androidx.compose.ui.text.TextStyle(
-                                shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(1f, 1f), 3f)
+                                shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                             )
                         )
-                        Spacer(Modifier.width(6.dp))
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(2.dp),
-                            horizontalAlignment = Alignment.End
-                        ) {
-                            Text(
-                                text = hiLoTextH,
-                                color = Color(0xFFD7DCE2),
-                                fontSize = 11.sp,
-                                lineHeight = 12.sp,
-                                style = androidx.compose.ui.text.TextStyle(
-                                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
-                                )
+                        Text(
+                            text = hiLoTextL,
+                            color = Color(0xFFD7DCE2),
+                            fontSize = 11.sp,
+                            lineHeight = 12.sp,
+                            style = androidx.compose.ui.text.TextStyle(
+                                shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                             )
-                            Text(
-                                text = hiLoTextL,
-                                color = Color(0xFFD7DCE2),
-                                fontSize = 11.sp,
-                                lineHeight = 12.sp,
-                                style = androidx.compose.ui.text.TextStyle(
-                                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
-                                )
-                            )
-                        }
+                        )
                     }
                 }
             }
+        }
 
+        // Weather illustration: ~92dp wide x 68dp tall, anchored overlapping lower-right corner
+        // of Minutes tile and extending down into dark glass plate directly left of temperature.
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(end = 92.dp, bottom = 18.dp)
+                .size(width = 92.dp, height = 68.dp)
+                .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawWeatherIcon(
+                    code = weather.weatherCode,
+                    isDay = weather.isDay,
+                    size = size
+                )
+            }
         }
 
         // Layer 2 - Two stepped white split-flap tiles (TopCenter, protrude 36dp above base)
@@ -344,7 +327,7 @@ fun SenseFlipClock(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 0.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.Top
         ) {
             FlipCard(
@@ -354,8 +337,8 @@ fun SenseFlipClock(
                 amPm = amPm,
                 reduceMotion = reduceMotion,
                 modifier = Modifier
-                    .width(92.dp)
-                    .height(88.dp)
+                    .width(144.dp)
+                    .height(124.dp)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         launchAlarmClock(context)
                     }
@@ -367,8 +350,8 @@ fun SenseFlipClock(
                 amPm = null,
                 reduceMotion = reduceMotion,
                 modifier = Modifier
-                    .width(92.dp)
-                    .height(88.dp)
+                    .width(144.dp)
+                    .height(124.dp)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         launchAlarmClock(context)
                     }
@@ -506,19 +489,19 @@ private fun FlipCard(
             }
         }
 
-        // Hinge line & pins overlay
+        // Hinge line & bezel-edge tabs overlay
         Canvas(Modifier.fillMaxSize()) {
             val hingeY = size.height / 2f
-            // razor-sharp center split line, edge-to-edge across digits
+            // Razor-sharp 2dp horizontal split line #23262B edge-to-edge.
             drawRect(
-                color = Color(0x33000000),
-                topLeft = Offset(0f, hingeY - 0.75.dp.toPx()),
-                size = Size(size.width, 1.5.dp.toPx())
+                color = Color(0xFF23262B),
+                topLeft = Offset(0f, hingeY - 1.dp.toPx()),
+                size = Size(size.width, 2.dp.toPx())
             )
 
-            // Left/right metallic hinge pins (compact, outer edges)
-            drawHingePin(Offset(4.5.dp.toPx(), hingeY))
-            drawHingePin(Offset(size.width - 4.5.dp.toPx(), hingeY))
+            // Slim rectangular metallic hinge tabs on outside left/right bezel edges only.
+            drawHingeTab(Offset(0f, hingeY))
+            drawHingeTab(Offset(size.width - 3.dp.toPx(), hingeY))
         }
     }
 }
@@ -566,18 +549,19 @@ private fun FlipHalf(
                 else Brush.verticalGradient(listOf(Color(0xFFE6E9EF), Color(0xFFD5D9E2)))
             )
     ) {
-        // Numeral - full size, positioned so seam cuts through middle
+        // Numeral - condensed bold, centered so hinge cuts through middle (~80% card height).
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Text(
                 text = text,
                 color = Color(0xFF181A1D),
-                fontSize = 56.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = (-1).sp,
+                fontSize = 86.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = (-2).sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .wrapContentHeight(unbounded = true)
-                    .offset(y = if (isTop) 22.dp else (-22).dp)
+                    .graphicsLayer { scaleX = 0.86f }
+                    .offset(y = if (isTop) 31.dp else (-31).dp)
             )
         }
 
@@ -628,33 +612,30 @@ private fun FlipHalf(
     }
 }
 
-private fun DrawScope.drawHingePin(center: Offset) {
-    // compact metallic hinge pin: 5.dp wide x 10.dp tall
-    val pinW = 5.dp.toPx()
-    val pinH = 10.dp.toPx()
-    val left = center.x - pinW / 2f
-    val top = center.y - pinH / 2f
-    drawRoundRect(
-        color = Color(0xFF2A2D31),
+private fun DrawScope.drawHingeTab(topLeftAnchor: Offset) {
+    // Slim rectangular metallic hinge tab: 3.dp wide x 10.dp tall, on outside bezel edge.
+    val tabW = 3.dp.toPx()
+    val tabH = 10.dp.toPx()
+    val left = topLeftAnchor.x
+    val top = topLeftAnchor.y - tabH / 2f
+    drawRect(
+        color = Color(0xFF1A1D21),
         topLeft = Offset(left, top),
-        size = Size(pinW, pinH),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius(pinW / 2f)
+        size = Size(tabW, tabH)
     )
-    drawRoundRect(
-        brush = Brush.linearGradient(
-            listOf(Color(0xFFA3AAB2), Color(0xFF656B72), Color(0xFF3A3F45)),
-            start = Offset(left, top),
-            end = Offset(left + pinW, top + pinH)
+    drawRect(
+        brush = Brush.verticalGradient(
+            colors = listOf(Color(0xFF9AA1A9), Color(0xFF6A717A), Color(0xFF3D434B)),
+            startY = top,
+            endY = top + tabH
         ),
-        topLeft = Offset(left + 0.5.dp.toPx(), top + 0.5.dp.toPx()),
-        size = Size((pinW - 1.dp.toPx()).coerceAtLeast(1f), (pinH - 1.dp.toPx()).coerceAtLeast(1f)),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius((pinW - 1.dp.toPx()) / 2f)
+        topLeft = Offset(left + 0.5f, top + 0.5f),
+        size = Size((tabW - 1f).coerceAtLeast(1f), (tabH - 1f).coerceAtLeast(1f))
     )
-    drawRoundRect(
+    drawRect(
         color = Color(0x55FFFFFF),
-        topLeft = Offset(left + 1.dp.toPx(), top + 1.2.dp.toPx()),
-        size = Size((pinW - 2.dp.toPx()).coerceAtLeast(1f), (pinH * 0.28f)),
-        cornerRadius = androidx.compose.ui.geometry.CornerRadius((pinW - 2.dp.toPx()) / 2f)
+        topLeft = Offset(left + 0.5f, top + 0.5f),
+        size = Size((tabW - 1f).coerceAtLeast(1f), 1.5f)
     )
 }
 

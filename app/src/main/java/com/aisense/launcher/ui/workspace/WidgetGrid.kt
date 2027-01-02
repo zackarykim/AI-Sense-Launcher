@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.workspace
+package com.aisense.launcher.ui.workspace
 
 import android.appwidget.AppWidgetHost
 import android.appwidget.AppWidgetManager
@@ -44,7 +44,13 @@ import com.aisense.launcher.data.persistence.WorkspaceItemEntity
 import com.aisense.launcher.data.weather.WeatherState
 import kotlinx.coroutines.withTimeoutOrNull
 import com.aisense.launcher.ui.clock.SenseFlipClock
+import com.aisense.launcher.ui.icons.AppIconCache
 import com.aisense.launcher.ui.icons.SenseIconPlate
+import androidx.compose.foundation.Image
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import com.aisense.launcher.ui.theme.SenseColors
 import com.aisense.launcher.ui.widgets.SenseAnalogPhotoStackWidget
 import com.aisense.launcher.ui.widgets.SenseBookmarksWidget
@@ -157,6 +163,7 @@ fun WidgetGridPage(
             val cellHPx = with(density) { cellH.toPx() }
 
             items.forEach { item ->
+                key(item.id) {
                 val spanX = item.spanX.coerceAtLeast(1)
                 val spanY = item.spanY.coerceAtLeast(1)
                 val maxX = (cols - spanX).coerceAtLeast(0)
@@ -341,6 +348,7 @@ fun WidgetGridPage(
                             Text("Resize ${item.spanX}x${item.spanY}", color = Color.White, fontSize = 10.sp)
                         }
                     }
+                }
                 }
             }
 
@@ -566,15 +574,14 @@ fun AppShortcut(
     onLongClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val pm = context.packageManager
     var iconBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
-    val icon = remember(item.componentName, item.packageName) {
-        try {
-            if (item.componentName != null) {
-                val cn = android.content.ComponentName.unflattenFromString(item.componentName)
-                if (cn != null) pm.getActivityIcon(cn) else pm.getApplicationIcon(item.packageName ?: "")
-            } else pm.getApplicationIcon(item.packageName ?: "")
-        } catch (_: Exception) { null }
+    val componentKey = remember(item.packageName, item.componentName) {
+        val cn = item.componentName?.let { android.content.ComponentName.unflattenFromString(it) }
+        val activityName = cn?.className ?: item.componentName.orEmpty()
+        "${item.packageName.orEmpty()}/$activityName"
+    }
+    val iconBitmap by produceState<ImageBitmap?>(initialValue = AppIconCache.getCached(componentKey), key1 = componentKey) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { AppIconCache.getOrLoad(context, componentKey, item.packageName, item.componentName, 128) }
     }
     Column(
         modifier = Modifier
@@ -594,8 +601,13 @@ fun AppShortcut(
                 size = 56.dp,
                 shape = if (iconSquircle) RoundedCornerShape(13.dp) else RoundedCornerShape(10.dp)
             ) {
-                if (icon != null) {
-                    AndroidView(factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } }, modifier = Modifier.size(44.dp))
+                if (iconBitmap != null) {
+                    Image(
+                        bitmap = iconBitmap!!,
+                        contentDescription = item.title,
+                        modifier = Modifier.size(44.dp),
+                        contentScale = ContentScale.Fit
+                    )
                 } else {
                     Text("?", color = Color.White, fontWeight = FontWeight.Bold)
                 }
@@ -631,15 +643,17 @@ private fun FolderShortcut(
     onLongClick: () -> Unit
 ) {
     val context = LocalContext.current
-    val pm = context.packageManager
     val members = remember(item.componentName) { com.aisense.launcher.data.model.decodeFolderMembers(item.componentName) }
-    val preview = remember(members) {
+    val previewKeys = remember(members) {
         members.take(4).map { m ->
-            val icon = try {
-                val cn = android.content.ComponentName.unflattenFromString(m.componentName)
-                if (cn != null) pm.getActivityIcon(cn) else pm.getApplicationIcon(m.packageName)
-            } catch (_: Exception) { null }
-            icon to m.title
+            val cn = android.content.ComponentName.unflattenFromString(m.componentName)
+            val key = "${m.packageName}/${cn?.className ?: m.componentName}"
+            Triple(key, m.packageName, m.componentName)
+        }
+    }
+    val previewBitmaps by produceState<List<ImageBitmap?>>(initialValue = previewKeys.map { AppIconCache.getCached(it.first) }, key1 = previewKeys) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            previewKeys.map { (key, pkg, comp) -> AppIconCache.getOrLoad(context, key, pkg, comp, 96) }
         }
     }
     Column(
@@ -660,21 +674,22 @@ private fun FolderShortcut(
                     Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                         for (col in 0..1) {
                             val idx = row * 2 + col
-                            val entry = preview.getOrNull(idx)
-                            val icon = entry?.first
-                            val label = entry?.second.orEmpty()
+                            val bmp = previewBitmaps.getOrNull(idx)
+                            val label = members.getOrNull(idx)?.title.orEmpty()
                             Box(
                                 Modifier
                                     .size(18.dp)
                                     .clip(RoundedCornerShape(5.dp))
-                                    .background(if (icon != null) Color(0x22FFFFFF) else Color(0x18FFFFFF)),
+                                    .background(if (bmp != null) Color(0x22FFFFFF) else Color(0x18FFFFFF)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 when {
-                                    icon != null -> {
-                                        AndroidView(
-                                            factory = { ctx -> android.widget.ImageView(ctx).apply { setImageDrawable(icon); scaleType = android.widget.ImageView.ScaleType.FIT_CENTER } },
-                                            modifier = Modifier.size(16.dp)
+                                    bmp != null -> {
+                                        Image(
+                                            bitmap = bmp,
+                                            contentDescription = label,
+                                            modifier = Modifier.size(16.dp),
+                                            contentScale = ContentScale.Fit
                                         )
                                     }
                                     label.isNotBlank() -> {

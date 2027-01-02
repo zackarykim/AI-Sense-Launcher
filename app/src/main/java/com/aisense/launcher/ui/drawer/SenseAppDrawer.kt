@@ -49,7 +49,11 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.aisense.launcher.ui.icons.AppIconCache
 import com.aisense.launcher.ui.icons.SenseIconPlate
+import androidx.compose.foundation.Image
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.graphics.ImageBitmap
 import com.aisense.launcher.ui.theme.SenseColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -443,8 +447,17 @@ private fun DrawerAppIcon(
     onDragEnd: (() -> Unit)? = null,
     onDragCancel: (() -> Unit)? = null
 ) {
+    val context = LocalContext.current
     var itemPos by remember { mutableStateOf(androidx.compose.ui.geometry.Offset.Zero) }
     var iconBounds by remember { mutableStateOf<android.graphics.Rect?>(null) }
+    val componentKey = remember(entry.packageName, entry.componentName) {
+        val cn = android.content.ComponentName.unflattenFromString(entry.componentName)
+        val activityName = cn?.className ?: entry.componentName
+        "/"
+    }
+    val iconBitmap by produceState<ImageBitmap?>(initialValue = AppIconCache.getCached(componentKey), key1 = componentKey) {
+        value = withContext(Dispatchers.IO) { AppIconCache.getOrLoad(context, componentKey, entry.packageName, entry.componentName, 128) }
+    }
     Column(
         modifier = Modifier
             .defaultMinSize(minWidth = 64.dp, minHeight = 64.dp)
@@ -482,15 +495,12 @@ private fun DrawerAppIcon(
                 size = 56.dp,
                 shape = RoundedCornerShape(13.dp)
             ) {
-                if (entry.icon != null) {
-                    AndroidView(
-                        factory = { ctx ->
-                            android.widget.ImageView(ctx).apply {
-                                setImageDrawable(entry.icon)
-                                scaleType = android.widget.ImageView.ScaleType.FIT_CENTER
-                            }
-                        },
-                        modifier = Modifier.size(44.dp)
+                if (iconBitmap != null) {
+                    Image(
+                        bitmap = iconBitmap!!,
+                        contentDescription = entry.label,
+                        modifier = Modifier.size(44.dp),
+                        contentScale = ContentScale.Fit
                     )
                 } else {
                     Text("?", color = Color.White)
