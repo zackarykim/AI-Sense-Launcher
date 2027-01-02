@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.21 (2027-01-01) - versionCode 40
+
+- P1 Wallpaper dim: added Personalize > Wallpaper dim setting (Off/Low/Medium/High, default Off) persisted in DataStore and applied immediately as a single dark scrim above wallpaper only (below icons/widgets/dock/overlays); Off matches previous look, no wallpaper/crop/parallax change.
+- P2 Dock Phone quick-actions: long-press Phone slot opens Sense-styled menu (launch assigned action, Change dock app reusing existing assignment chooser, App info for app targets, Remove/reset to default). Tap launch unchanged; dock drag-assign/reserved slots/other dock buttons preserved; menu dismisses on outside tap/back.
+
 ## v1.8.20 (2027-01-01) - versionCode 39
 
 - B1 fix (UAT blocker): stationary home icon long-press now opens the existing context menu for app/folder/shortcut items even when movement stays within the 8dp dead-zone (no drag visuals/remove-target engagement before threshold; no accidental remove). Widget long-press, moved+released-over-Remove, and drag/drop/cross-page/cancel cleanup behavior unchanged.

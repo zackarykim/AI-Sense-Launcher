@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 39,
-  "versionName": "1.8.20",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.20.apk",
-  "sha256": "7ace5d607544d5b2cf7ed35758741438e40851d30c166d1ffaa28fc3c73b1cb9",
+  "versionCode": 40,
+  "versionName": "1.8.21",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.21.apk",
+  "sha256": "76225d9615221897da6baef31e74418cb1d1929b4a2cb0393f6674e1488f12ec",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.20\n\n- Fix: stationary home icon long-press now opens the existing context menu again (8dp drag dead-zone still prevents jitter/remove-target engagement before threshold).\n- Weather: F/C temperature unit toggle (default F), plus forecast last-updated time and explicit Refresh with visible idle/loading/success/error state.\n- Home: empty pages show a subtle pass-through \"Add to home\" hint card that opens the existing add/personalize flow."
+  "notes": "AI Sense Launcher v1.8.21\n\n- Wallpaper dim: new Personalize > Wallpaper setting (Off/Low/Medium/High, default Off) applies a dark scrim above wallpaper only for better home readability; applies immediately, persists, and Off matches current look.\n- Dock Phone: long-press menu adds quick actions (launch assigned action, Change dock app, App info for app targets, Remove/reset to default) while tap/drag-assign behavior stays unchanged."
 }

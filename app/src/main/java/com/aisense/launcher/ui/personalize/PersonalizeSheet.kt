@@ -49,6 +49,7 @@ fun PersonalizeSheet(
     onRenameScene: (SceneEntity, String) -> Unit = { _, _ -> },
     onSetWallpaper: (type: String, name: String, uri: String?) -> Unit,
     onPickSystemWallpaper: () -> Unit,
+    onSetWallpaperDim: (String) -> Unit,
     onAddAppToHome: (AppEntry) -> Unit,
     onAddSenseWidget: (type: String, spanX: Int, spanY: Int) -> Unit,
     onAddAndroidWidget: () -> Unit,
@@ -137,7 +138,7 @@ fun PersonalizeSheet(
 
             when (tab) {
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene, onRenameScene)
-                1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper)
+                1 -> WallpaperTab(settings, onSetWallpaper, onPickSystemWallpaper, onSetWallpaperDim)
                 2 -> WidgetsTab(onAddSenseWidget, onAddAndroidWidget, onAddAppToHome, onAddFolder, onAddAndroidShortcut, apps)
                 3 -> SettingsTab(settings, isDefaultHome, hiddenComponentNames, apps, currentPage, onSetGrid, onToggleUnlockWeather, onToggleClockRollback, onToggleSquircle, onToggleHaptics, onToggleHomeLocked, onToggleSwipeUpDrawer, onToggleSwipeDownNotifications, onTogglePinchLeap, onToggleIconFrames, onToggleShowIconLabels, notificationAccessGranted, onRequestNotificationAccess, onRequestDefaultHome, onManualCity, onUseDeviceLocation, onSetTempUnit, onUnhideApp, onHideApp, onSetDefaultHomePage, onExportLayout, onImportLayout)
                 4 -> UpdatesTab(
@@ -268,7 +269,12 @@ private fun ScenesTab(
 }
 
 @Composable
-private fun WallpaperTab(settings: LauncherSettings, onSet: (String, String, String?) -> Unit, onPickSystem: () -> Unit) {
+private fun WallpaperTab(
+    settings: LauncherSettings,
+    onSet: (String, String, String?) -> Unit,
+    onPickSystem: () -> Unit,
+    onSetWallpaperDim: (String) -> Unit
+) {
     val options = listOf(
         Triple("procedural", "crimson_streaks", "Crimson Streaks"),
         Triple("procedural", "carbon_fiber", "Brushed Carbon"),
@@ -326,6 +332,27 @@ private fun WallpaperTab(settings: LauncherSettings, onSet: (String, String, Str
                 }
                 Button(onClick = onPickSystem, colors = ButtonDefaults.buttonColors(containerColor = if (selected) SenseColors.SenseGreenDark else Color(0xFF3A3F46))) {
                     Text(if (selected) "Change" else "Pick")
+                }
+            }
+        }
+        item { SectionLabel("Wallpaper dim") }
+        item {
+            Text("Darken the wallpaper to improve home screen readability.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                listOf("off" to "Off", "low" to "Low", "medium" to "Medium", "high" to "High").forEach { (value, label) ->
+                    val selected = settings.wallpaperDim == value
+                    OutlinedButton(
+                        onClick = { onSetWallpaperDim(value) },
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = if (selected) SenseColors.SenseGreenDark else Color.Transparent
+                        ),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Text(label, color = Color.White, fontSize = 12.sp, maxLines = 1)
+                    }
                 }
             }
         }

@@ -115,6 +115,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
     var forceDragWidgetId by remember { mutableStateOf<String?>(null) }
     var resizeWidgetItem by remember { mutableStateOf<WorkspaceItemEntity?>(null) }
     var dockPhoneChooserOpen by remember { mutableStateOf(false) }
+    var dockPhoneMenuOpen by remember { mutableStateOf(false) }
     var drawerMenuApp by remember { mutableStateOf<com.aisense.launcher.ui.drawer.AppEntry?>(null) }
     var dockPhoneBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var dockPhoneDropTarget by remember { mutableStateOf(false) }
@@ -357,7 +358,7 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
         }
     }
 
-    BackHandler(enabled = pendingPlacement != null || quickMenuOpen || openFolderItem != null || drawerOpen || personalizeOpen || showLeap) {
+    BackHandler(enabled = pendingPlacement != null || dockPhoneMenuOpen || dockPhoneChooserOpen || quickMenuOpen || openFolderItem != null || drawerOpen || personalizeOpen || showLeap) {
         when {
             pendingPlacement != null -> {
                 val p = pendingPlacement
@@ -366,6 +367,8 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 }
                 pendingPlacement = null
             }
+            dockPhoneMenuOpen -> dockPhoneMenuOpen = false
+            dockPhoneChooserOpen -> dockPhoneChooserOpen = false
             quickMenuOpen -> quickMenuOpen = false
             openFolderItem != null -> openFolderItem = null
             showLeap -> showLeap = false
@@ -394,6 +397,15 @@ fun LauncherScreen(activity: MainActivity, unlockTick: Long) {
                 },
             systemUri = if (settings.wallpaperType == "system") settings.wallpaperUri else null
         )
+        val wallpaperDimAlpha = when (settings.wallpaperDim) {
+            "low" -> 0.15f
+            "medium" -> 0.30f
+            "high" -> 0.45f
+            else -> 0f
+        }
+        if (wallpaperDimAlpha > 0f) {
+            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = wallpaperDimAlpha)))
+        }
 
         // Workspace pager
         val pagerOffset = (pagerState.currentPage + pagerState.currentPageOffsetFraction).coerceIn(0f, 6f)
@@ -918,7 +930,7 @@ dockPhoneDropTarget = false
                 },
                 onPhoneLongClick = {
                     haptic(view, settings.haptics)
-                    dockPhoneChooserOpen = true
+                    dockPhoneMenuOpen = true
                 },
                 onPersonalizeClick = {
                     haptic(view, settings.haptics)
@@ -1324,6 +1336,71 @@ dockPhoneDropTarget = false
             }
         }
 
+        if (dockPhoneMenuOpen) {
+            val assignedAppLabel = remember(settings.dockPhoneAction, settings.dockPhonePackage, settings.dockPhoneComponent) {
+                if (settings.dockPhoneAction != "app") null
+                else {
+                    val pkg = settings.dockPhonePackage
+                    val comp = settings.dockPhoneComponent
+                    try {
+                        val cn = android.content.ComponentName(pkg, comp)
+                        val ri = context.packageManager.resolveActivity(Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setComponent(cn), 0)
+                        ri?.loadLabel(context.packageManager)?.toString() ?: context.packageManager.getApplicationLabel(context.packageManager.getApplicationInfo(pkg, 0)).toString()
+                    } catch (_: Exception) { pkg.ifBlank { "App" } }
+                }
+            }
+            val primaryLabel = when (settings.dockPhoneAction) {
+                "contacts" -> "Open Contacts"
+                "messages" -> "Open Messages"
+                "app" -> "Open ${assignedAppLabel ?: "app"}"
+                else -> "Call"
+            }
+            val isAppAction = settings.dockPhoneAction == "app" && settings.dockPhonePackage.isNotBlank()
+            Box(Modifier.fillMaxSize().background(Color(0x88000000)).clickable { dockPhoneMenuOpen = false }, contentAlignment = Alignment.Center) {
+                Column(
+                    modifier = Modifier.padding(28.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp))
+                        .background(Brush.verticalGradient(listOf(Color(0xF03A3E44), Color(0xF01A1D21))))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(16.dp))
+                        .clickable(enabled = false) {}
+                        .padding(14.dp)
+                ) {
+                    Text("Phone", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text("Quick actions", color = Color(0xFFB8BDC5), fontSize = 12.sp)
+                    Spacer(Modifier.height(8.dp))
+                    ActionSheetRow(primaryLabel) {
+                        dockPhoneMenuOpen = false
+                        launchDockPhoneAction(context, activity, settings)
+                    }
+                    ActionSheetRow("Change dock app") {
+                        dockPhoneMenuOpen = false
+                        dockPhoneChooserOpen = true
+                    }
+                    if (isAppAction) {
+                        ActionSheetRow("App info") {
+                            val pkg = settings.dockPhonePackage
+                            dockPhoneMenuOpen = false
+                            try {
+                                val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+                                    data = android.net.Uri.fromParts("package", pkg, null)
+                                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                }
+                                context.startActivity(intent)
+                            } catch (_: Exception) {
+                                Toast.makeText(context, "Unable to open app info", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                    }
+                    ActionSheetRow("Remove/reset to default", danger = settings.dockPhoneAction != "phone") {
+                        scope.launch { app.settings.setDockPhoneAction("phone") }
+                        dockPhoneMenuOpen = false
+                        Toast.makeText(context, "Dock Phone reset to default", Toast.LENGTH_SHORT).show()
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(onClick = { dockPhoneMenuOpen = false }) { Text("Cancel", color = Color(0xFFCCCCCC)) }
+                }
+            }
+        }
+
         if (dockPhoneChooserOpen) {
             val customLabel = remember(settings.dockPhoneAction, settings.dockPhonePackage, settings.dockPhoneComponent) {
                 if (settings.dockPhoneAction != "app") null
@@ -1556,6 +1633,9 @@ dockPhoneDropTarget = false
                 onPickSystemWallpaper = {
                     val intent = Intent(Intent.ACTION_SET_WALLPAPER)
                     try { context.startActivity(Intent.createChooser(intent, "Choose wallpaper")) } catch (_: Exception) {}
+                },
+                onSetWallpaperDim = { dim ->
+                    scope.launch { app.settings.setWallpaperDim(dim) }
                 },
                 onAddAppToHome = { entry ->
                     if (settings.homeLocked) {

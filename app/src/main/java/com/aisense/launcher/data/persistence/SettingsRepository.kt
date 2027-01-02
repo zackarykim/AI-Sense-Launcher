@@ -39,6 +39,7 @@ object SettingsKeys {
     val GESTURE_SWIPE_DOWN_NOTIFICATIONS = booleanPreferencesKey("gesture_swipe_down_notifications")
     val GESTURE_PINCH_LEAP = booleanPreferencesKey("gesture_pinch_leap")
     val TEMP_UNIT = stringPreferencesKey("temp_unit") // "F" or "C"
+    val WALLPAPER_DIM = stringPreferencesKey("wallpaper_dim") // off|low|medium|high
 }
 
 data class LauncherSettings(
@@ -69,6 +70,7 @@ data class LauncherSettings(
     val gestureSwipeDownNotifications: Boolean = true,
     val gesturePinchLeap: Boolean = true,
     val tempUnit: String = "F", // "F" or "C"
+    val wallpaperDim: String = "off", // off|low|medium|high
 )
 
 class SettingsRepository(private val context: Context) {
@@ -101,6 +103,7 @@ class SettingsRepository(private val context: Context) {
         gestureSwipeDownNotifications = p[SettingsKeys.GESTURE_SWIPE_DOWN_NOTIFICATIONS] ?: true,
         gesturePinchLeap = p[SettingsKeys.GESTURE_PINCH_LEAP] ?: true,
         tempUnit = if (p[SettingsKeys.TEMP_UNIT] == "C") "C" else "F",
+        wallpaperDim = when (p[SettingsKeys.WALLPAPER_DIM]) { "low", "medium", "high" -> p[SettingsKeys.WALLPAPER_DIM]!!; else -> "off" },
         )
     }
 
@@ -152,6 +155,11 @@ class SettingsRepository(private val context: Context) {
             it[SettingsKeys.DOCK_PHONE_PACKAGE] = pkg
             it[SettingsKeys.DOCK_PHONE_COMPONENT] = component
         }
+    }
+
+    suspend fun setWallpaperDim(dim: String) {
+        val safe = when (dim) { "low", "medium", "high" -> dim; else -> "off" }
+        set(SettingsKeys.WALLPAPER_DIM, safe)
     }
 }
 
