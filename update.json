@@ -2,7 +2,7 @@
   "versionCode": 69,
   "versionName": "1.8.50",
   "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.50.apk",
-  "sha256": "ad59e708805f11b4c4ebe0e2eb3c0b99ba134839c4431714502be14bdb5ba052",
+  "sha256": "a70ab973b274813da1ab170ac4172a07fc0c26cbe57015aba64c1fd4864fc5c4",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
   "notes": "AI Sense Launcher v1.8.50\n\n- Fix: Dock left/right controls use 64dp x 56dp touch targets with a pressed-only radial glow behind the icon (no box/border); labels and actions unchanged.\n- Fix: Clock weather block aligns city/condition and date/temp/H-L to the same 12dp bottom baseline with corrected spacing; weather icon centered to temp row.\n- Fix: Drawer icons render 40dp inside framed 56dp plates (8dp padding) or 48dp unframed, centered with FIT_CENTER and no clipping.\n- Fix: Folder popup title/actions use 44dp min tap targets with clearer spacing; per-item Remove uses 32dp min tap height.\n- Fix: Drawer paged/list grid padding corrected for even breathing room under header and above footer/dock.\n- New: Personalize sheet drag handle, drawer app-count subtitle, Leap panel index badges, widget frame divider consistency, and Phone pill pressed-gloss parity polish."
