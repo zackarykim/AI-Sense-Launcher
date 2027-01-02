@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -845,9 +846,22 @@ private fun SettingsTab(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(4 to 5, 4 to 6, 5 to 5).forEach { (c, r) ->
                     val selected = settings.gridCols == c && settings.gridRows == r
-                    OutlinedButton(onClick = { onSetGrid(c, r) },
-                        colors = ButtonDefaults.outlinedButtonColors(containerColor = if (selected) SenseColors.SenseGreenDark else Color.Transparent)) {
-                        Text("${c}x${r}", color = Color.White)
+                    Box(
+                        modifier = Modifier
+                            .heightIn(min = 40.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (selected) Color(0xFF3A3F46) else Color(0xFF2A2E34))
+                            .border(1.dp, if (selected) Color(0xFF7DBA2F) else Color(0x44FFFFFF), RoundedCornerShape(8.dp))
+                            .clickable { onSetGrid(c, r) }
+                            .padding(horizontal = 16.dp, vertical = 10.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = "${c}x${r}",
+                            color = if (selected) Color(0xFFA6D84A) else Color.White,
+                            fontSize = 14.sp,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                        )
                     }
                 }
             }
@@ -875,6 +889,7 @@ private fun SettingsTab(
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Manual city") },
                 singleLine = true,
+                shape = RoundedCornerShape(10.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedTextColor = Color.White, unfocusedTextColor = Color.White,
                     focusedBorderColor = SenseColors.SenseGreen, unfocusedBorderColor = Color(0xFF666666),
@@ -884,8 +899,30 @@ private fun SettingsTab(
         }
         item {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { if (city.isNotBlank()) onManualCity(city.trim()) }, colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)) { Text("Use city") }
-                OutlinedButton(onClick = onUseDeviceLocation) { Text("Use device location", color = Color.White) }
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF3A3F46))
+                        .border(1.dp, Color(0xFF7DBA2F), RoundedCornerShape(8.dp))
+                        .clickable { if (city.isNotBlank()) onManualCity(city.trim()) }
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Use city", color = Color(0xFFA6D84A), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF2F343A))
+                        .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(8.dp))
+                        .clickable(onClick = onUseDeviceLocation)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("Use device location", color = Color.White, fontSize = 14.sp)
+                }
             }
         }
         item { SectionLabel("Backup & restore") }
@@ -908,13 +945,24 @@ private fun SettingsTab(
         items(allApps.take(80), key = { "hide_${it.componentName}" }) { appEntry ->
             val isHidden = appEntry.componentName in hiddenComponentNames
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp))
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF262A30))
+                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp))
                     .clickable { if (isHidden) onUnhideApp(appEntry.componentName) else onHideApp(appEntry.componentName) }
-                    .padding(12.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(appEntry.label, color = Color.White, modifier = Modifier.weight(1f), fontSize = 13.sp)
-                Text(if (isHidden) "Hidden" else "Visible", color = if (isHidden) Color(0xFFFFB74D) else SenseColors.SenseGreen, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text(appEntry.label, color = Color.White, modifier = Modifier.weight(1f), fontSize = 14.sp)
+                Text(
+                    text = if (isHidden) "Hidden" else "Visible",
+                    color = if (isHidden) Color(0xFFFFB74D) else Color(0xFFA6D84A),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.End
+                )
             }
         }
     }
@@ -964,7 +1012,14 @@ private fun UpdatesTab(
         Text("Software Update", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text("Check GitHub for the latest AI Sense Launcher release.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
 
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0xFF262A30))
+                .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp))
+                .padding(12.dp)
+        ) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Installed version", color = Color(0xFFAAAAAA), fontSize = 11.sp)
                 Text("v$installedVersionName (code $installedVersionCode)", color = Color.White, fontWeight = FontWeight.SemiBold)
@@ -983,17 +1038,43 @@ private fun UpdatesTab(
         ToggleRow("Auto-check for updates (every 24h)", settings.autoUpdateCheck, onToggleAutoUpdateCheck)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(
-                onClick = onCheckForUpdates,
-                enabled = !updateChecking,
-                colors = ButtonDefaults.buttonColors(containerColor = SenseColors.SenseGreenDark)
-            ) { Text(if (updateChecking) "Checking..." else "Check now") }
+            val checkEnabled = !updateChecking
+            Box(
+                modifier = Modifier
+                    .heightIn(min = 44.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color(0xFF3A3F46))
+                    .border(1.dp, if (checkEnabled) Color(0xFF7DBA2F) else Color(0xFF666666), RoundedCornerShape(8.dp))
+                    .then(if (checkEnabled) Modifier.clickable(onClick = onCheckForUpdates) else Modifier)
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = if (updateChecking) "Checking..." else "Check now",
+                    color = if (checkEnabled) Color(0xFFA6D84A) else Color(0xFF666666),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
             if (hasUpdate) {
-                Button(
-                    onClick = onDownloadAndInstallUpdate,
-                    enabled = updateDownloadProgress < 0 || updateDownloadProgress >= 100,
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF3A6A2A))
-                ) { Text(if (updateDownloadProgress in 0..99) "Downloading $updateDownloadProgress%" else "Download & install") }
+                val downloadEnabled = updateDownloadProgress < 0 || updateDownloadProgress >= 100
+                Box(
+                    modifier = Modifier
+                        .heightIn(min = 44.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF2F3A2A))
+                        .border(1.dp, if (downloadEnabled) Color(0xFF7DBA2F) else Color(0xFF666666), RoundedCornerShape(8.dp))
+                        .then(if (downloadEnabled) Modifier.clickable(onClick = onDownloadAndInstallUpdate) else Modifier)
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = if (updateDownloadProgress in 0..99) "Downloading $updateDownloadProgress%" else "Download & install",
+                        color = if (downloadEnabled) Color(0xFFCFE8A8) else Color(0xFF666666),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
             }
         }
 
@@ -1001,8 +1082,13 @@ private fun UpdatesTab(
             LinearProgressIndicator(
                 progress = { updateDownloadProgress / 100f },
                 modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
-                color = SenseColors.SenseGreen,
-                trackColor = Color(0xFF444444)
+                color = Color(0xFF7DBA2F),
+                trackColor = Color(0xFF3A3F46)
+            )
+            Text(
+                text = "$updateDownloadProgress%",
+                color = Color(0xFFCCCCCC),
+                fontSize = 12.sp
             )
         }
 
@@ -1013,8 +1099,13 @@ private fun UpdatesTab(
         if (manifest != null && hasUpdate) {
             SectionLabel("What's new")
             Box(
-                Modifier.fillMaxWidth().heightIn(min = 80.dp, max = 220.dp)
-                    .clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp)
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 80.dp, max = 220.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(Color(0xFF262A30))
+                    .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(10.dp))
+                    .padding(12.dp)
             ) {
                 Text(
                     text = buildString {
