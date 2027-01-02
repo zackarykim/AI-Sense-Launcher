@@ -65,7 +65,7 @@ private fun DrawScope.drawRainOverlay(p: Float) {
     val fade = overlayFade(p)
 
     // darken slightly for storm feel
-    drawRect(Color(0x22001020), size = size)
+    drawRect(Color(0x1A001018), size = size)
 
     // Wiper pivots at bottom corners
     val leftPivot = Offset(w * 0.08f, h * 0.92f)
@@ -103,7 +103,7 @@ private fun DrawScope.drawRainOverlay(p: Float) {
         val x = rx * w
         val y = ry * h
         drawLine(
-            color = Color(0x55A8D4FF).copy(alpha = 0.25f * fade),
+            color = Color(0x66A8D4FF).copy(alpha = 0.25f * fade),
             start = Offset(x, y),
             end = Offset(x - 8f, y + 28f),
             strokeWidth = 1.8f,
@@ -242,13 +242,8 @@ private fun DrawScope.drawSunnyOverlay(p: Float) {
     val fade = overlayFade(p)
 
     // warm amber wash
-    drawRect(
-        brush = Brush.linearGradient(
-            listOf(Color(0x33FFCC66).copy(alpha = 0.2f * fade), Color.Transparent, Color(0x11FFE0A0).copy(alpha = 0.1f * fade)),
-            start = Offset(w, 0f),
-            end = Offset(0f, h)
-        )
-    )
+    val warmWash = Color(0x14FFD36A)
+    drawRect(warmWash.copy(alpha = warmWash.alpha * fade))
 
     // diagonal light rays from top-right
     val rayOrigin = Offset(w * 0.92f, -h * 0.05f)
@@ -265,7 +260,7 @@ private fun DrawScope.drawSunnyOverlay(p: Float) {
         drawPath(
             path = path,
             brush = Brush.radialGradient(
-                listOf(Color(0x55FFE89A).copy(alpha = 0.35f * fade), Color.Transparent),
+                listOf(Color(0x55FFF3A3).copy(alpha = 0.35f * fade), Color.Transparent),
                 center = rayOrigin,
                 radius = len
             ),
@@ -283,13 +278,13 @@ private fun DrawScope.drawSunnyOverlay(p: Float) {
         val cx = bx * w + drift
         val cy = by * h + cos((p + i) * 0.8f) * 10f
         drawCircle(
-            color = Color(0x44FFE8A0).copy(alpha = 0.18f * fade),
+            color = Color(0x44FFC233).copy(alpha = 0.18f * fade),
             radius = r,
             center = Offset(cx, cy),
             blendMode = BlendMode.Screen
         )
         drawCircle(
-            color = Color(0x66FFF6CC).copy(alpha = 0.12f * fade),
+            color = Color(0x66FFF3A3).copy(alpha = 0.12f * fade),
             radius = r,
             center = Offset(cx, cy),
             style = Stroke(width = 1.5f),
@@ -300,7 +295,7 @@ private fun DrawScope.drawSunnyOverlay(p: Float) {
     // bright sun hotspot
     drawCircle(
         brush = Brush.radialGradient(
-            listOf(Color(0x88FFF8D0).copy(alpha = 0.5f * fade), Color(0x22FFD060).copy(alpha = 0.15f * fade), Color.Transparent),
+            listOf(Color(0x88FFF3A3).copy(alpha = 0.5f * fade), Color(0x22FF8A00).copy(alpha = 0.15f * fade), Color.Transparent),
             center = rayOrigin, radius = w * 0.35f
         ),
         radius = w * 0.35f,
@@ -335,7 +330,8 @@ private fun DrawScope.drawCloudyOverlay(p: Float) {
     }
 
     // overall soft haze
-    drawRect(Color(0x18C8D6E2).copy(alpha = fade * 0.18f))
+    val cloudyWash = Color(0x120F141A)
+    drawRect(cloudyWash.copy(alpha = cloudyWash.alpha * fade))
 }
 
 // ---------------- SNOW ----------------
@@ -351,7 +347,8 @@ private fun DrawScope.drawSnowOverlay(p: Float) {
     val fade = overlayFade(p)
 
     // cool tint
-    drawRect(Color(0x10305070).copy(alpha = fade * 0.12f))
+    val snowWash = Color(0x10202A33)
+    drawRect(snowWash.copy(alpha = snowWash.alpha * fade))
 
     for (flake in snowFlakes) {
         val y = ((flake.y + p * flake.speed) % 1.05f) * h

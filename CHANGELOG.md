@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.45 (2027-01-02) - versionCode 64
+
+- P2 Friend Stream widget feed card parity (`ui/widgets/SenseWidgets.kt`, `SenseFriendStreamWidget`): verified/aligned widget body padding 8dp and row spacing 6dp. Each feed card uses 8dp radius, #2A2F35 background, 1dp #33FFFFFF border, and 8dp padding. Source row shows source (11sp bold #A6D84A, left) and time (10sp #AAB2BC, right). Message text is 12sp #EDF0F2, maxLines 2, ellipsis, lineHeight 15sp. 1dp #1AFFFFFF divider sits below source row with 2dp top / 4dp bottom spacing for Sense list feel. Placeholder items/content and no-click behavior unchanged; no functional/layout/animation changes.
+- P2 Weather unlock overlay visual tone parity (`ui/weather/WeatherUnlockOverlay.kt`): static color-constant-only tuning with no timing/animation/behavior changes. Rain wash darkened to #1A001018 (cooler); rain streak base color set to #66A8D4FF with existing fade alpha retained. Sunny wash set to #14FFD36A (subtle golden); sun ray/glow palette aligned to warm clock-icon tones (#FFF3A3/#FFC233/#FF8A00 range). Cloudy/Fog neutral wash set to #120F141A. Snow cool wash set to #10202A33. Wiper/rain/snow behavior, durations, easing, and non-blocking touch passthrough unchanged.
+
 ## v1.8.44 (2027-01-02) - versionCode 63
 
 - P2 Sense widget frame header/body chrome parity (`ui/widgets/SenseWidgets.kt`, `SenseWidgetFrame`): outer frame set to 10dp radius, body background #D81B1F24, border 1dp #55FFFFFF. Header uses 34dp min height with gradient #4A4F57 -> #262A30 and bottom divider 1dp #66000000; title text set to 13sp semibold #F2F2F2. Replaced green dot with a small Sense green vertical accent bar (3dp width x 14dp height, 2dp radius, #A6D84A) left of title with 8dp spacing. Child widget body padding and title/content API unchanged. Quick Settings, People, and Bookmarks (Friend Stream) widgets share the same frame treatment with no functional regression.

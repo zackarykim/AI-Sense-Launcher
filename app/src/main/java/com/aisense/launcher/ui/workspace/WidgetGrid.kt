@@ -54,6 +54,7 @@ import androidx.compose.ui.layout.ContentScale
 import com.aisense.launcher.ui.theme.SenseColors
 import com.aisense.launcher.ui.widgets.SenseAnalogPhotoStackWidget
 import com.aisense.launcher.ui.widgets.SenseBookmarksWidget
+import com.aisense.launcher.ui.widgets.SenseFriendStreamWidget
 import com.aisense.launcher.ui.widgets.SenseHeadlinesWidget
 import com.aisense.launcher.ui.widgets.SenseMusicControllerWidget
 import com.aisense.launcher.ui.widgets.SensePeopleWidget
@@ -462,7 +463,8 @@ private fun SenseWidgetHost(
         "people" -> SensePeopleWidget(modifier = Modifier.fillMaxSize())
         "agenda" -> com.aisense.launcher.ui.widgets.SenseAgendaWidget(modifier = Modifier.fillMaxSize())
         "search" -> com.aisense.launcher.ui.widgets.SenseSearchWidget(modifier = Modifier.fillMaxSize())
-        "friend_stream", "bookmarks" -> SenseBookmarksWidget(modifier = Modifier.fillMaxSize())
+        "friend_stream" -> SenseFriendStreamWidget(modifier = Modifier.fillMaxSize())
+        "bookmarks" -> SenseBookmarksWidget(modifier = Modifier.fillMaxSize())
         else -> Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(Color(0x66000000)), contentAlignment = Alignment.Center) { Text("Unknown widget", color = Color.White) }
     }
 }

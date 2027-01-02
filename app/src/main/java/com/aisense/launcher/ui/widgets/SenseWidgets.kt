@@ -460,6 +460,74 @@ private fun lookupPhone(context: Context, contactId: Long): String? {
 data class FeedItem(val source: String, val text: String, val time: String)
 
 @Composable
+fun SenseFriendStreamWidget(modifier: Modifier = Modifier) {
+    val items = remember {
+        listOf(
+            FeedItem("Facebook", "Your friends are sharing updates. Check back soon for new activity.", "2m"),
+            FeedItem("Twitter", "No new posts right now. Updates will appear here when available.", "15m"),
+            FeedItem("Messages", "Stay in touch with the people who matter most.", "1h")
+        )
+    }
+    SenseWidgetFrame(title = "Friend Stream", modifier = modifier) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            items.forEach { item ->
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(Color(0xFF2A2F35))
+                        .border(1.dp, Color(0x33FFFFFF), RoundedCornerShape(8.dp))
+                        .padding(8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = item.source,
+                            color = Color(0xFFA6D84A),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            text = item.time,
+                            color = Color(0xFFAAB2BC),
+                            fontSize = 10.sp,
+                            maxLines = 1
+                        )
+                    }
+                    Spacer(Modifier.height(2.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(1.dp)
+                            .background(Color(0x1AFFFFFF))
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = item.text,
+                        color = Color(0xFFEDF0F2),
+                        fontSize = 12.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        lineHeight = 15.sp
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 fun SenseBookmarksWidget(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var bookmarks by remember { mutableStateOf<List<BookmarkItem>>(emptyList()) }

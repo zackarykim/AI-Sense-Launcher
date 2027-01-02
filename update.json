@@ -1,9 +1,9 @@
-{
-  "versionCode": 63,
-  "versionName": "1.8.44",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.44.apk",
-  "sha256": "679211c60c497750dee3c6c6a7a13256d6963960d6f6eabe764c27a92048fbdd",
+﻿{
+  "versionCode": 64,
+  "versionName": "1.8.45",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.45.apk",
+  "sha256": "f88864d2b387c8b0dd680f0bcdc7de928a95b521e531c8e1e13d2a791d8f1cd4",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.44\n\n- Sense widget frame header/body chrome parity: 10dp radius frame, #D81B1F24 body, 1dp #55FFFFFF border; header 34dp min height gradient #4A4F57 -> #262A30 with 1dp #66000000 divider, 13sp semibold #F2F2F2 title, and green vertical accent bar (3dp x 14dp, 2dp radius, #A6D84A). Child widget body padding and title/content API unchanged.\n- People widget visual parity: empty state shows \"No favorite contacts\" (12sp #D3D8DE) and \"Allow Contacts permission in Settings\" (11sp #9FA8B2) centered with 12dp padding. Avatars are 44dp circles with #6D737B -> #4A5058 gradient, 1dp #66FFFFFF border, 16sp white initial; name is 10sp #ECEEF1 below avatar. Row padding 10dp horizontal / 8dp vertical, 4 contacts max, tap opens contact."
+  "notes": "AI Sense Launcher v1.8.45\n\n- Friend Stream widget feed card parity: dark Sense-styled feed cards (8dp radius, #2A2F35 bg, 1dp #33FFFFFF border, 8dp padding) with source row (11sp bold #A6D84A + 10sp #AAB2BC time), 1dp #1AFFFFFF divider, and message text (12sp #EDF0F2, max 2 lines, 15sp line height). Placeholder content and no-click behavior unchanged.\n- Weather unlock overlay visual tone parity (static values only): rain wash #1A001018 with #66A8D4FF streak color (fade retained), sunny warm wash #14FFD36A with warm ray/glow tones (#FFF3A3/#FFC233/#FF8A00), cloudy/fog neutral wash #120F141A, snow cool wash #10202A33. Animation timing/behavior and non-blocking touch passthrough unchanged."
 }
