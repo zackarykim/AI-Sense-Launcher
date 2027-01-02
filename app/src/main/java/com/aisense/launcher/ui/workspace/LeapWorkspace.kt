@@ -58,7 +58,7 @@ fun LeapWorkspace(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xCC0A0C10))
+            .background(Color(0xD8101216))
             .statusBarsPadding()
             .navigationBarsPadding()
             .onGloballyPositioned { rootPos = it.positionInRoot() }
@@ -122,9 +122,13 @@ fun LeapWorkspace(
                                     val pos = coords.positionInRoot() - rootPos
                                     pageBounds[page] = androidx.compose.ui.geometry.Rect(pos.x, pos.y, pos.x + coords.size.width, pos.y + coords.size.height)
                                 }
-                                .clip(RoundedCornerShape(10.dp))
+                                .clip(RoundedCornerShape(8.dp))
                                 .background(Brush.verticalGradient(listOf(Color(0xFF3A3E45), Color(0xFF1E2127))))
-                                .border(if (isActive) 3.dp else 1.dp, if (isActive) SenseColors.SenseGreen else Color(0x55FFFFFF), RoundedCornerShape(10.dp))
+                                .border(
+                                    if (isActive) 3.dp else 1.dp,
+                                    if (isActive) Color(0xFFA6D84A) else Color(0x66FFFFFF),
+                                    RoundedCornerShape(8.dp)
+                                )
                                 .pointerInput(page) {
                                     val slop = 10.dp.toPx()
                                     awaitEachGesture {
@@ -178,7 +182,7 @@ fun LeapWorkspace(
                                 }
                                 .clickable { if (draggingPage == null) onSelectPage(page) }
                         ) {
-                            BoxWithConstraints(Modifier.fillMaxSize()) {
+                            BoxWithConstraints(Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp))) {
                                 val scale = 0.28f
                                 val fullW = maxWidth / scale
                                 val fullH = maxHeight / scale
@@ -187,36 +191,44 @@ fun LeapWorkspace(
                                     pageContent(page)
                                 }
                             }
-                            Text(
-                                "Page ${page + 1}",
-                                color = if (isActive) SenseColors.SenseGreen else Color(0xEEFFFFFF),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.TopStart).padding(4.dp)
-                            )
+                            Box(
+                                Modifier
+                                    .align(Alignment.TopStart)
+                                    .fillMaxWidth()
+                                    .height(20.dp)
+                                    .background(Color(0x66000000)),
+                                contentAlignment = Alignment.CenterStart
+                            ) {
+                                Text(
+                                    "Panel ${page + 1}",
+                                    color = Color.White,
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.SemiBold,
+                                    modifier = Modifier.padding(start = 6.dp)
+                                )
+                            }
                             if (page == safeDefaultHome) {
                                 Box(
                                     Modifier
                                         .align(Alignment.BottomStart)
                                         .padding(4.dp)
                                         .clip(RoundedCornerShape(6.dp))
-                                        .background(SenseColors.SenseGreenDark)
-                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                        .background(Color(0xFFA6D84A))
+                                        .padding(horizontal = 4.dp, vertical = 2.dp)
                                 ) {
                                     Text(
                                         "Home",
-                                        color = Color.White,
+                                        color = Color.Black,
                                         fontSize = 9.sp,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                             }
-                            if (isActive) Text("*", color = SenseColors.SenseGreen, fontSize = 10.sp, modifier = Modifier.align(Alignment.TopEnd).padding(4.dp))
                         }
                     }
                 }
             }
-            Text("Tap a screen to open - Long-press and drag to swap", color = Color(0x99FFFFFF), fontSize = 11.sp, textAlign = TextAlign.Center)
+            Text("Tap a panel to open. Press and hold, then drag to rearrange.", color = Color(0x99FFFFFF), fontSize = 11.sp, textAlign = TextAlign.Center)
         }
     }
 }

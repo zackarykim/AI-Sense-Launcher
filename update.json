@@ -1,9 +1,9 @@
-{
-  "versionCode": 47,
-  "versionName": "1.8.28",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.28.apk",
-  "sha256": "bcc1250269d48d3522d25690cd1abc0cc7746b2e37a7bd51a67c323a80f314ad",
+﻿{
+  "versionCode": 48,
+  "versionName": "1.8.29",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.29.apk",
+  "sha256": "17188cb0faccd4552f9d4ad03bb5d1260cb575901b105334efe716c2ebcca041",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.28\n\n- Home drag action bar visual parity: 72dp brushed-metal top action bar during drag with 50/50 Remove/App info split, center divider, and bottom divider. Remove shows red trash glyph + label (idle) and red active hover state with \"Release to remove\". App info shows blue info glyph + label (idle) and blue active hover state with \"App info / Uninstall\". Existing drag hit-test/remove/app-info/uninstall/cancel behavior unchanged.\n- Folder popup visual parity: smoked-glass 14dp folder window with Sense-style border/highlight and dim backdrop. Title row shows folder name with green accent underline and compact Rename action. Members render as a 4-column grid with 52dp icon plates, 42dp icons, 11sp labels, and compact muted Remove links. Footer adds right-aligned Close action. Existing open/rename/remove/empty-folder cleanup/backdrop-close behaviors preserved."
+  "notes": "AI Sense Launcher v1.8.29\n\n- Personalize sheet visual parity: 56dp header with #3A3E44->#25282D->#1A1D21 gradient, \"Personalize\" (22sp bold white), \"Done\" (14sp #A6D84A), and 2dp #7DBA2F accent line. Tab rail is 44dp #1F2328 with 1dp #33000000 divider; selected tabs use #2A2E34 fill, white 12sp semibold label, and 2dp #7DBA2F full-width indicator; unselected tabs use #BFC6CF 12sp normal. Section labels/list-setting rows tuned to Sense 2.1 chrome (#A6D84A labels, #262A30 row fill, 1dp #22FFFFFF border, 8dp radius, 12dp padding). Tab content/actions unchanged.\n- Leap View thumbnail chrome parity: overlay #D8101216; 8dp thumbnail frames with 1dp #66FFFFFF inactive / 3dp #A6D84A active border (no \"*\" marker); 6dp-clipped inner preview; 20dp #66000000 top label strip (\"Panel n\", 10sp semibold white); bottom-left \"Home\" pill on default page (9sp bold black on #A6D84A); footer hint updated. Tap select, long-press drag swap, default-home logic, and preview scale preserved."
 }

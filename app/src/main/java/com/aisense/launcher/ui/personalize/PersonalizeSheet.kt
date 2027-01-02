@@ -107,44 +107,66 @@ fun PersonalizeSheet(
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF343A42), Color(0xFF1A1E23))))
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                    .height(56.dp)
+                    .background(Brush.verticalGradient(listOf(Color(0xFF3A3E44), Color(0xFF25282D), Color(0xFF1A1D21))))
+                    .padding(horizontal = 16.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text("Personalize", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                    Text("Scenes, wallpaper, widgets, and settings", color = Color(0xFFBFC7D1), fontSize = 12.sp)
-                }
+                Text("Personalize", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                 if (hasUpdate) {
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(SenseColors.SenseGreen))
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(Color(0xFFA6D84A)))
                     Spacer(Modifier.width(8.dp))
                 }
-                TextButton(onClick = onDismiss) { Text("Done", color = SenseColors.SenseGreen) }
+                TextButton(onClick = onDismiss, contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)) {
+                    Text("Done", color = Color(0xFFA6D84A), fontSize = 14.sp)
+                }
             }
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x4DFFFFFF)))
-            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0xFF08090A)))
+            Box(Modifier.fillMaxWidth().height(2.dp).background(Color(0xFF7DBA2F)))
 
-            Row(Modifier.fillMaxWidth().background(Color(0xFF1A1E23)).padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .height(44.dp)
+                    .background(Color(0xFF1F2328)),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
                 tabs.forEachIndexed { i, name ->
                     val selected = tab == i
                     Box(
-                        Modifier.weight(1f).clip(RoundedCornerShape(10.dp))
-                            .background(if (selected) Brush.verticalGradient(listOf(Color(0xFF8BC34A), Color(0xFF5F8F2F))) else Brush.verticalGradient(listOf(Color(0xFF3A4048), Color(0xFF2A2F36))))
-                            .border(1.dp, if (selected) Color(0x66D7FF9A) else Color(0x22FFFFFF), RoundedCornerShape(10.dp))
+                        Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .background(if (selected) Color(0xFF2A2E34) else Color.Transparent)
                             .clickable { tab = i }
-                            .padding(vertical = 10.dp),
+                            .padding(horizontal = 2.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(name, color = Color.White, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal)
+                            Text(
+                                name,
+                                color = if (selected) Color.White else Color(0xFFBFC6CF),
+                                fontSize = 12.sp,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
+                            )
                             if (name == "Updates" && hasUpdate) {
                                 Spacer(Modifier.width(4.dp))
-                                Box(Modifier.size(6.dp).clip(CircleShape).background(Color.White))
+                                Box(Modifier.size(6.dp).clip(CircleShape).background(Color(0xFFA6D84A)))
                             }
+                        }
+                        if (selected) {
+                            Box(
+                                Modifier
+                                    .align(Alignment.BottomCenter)
+                                    .fillMaxWidth()
+                                    .height(2.dp)
+                                    .background(Color(0xFF7DBA2F))
+                            )
                         }
                     }
                 }
             }
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x33000000)))
 
             when (tab) {
                 0 -> ScenesTab(scenes, onApplyScene, onSaveScene, onDeleteScene, onRenameScene)
@@ -434,7 +456,7 @@ private fun WidgetsTab(
         item { SectionLabel("Android widgets") }
         item {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF3A3F46)), contentAlignment = Alignment.Center) {
@@ -453,7 +475,7 @@ private fun WidgetsTab(
         item { SectionLabel("Shortcuts & folders") }
         item {
             var folderName by remember { mutableStateOf("New folder") }
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2E34)).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp)) {
                 Text("Folder", color = Color.White, fontWeight = FontWeight.SemiBold)
                 Text("Create an empty folder and place it on home", color = Color(0xFFAAAAAA), fontSize = 11.sp)
                 Spacer(Modifier.height(8.dp))
@@ -464,7 +486,7 @@ private fun WidgetsTab(
         }
         item {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF3A3F46)), contentAlignment = Alignment.Center) {
@@ -501,7 +523,7 @@ private fun WidgetsTab(
 @Composable
 private fun SenseWidgetCard(title: String, subtitle: String, sizeHint: String, preview: String, previewColor: Color, onAdd: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -528,7 +550,7 @@ private fun SenseWidgetCard(title: String, subtitle: String, sizeHint: String, p
 
 @Composable
 private fun SectionLabel(text: String) {
-    Text(text, color = SenseColors.SenseGreen, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp))
+    Text(text, color = Color(0xFFA6D84A), fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(top = 6.dp))
 }
 
 @Composable
@@ -564,7 +586,12 @@ private fun PermissionStatusRow(
     }
 
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF262A30))
+            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp))
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(end = 10.dp)) {
@@ -630,7 +657,7 @@ private fun SettingsTab(
         item { Text("Settings", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp) }
         item {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).clickable(onClick = onRequestDefaultHome).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).clickable(onClick = onRequestDefaultHome).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
@@ -644,7 +671,7 @@ private fun SettingsTab(
         item {
             val safeHome = settings.defaultHomePage.coerceIn(0, 6)
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
@@ -709,7 +736,7 @@ private fun SettingsTab(
         item { SectionLabel("Notification badges") }
         item {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).clickable(onClick = onRequestNotificationAccess).padding(12.dp),
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).clickable(onClick = onRequestNotificationAccess).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
@@ -795,7 +822,7 @@ private fun SettingsTab(
         items(allApps.take(80), key = { "hide_${it.componentName}" }) { appEntry ->
             val isHidden = appEntry.componentName in hiddenComponentNames
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp))
                     .clickable { if (isHidden) onUnhideApp(appEntry.componentName) else onHideApp(appEntry.componentName) }
                     .padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically
@@ -810,7 +837,13 @@ private fun SettingsTab(
 @Composable
 private fun ToggleRow(label: String, value: Boolean, onToggle: () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).clickable(onClick = onToggle).padding(12.dp),
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(Color(0xFF262A30))
+            .border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp))
+            .clickable(onClick = onToggle)
+            .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(label, color = Color.White, modifier = Modifier.weight(1f))
@@ -845,7 +878,7 @@ private fun UpdatesTab(
         Text("Software Update", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
         Text("Check GitHub for the latest AI Sense Launcher release.", color = Color(0xFFBBBBBB), fontSize = 12.sp)
 
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFF2A2E34)).padding(12.dp)) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(8.dp)).background(Color(0xFF262A30)).border(1.dp, Color(0x22FFFFFF), RoundedCornerShape(8.dp)).padding(12.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Installed version", color = Color(0xFFAAAAAA), fontSize = 11.sp)
                 Text("v$installedVersionName (code $installedVersionCode)", color = Color.White, fontWeight = FontWeight.SemiBold)
