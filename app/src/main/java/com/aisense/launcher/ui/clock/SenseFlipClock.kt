@@ -211,12 +211,12 @@ fun SenseFlipClock(
                 )
                 .border(1.dp, Color(0x59FFFFFF), RoundedCornerShape(14.dp))
         ) {
-            // Bottom-left weather text (snug, 10dp bottom margin)
+            // Bottom-left weather text (pinned to same bottom baseline: 12dp above plate bottom)
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 14.dp, bottom = 10.dp)
-                    .widthIn(max = 160.dp)
+                    .padding(start = 14.dp, bottom = 12.dp)
+                    .widthIn(max = 150.dp)
                     .clickable(interactionSource = noRipple, indication = null) { onCityClick() }
             ) {
                 Text(
@@ -241,14 +241,13 @@ fun SenseFlipClock(
                         shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                     )
                 )
-
             }
 
-            // Bottom-right date/temp (snug, 10dp bottom margin). Weather icon is rendered as top overlay.
+            // Bottom-right date/temp (same bottom baseline: 12dp above plate bottom).
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 14.dp, bottom = 10.dp),
+                    .padding(end = 14.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
@@ -259,61 +258,61 @@ fun SenseFlipClock(
                         shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                     )
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
-                    verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier
-                        .clickable(interactionSource = noRipple, indication = null) { onTemperatureClick() }
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = tempText,
-                        color = Color.White,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = androidx.compose.ui.text.TextStyle(
-                            shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(1f, 1f), 3f)
-                        )
+                    WeatherCanvasIcon(
+                        conditionCode = weather.weatherCode,
+                        isDay = weather.isDay,
+                        width = 72.dp,
+                        height = 52.dp,
+                        modifier = Modifier
+                            .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick)
                     )
-                    Spacer(Modifier.width(6.dp))
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(0.dp),
-                        horizontalAlignment = Alignment.End
+                    Spacer(Modifier.width(10.dp))
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier
+                            .clickable(interactionSource = noRipple, indication = null) { onTemperatureClick() }
                     ) {
                         Text(
-                            text = hiLoTextH,
-                            color = Color(0xFFD0D6DE),
-                            fontSize = 11.sp,
-                            lineHeight = 12.sp,
+                            text = tempText,
+                            color = Color.White,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
                             style = androidx.compose.ui.text.TextStyle(
-                                shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                                shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(1f, 1f), 3f)
                             )
                         )
-                        Text(
-                            text = hiLoTextL,
-                            color = Color(0xFFD0D6DE),
-                            fontSize = 11.sp,
-                            lineHeight = 12.sp,
-                            style = androidx.compose.ui.text.TextStyle(
-                                shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                        Spacer(Modifier.width(6.dp))
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text(
+                                text = hiLoTextH,
+                                color = Color(0xFFD0D6DE),
+                                fontSize = 11.sp,
+                                lineHeight = 12.sp,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                                )
                             )
-                        )
+                            Text(
+                                text = hiLoTextL,
+                                color = Color(0xFFD0D6DE),
+                                fontSize = 11.sp,
+                                lineHeight = 12.sp,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                                )
+                            )
+                        }
                     }
                 }
             }
         }
-
-        // Weather artwork: always rendered (safe fallback only for truly unknown state).
-        // Anchored to lower-right of Minutes tile, bridging into dark glass base plate next to temperature.
-        WeatherCanvasIcon(
-            conditionCode = weather.weatherCode,
-            isDay = weather.isDay,
-            width = 96.dp,
-            height = 68.dp,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .offset(x = (-68).dp, y = (-20).dp)
-                .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick)
-        )
 
         // Layer 2 - Two stepped white split-flap tiles (TopCenter, protrude 36dp above base)
         Row(

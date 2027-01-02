@@ -1,5 +1,19 @@
 # Changelog
 
+## v1.8.50 (2027-01-02) - versionCode 69
+
+- FIX 1 (P1, Dock side-button press/idle visual): `ui/dock/RosieDock.kt` - left/right dock controls use 64dp(w)x56dp(h) touch targets with centered icon+label stack and 4dp gap. Pressed state draws a soft radial glow (#2AFFFFFF, 28dp radius) behind the icon only (no box/border); idle has no background. Close/All apps/Personalize labels and tap actions unchanged.
+- FIX 2 (P1, Clock weather block alignment): `ui/clock/SenseFlipClock.kt` - left (city/condition) and right (date/temp/H-L) weather columns pinned to the same 12dp bottom baseline above the dark plate. Spacing set to city->condition 2dp, date->temp 4dp, temp->H/L 2dp. Temp and H/L right-aligned to the same 14dp inset; weather icon vertically centered to the temp row and 10dp left of temp text. Taps unchanged.
+- FIX 3 (P1, Drawer adaptive icon padding/frame): `ui/drawer/SenseAppDrawer.kt` - framed drawer icons render at 40dp inside the 56dp plate (8dp inner padding, centered); unframed icons render at 48dp. Icon rendering uses FIT_CENTER alignment for consistent non-adaptive drawable handling without clipping.
+- FIX 4 (P1, Folder popup action-row spacing): `ui/LauncherScreen.kt` - folder popup title row min height 44dp; Arrange/Rename/Close actions use 44dp min tap height with 12dp horizontal padding. Per-item "Remove" link uses 32dp min tap height with 4dp top spacing below label. Rename/remove/close callbacks unchanged.
+- FIX 5 (P1, Drawer paged grid padding): `ui/drawer/SenseAppDrawer.kt` - paged grid contentPadding set to 12dp start/top/end and 12dp bottom with 16dp vertical spacing; 28dp footer strip above dock preserved. List mode keeps existing padding with bottom set to 12dp for breathing room.
+- NEW 1 (P2, Personalize sheet drag handle): `ui/personalize/PersonalizeSheet.kt` - added centered drag handle (36dp x 4dp, 2dp radius, #66FFFFFF) 8dp below top edge and 8dp above title row; header gradient and accent line unchanged.
+- NEW 2 (P2, Drawer header app-count subtitle): `ui/drawer/SenseAppDrawer.kt` - "All apps" header shows subtitle count ("N apps"/"1 app", or "N results"/"1 result" while searching) in 11sp #B8C0C8; updates with loaded apps/filter without overlapping search field.
+- NEW 3 (P2, Leap view panel index badge): `ui/workspace/LeapWorkspace.kt` - each panel thumbnail shows a bottom-right page index badge ("n/7", 9sp #EAF0F5 on #66000000, 6dp radius, 4dp horizontal padding). Home badge remains bottom-left; active/home states and drag/select behavior unchanged.
+- NEW 4 (P2, Widget frame title divider consistency): `ui/widgets/SenseWidgets.kt` - Sense widget frame adds 1dp top highlight #22FFFFFF above the header gradient, keeps bottom divider #66000000, and adds 2dp body top spacing for cleaner header/content separation.
+- NEW 5 (P2, Dock center pill pressed-state gloss): `ui/dock/RosieDock.kt` - Phone pill press darkens fill by 8% (#14000000 overlay) and slightly reduces top gloss alpha; idle gloss/shape/colors unchanged. Tap and long-press behavior unchanged.
+
+
 ## v1.8.49 (2027-01-02) - versionCode 68
 
 - FIX 1 (P1, App Drawer icons): `ui/drawer/SenseAppDrawer.kt` + `ui/icons/AppIconCache.kt` - drawer grid keys/binds icons by strict component key (`packageName/activityName`) via thread-safe `AppIconCache`. Icon loads use `getActivityIcon` with `getApplicationIcon` fallback and allocate a brand-new `Bitmap` + fresh `Canvas` per drawable; grid items use `componentKey` for stable identity.

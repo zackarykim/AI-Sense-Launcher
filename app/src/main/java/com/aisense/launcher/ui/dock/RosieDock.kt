@@ -333,18 +333,15 @@ private fun DockSideAction(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val glowAlpha by animateFloatAsState(if (pressed) 0.15f else 0f, label = "dockGlow")
     val iconColor = Color(0xFFF2F4F7)
     val label = if (isLeft) (if (drawerOpen) "Close" else "All apps") else "Personalize"
 
     Column(
         modifier = Modifier
-            .widthIn(min = 84.dp)
-            .heightIn(min = 64.dp)
-            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 4.dp),
+            .size(width = 64.dp, height = 56.dp)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Bottom
+        verticalArrangement = Arrangement.Center
     ) {
         Box(
             modifier = Modifier.size(34.dp),
@@ -354,15 +351,15 @@ private fun DockSideAction(
                 val cx = size.width / 2f
                 val cy = size.height / 2f
 
-                // Pressed only: soft circular radial glow.
-                if (glowAlpha > 0f) {
+                // Pressed only: soft circular radial glow behind icon only (no box/border).
+                if (pressed) {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(Color(0x26FFFFFF).copy(alpha = glowAlpha), Color.Transparent),
+                            colors = listOf(Color(0x2AFFFFFF), Color.Transparent),
                             center = Offset(cx, cy),
-                            radius = size.minDimension * 0.55f
+                            radius = 28.dp.toPx()
                         ),
-                        radius = size.minDimension * 0.55f,
+                        radius = 28.dp.toPx(),
                         center = Offset(cx, cy)
                     )
                 }
@@ -371,13 +368,13 @@ private fun DockSideAction(
                     // Crisp filled upward/downward triangle above mini 2x2 grid icon (classic drawer emblem).
                     val tri = Path().apply {
                         if (!drawerOpen) {
-                            // Upward triangle (▲)
+                            // Upward triangle
                             moveTo(cx - 7.dp.toPx(), cy - 4.5.dp.toPx())
                             lineTo(cx, cy - 11.5.dp.toPx())
                             lineTo(cx + 7.dp.toPx(), cy - 4.5.dp.toPx())
                             close()
                         } else {
-                            // Downward triangle (▼) for drawer "Close"
+                            // Downward triangle for drawer "Close"
                             moveTo(cx - 7.dp.toPx(), cy - 11.5.dp.toPx())
                             lineTo(cx, cy - 4.5.dp.toPx())
                             lineTo(cx + 7.dp.toPx(), cy - 11.5.dp.toPx())
@@ -455,7 +452,8 @@ private fun PhonePill(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val pressDarken by animateFloatAsState(if (pressed) 0.10f else 0f, label = "phonePress")
+    val pressDarken by animateFloatAsState(if (pressed) 0.08f else 0f, label = "phonePress")
+    val glossAlphaScale by animateFloatAsState(if (pressed) 0.72f else 1f, label = "phoneGloss")
     val density = LocalDensity.current
     val iconBitmap = remember(customIcon, isCustomApp) {
         if (!isCustomApp || customIcon == null) null
@@ -520,7 +518,11 @@ private fun PhonePill(
             // Subtle upper-half glass reflection gradient over top half.
             drawRoundRect(
                 brush = Brush.verticalGradient(
-                    colors = listOf(Color(0x38FFFFFF), Color(0x08FFFFFF), Color.Transparent),
+                    colors = listOf(
+                        Color(0x38FFFFFF).copy(alpha = (0x38 / 255f) * glossAlphaScale),
+                        Color(0x08FFFFFF).copy(alpha = (0x08 / 255f) * glossAlphaScale),
+                        Color.Transparent
+                    ),
                     startY = 0f,
                     endY = size.height * 0.50f
                 ),

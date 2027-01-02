@@ -2719,7 +2719,10 @@ dockPhoneDropTarget = false
                     ) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
                         Column(Modifier.padding(18.dp)) {
-                        Row(verticalAlignment = Alignment.Top, modifier = Modifier.fillMaxWidth()) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+                        ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Column(modifier = Modifier.width(androidx.compose.foundation.layout.IntrinsicSize.Max)) {
                                     Text(
@@ -2740,14 +2743,16 @@ dockPhoneDropTarget = false
                             }
                             TextButton(
                                 onClick = { arrangeMode = !arrangeMode },
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                modifier = Modifier.heightIn(min = 44.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                             ) { Text(if (arrangeMode) "Done" else "Arrange", color = Color(0xFFA6D84A), fontSize = 12.sp) }
                             TextButton(
                                 onClick = {
                                     contextMenuItem = currentFolder
                                     openFolderItem = null
                                 },
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                modifier = Modifier.heightIn(min = 44.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                             ) { Text("Rename", color = Color(0xFFA6D84A), fontSize = 12.sp) }
                         }
                         Spacer(Modifier.height(12.dp))
@@ -3074,20 +3079,25 @@ dockPhoneDropTarget = false
                                                     }
                                                 }
                                             } else {
-                                                Text(
-                                                    text = "Remove",
-                                                    color = Color(0xFFFF9A9A),
-                                                    fontSize = 10.sp,
+                                                Box(
                                                     modifier = Modifier
-                                                        .padding(top = 2.dp)
+                                                        .padding(top = 4.dp)
+                                                        .heightIn(min = 32.dp)
                                                         .clickable(
                                                             interactionSource = remember { MutableInteractionSource() },
                                                             indication = null
                                                         ) {
                                                             memberMenu = null
                                                             removeMemberFromFolder(m)
-                                                        }
-                                                )
+                                                        },
+                                                    contentAlignment = Alignment.Center
+                                                ) {
+                                                    Text(
+                                                        text = "Remove",
+                                                        color = Color(0xFFFF9A9A),
+                                                        fontSize = 10.sp
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -3101,7 +3111,8 @@ dockPhoneDropTarget = false
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                             TextButton(
                                 onClick = { openFolderItem = null },
-                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                                modifier = Modifier.heightIn(min = 44.dp),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 4.dp)
                             ) { Text("Close", color = Color(0xFFD8DDE3), fontSize = 12.sp) }
                         }
                         }

@@ -643,6 +643,7 @@ fun SenseWidgetFrame(title: String, modifier: Modifier = Modifier, content: @Com
             .background(Color(0xD81B1F24))
             .border(1.dp, Color(0x55FFFFFF), shape)
     ) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -664,6 +665,7 @@ fun SenseWidgetFrame(title: String, modifier: Modifier = Modifier, content: @Com
             Text(title, color = Color(0xFFF2F2F2), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
         }
         Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x66000000)))
+        Spacer(Modifier.height(2.dp))
         Column(content = content)
     }
 }

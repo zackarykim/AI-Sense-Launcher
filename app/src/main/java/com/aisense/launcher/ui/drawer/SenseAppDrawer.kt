@@ -181,19 +181,48 @@ fun SenseAppDrawer(
                         .padding(horizontal = 12.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = "All apps",
-                        color = Color.White,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        style = TextStyle(
-                            shadow = androidx.compose.ui.graphics.Shadow(
-                                Color.Black.copy(alpha = 0.85f),
-                                Offset(0f, 2f),
-                                3f
+                    Column {
+                        Column {
+                        Text(
+                            text = "All apps",
+                            color = Color.White,
+                            fontSize = 22.sp,
+                            fontWeight = FontWeight.Bold,
+                            style = TextStyle(
+                                shadow = androidx.compose.ui.graphics.Shadow(
+                                    Color.Black.copy(alpha = 0.85f),
+                                    Offset(0f, 2f),
+                                    3f
+                                )
                             )
                         )
-                    )
+                        val countLabel = if (query.trim().isNotEmpty()) {
+                            "${filtered.size} ${if (filtered.size == 1) "result" else "results"}"
+                        } else {
+                            "${apps.size} ${if (apps.size == 1) "app" else "apps"}"
+                        }
+                        Text(
+                            text = countLabel,
+                            color = Color(0xFFB8C0C8),
+                            fontSize = 11.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                        val count = filtered.size
+                        val subtitle = if (query.isNotBlank()) {
+                            if (count == 1) "1 result" else "$count results"
+                        } else {
+                            if (count == 1) "1 app" else "$count apps"
+                        }
+                        Text(
+                            text = subtitle,
+                            color = Color(0xFFB8C0C8),
+                            fontSize = 11.sp,
+                            lineHeight = 12.sp,
+                            maxLines = 1
+                        )
+                    }
                     Spacer(Modifier.width(10.dp))
                     Row(
                         modifier = Modifier
@@ -353,8 +382,8 @@ fun SenseAppDrawer(
                             val pageApps = pages.getOrNull(page).orEmpty()
                             LazyVerticalGrid(
                                 columns = GridCells.Fixed(4),
-                                contentPadding = PaddingValues(12.dp, 12.dp, 28.dp, 24.dp),
-                                verticalArrangement = Arrangement.spacedBy(14.dp),
+                                contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 12.dp, bottom = 12.dp),
+                                verticalArrangement = Arrangement.spacedBy(16.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 modifier = Modifier.fillMaxSize()
                             ) {
@@ -399,7 +428,7 @@ fun SenseAppDrawer(
                     LazyVerticalGrid(
                         columns = GridCells.Fixed(4),
                         state = gridState,
-                        contentPadding = PaddingValues(12.dp, 12.dp, 28.dp, 24.dp),
+                        contentPadding = PaddingValues(start = 12.dp, top = 12.dp, end = 28.dp, bottom = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxSize()
@@ -608,12 +637,16 @@ private fun DrawerAppIcon(
                 size = 56.dp,
                 shape = RoundedCornerShape(14.dp)
             ) {
+                val iconSize = if (showIconFrames) 40.dp else 48.dp
                 if (iconBitmap != null) {
                     Image(
                         bitmap = iconBitmap!!,
                         contentDescription = entry.label,
-                        modifier = Modifier.size(44.dp),
-                        contentScale = ContentScale.Fit
+                        modifier = Modifier
+                            .size(iconSize)
+                            .padding(if (showIconFrames) 0.dp else 0.dp),
+                        contentScale = ContentScale.Fit,
+                        alignment = Alignment.Center
                     )
                 } else {
                     Text("?", color = Color.White)
