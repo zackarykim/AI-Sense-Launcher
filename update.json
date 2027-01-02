@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 50,
-  "versionName": "1.8.31",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.31.apk",
-  "sha256": "429d06aa8e1b950fae39ac6bb6c1c8dbdeca4588005f02d060f3f93ed17cae91",
+  "versionCode": 51,
+  "versionName": "1.8.32",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.32.apk",
+  "sha256": "a9b51683228296184d06d810b039910eb102149923039c4bc575d3c7320d0120",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.31\n\n- Drawer bottom Home dock bar Sense 2.1 chrome parity: 76dp brushed-metal dock bar with 1dp top highlight/shadow lines and a centered raised 132x40dp Home pill (gradient, border, inner sheen). Pill shows SenseGreen chevron and \"Home\" label, closes drawer on tap, and uses #14000000 pressed darken overlay. Close behavior and navigationBarsPadding layout preserved.\n- Widget options / resize dialogs Sense 2.1 action-sheet chrome parity: 16dp smoked-glass panels (#EE2B2F36->#F2181B20->#F2101215), 1dp #66FFFFFF border, #22FFFFFF top highlight, 24dp outer margin, and 20sp titles with 2dp #7DBA2F underline. Action rows use 48dp min height, 12dp horizontal padding, 14sp medium labels (danger #FF8A80), #14FFFFFF pressed overlay, and 1dp dividers. Resize keeps +/-/Apply/Cancel behavior with Apply #A6D84A and Cancel #D8DDE3; bounds/collision checks unchanged."
+  "notes": "AI Sense Launcher v1.8.32\n\n- Weather forecast sheet fix + Sense 2.1 chrome parity: Now tab uses loaded current weather for real temp/condition/H L values and shows \"--\" fallbacks (never lone degree placeholders) when data is missing. Hourly/daily show real forecast temps/highs/lows. Sheet chrome restyled to 18dp top-radius smoked glass (#EE2B2F36->#F2181B20->#F2101215), 1dp #66FFFFFF border, #22FFFFFF top highlight (no handle). Header: city 20sp bold white, condition 12sp #CCCCCC, Refresh/Close 13sp (#A6D84A/#D8DDE3). Tabs: 36dp rows, selected #2A2E34 with 2dp #7DBA2F bottom indicator (white 12sp semibold), unselected #BFC6CF 12sp. Info/forecast rows use #262A30 + 1dp #22FFFFFF border. Refresh/close/tabs and last-updated/error behavior preserved.\n- City picker dialog Sense 2.1 chrome parity: 16dp smoked-glass panel with #66FFFFFF border and #22FFFFFF top highlight. \"Location\" title 20sp bold white with 2dp #7DBA2F underline (72dp); status keeps SenseGreen. City field keeps existing behavior with 10dp outline radius. Use City is dark metal/green-accent (#3A3F46, 1dp #7DBA2F border, white text); Device Location is secondary (#2A2E34, 1dp #44FFFFFF). Both 44dp min height, 10dp radius. Cancel right-aligned 12sp #D8DDE3. Callbacks unchanged; no 360dp clipping."
 }

@@ -1,5 +1,10 @@
 ﻿# Changelog
 
+## v1.8.32 (2027-01-02) - versionCode 51
+
+- P1 Weather forecast sheet fix + Sense 2.1 chrome parity: Now tab uses the loaded current weather as source of truth for temp/condition/high/low and shows null-safe fallbacks ("--") instead of fake 0-degree/lone-degree placeholders when data is missing. Hourly/daily render real temps/high/low values from forecast data. Sheet panel restyled to 18dp top-radius smoked-glass chrome (#EE2B2F36 -> #F2181B20 -> #F2101215, 1dp #66FFFFFF border, #22FFFFFF inner top highlight, handle-free). Header uses city 20sp bold white, condition 12sp #CCCCCC, and Refresh/Close actions 13sp (#A6D84A / #D8DDE3). Tabs are 36dp rows with selected #2A2E34 + 2dp #7DBA2F bottom indicator (white 12sp semibold) and unselected #BFC6CF 12sp (no filled green pill). Info/forecast rows use #262A30 fill + 1dp #22FFFFFF border. Refresh/close/tabs and last-updated/error behavior preserved; no animation.
+- P2 City picker dialog Sense 2.1 chrome parity: 16dp-radius smoked-glass panel (#EE2B2F36 -> #F2181B20 -> #F2101215, 1dp #66FFFFFF border, #22FFFFFF inner top highlight). "Location" title 20sp bold white with 2dp #7DBA2F accent underline (72dp). Status line keeps SenseGreen. City field keeps existing colors/behavior with 10dp outline radius. "Use City" is dark metal/green-accent action (#3A3F46 bg, 1dp #7DBA2F border, white text); "Device Location" is secondary (#2A2E34 bg, 1dp #44FFFFFF border); both 44dp min height, 10dp radius. Cancel is right-aligned 12sp #D8DDE3. Manual-city/device-location callbacks and behavior unchanged; no keyboard/overlay clipping at 360dp width; no animation.
+
 ## v1.8.31 (2027-01-02) - versionCode 50
 
 - P1 Drawer bottom Home dock bar Sense 2.1 chrome parity: dock bar raised to 76dp full-width brushed-metal gradient #3C4047 -> #23272D -> #15181C with 1dp #88FFFFFF top highlight and 1dp #44000000 top shadow line. Center control is a raised pill (132dp x 40dp, 20dp radius, #4A4F57 -> #262A30 gradient, 1dp #66FFFFFF border, #18FFFFFF inner top sheen) containing SenseGreen "^" (14sp bold) above "Home" (11sp medium #F0F2F5). Whole pill is clickable (closes drawer) with pressed darken overlay #14000000. Existing close behavior and navigationBarsPadding layout preserved; no animation.
@@ -304,6 +309,8 @@
 - Rosie curved dock, 7-page workspace, Leap overview, app drawer.
 - Sense flip clock/weather widget with Open-Meteo weather, unlock weather overlay.
 - Sense widgets, Android AppWidget hosting, Scenes/Personalize, wallpapers.
+
+
 
 
 
