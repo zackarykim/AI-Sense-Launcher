@@ -1,4 +1,9 @@
-﻿# Changelog
+# Changelog
+
+## v1.8.43 (2027-01-02) - versionCode 62
+
+- P2 Photo Stack widget Sense 2.1 polaroid frame parity (`ui/widgets/PhotoStackWidget.kt`): outer container set to smoked-glass frame radius 10dp, bg #4422252A, border 1dp #44FFFFFF, padding 8dp. Back polaroid frames use white fills #F1F1F1/#FAFAFA, border 1dp #D8D8D8, radius 3dp (sharper corners), shadow 6dp, rotations -7deg/+5deg, sizes 84%/87%. Front photo card uses white #FFFFFF, radius 3dp, border 1dp #DDDDDD, shadow 10dp, padding 8dp top/side + 18dp bottom for polaroid lip feel. Empty state uses "Photo Stack" 15sp semibold white, hint 12sp #D6DADD, and Sense-style "Select photos" action (bg #3A3F46, border 1dp #7DBA2F, text #A6D84A, 34dp height, 8dp radius). Existing photo picker, persist/load, tap-open behavior, Prev/Next/Replace/Remove actions, and rotation/offset animation unchanged. No crash on empty/missing photos; no behavior regression.
+- P2 Headlines widget ticker strip Sense 2.1 chrome parity (`ui/widgets/HeadlinesWidget.kt`): outer container keeps radius 10dp with bg #5522252A and border 1dp #44FFFFFF. Ticker strip is 44dp with gradient #4A4F57 -> #23272D -> #14171B, top border 1dp #88FFFFFF, bottom border 1dp #33000000, horizontal padding 8dp. Arrow buttons are 28dp square, radius 7dp, bg #2F343A, border 1dp #55FFFFFF; arrow text #A6D84A 14sp bold. Label "TOP STORIES" 8sp bold #A6D84A letterSpacing 1sp; headline text 11sp #F2F2F2 max 1 line ellipsis. Existing fetch/rotate/click behavior and clock/weather area unchanged. Loading/unavailable states remain safe; no behavior regression; no animation.
 
 ## v1.8.42 (2027-01-02) - versionCode 61
 

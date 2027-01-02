@@ -1,4 +1,4 @@
-﻿package com.aisense.launcher.ui.widgets
+package com.aisense.launcher.ui.widgets
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -54,9 +54,9 @@ fun SenseHeadlinesWidget(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
-            .background(Brush.verticalGradient(listOf(Color(0x993A3A3A), Color(0xB31A1A1A))))
-            .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .background(Color(0x5522252A))
+            .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(10.dp))
     ) {
         // Compact clock/weather area
         Box(Modifier.fillMaxWidth().weight(1f)) {
@@ -71,59 +71,79 @@ fun SenseHeadlinesWidget(
             )
         }
 
-        // Glossy dark-bordered RSS news ticker strip
-        Row(
+        // Sense-style dark metal RSS news ticker strip
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(44.dp)
                 .background(
                     Brush.verticalGradient(
-                        listOf(Color(0xFF3A3E44), Color(0xFF1A1D21), Color(0xFF101215))
+                        listOf(Color(0xFF4A4F57), Color(0xFF23272D), Color(0xFF14171B))
                     )
                 )
-                .border(1.dp, Color(0xFF555A60))
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
                 Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFF2A2E34))
-                    .clickable {
-                        if (headlines.isNotEmpty()) index = (index - 1 + headlines.size) % headlines.size
-                    },
-                contentAlignment = Alignment.Center
-            ) {
-                Text("<", color = SenseColors.SenseGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-            }
-            Spacer(Modifier.width(8.dp))
-            Column(Modifier.weight(1f)) {
-                Text("TOP STORIES", color = SenseColors.SenseGreen, fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                Text(
-                    text = when {
-                        headlines.isNotEmpty() -> headlines[index % headlines.size]
-                        error -> "Headlines unavailable"
-                        else -> "Loading headlines..."
-                    },
-                    color = Color(0xFFF0F0F0),
-                    fontSize = 11.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.width(8.dp))
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .align(Alignment.TopCenter)
+                    .background(Color(0x88FFFFFF))
+            )
             Box(
                 Modifier
-                    .size(28.dp)
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(Color(0xFF2A2E34))
-                    .clickable {
-                        if (headlines.isNotEmpty()) index = (index + 1) % headlines.size
-                    },
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .align(Alignment.BottomCenter)
+                    .background(Color(0x33000000))
+            )
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(">", color = SenseColors.SenseGreen, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color(0xFF2F343A))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(7.dp))
+                        .clickable {
+                            if (headlines.isNotEmpty()) index = (index - 1 + headlines.size) % headlines.size
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("<", color = Color(0xFFA6D84A), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
+                Spacer(Modifier.width(8.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("TOP STORIES", color = Color(0xFFA6D84A), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(
+                        text = when {
+                            headlines.isNotEmpty() -> headlines[index % headlines.size]
+                            error -> "Headlines unavailable"
+                            else -> "Loading headlines..."
+                        },
+                        color = Color(0xFFF2F2F2),
+                        fontSize = 11.sp,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Spacer(Modifier.width(8.dp))
+                Box(
+                    Modifier
+                        .size(28.dp)
+                        .clip(RoundedCornerShape(7.dp))
+                        .background(Color(0xFF2F343A))
+                        .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(7.dp))
+                        .clickable {
+                            if (headlines.isNotEmpty()) index = (index + 1) % headlines.size
+                        },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(">", color = Color(0xFFA6D84A), fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                }
             }
         }
     }

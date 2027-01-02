@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -27,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import com.aisense.launcher.ui.theme.SenseColors
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import java.io.File
@@ -82,41 +80,46 @@ fun SenseAnalogPhotoStackWidget(modifier: Modifier = Modifier) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(12.dp))
-                .background(Brush.verticalGradient(listOf(Color(0x993A3A3A), Color(0xB31A1A1A))))
-                .border(1.dp, Color(0x1FFFFFFF), RoundedCornerShape(12.dp))
-                .padding(10.dp),
+                .clip(RoundedCornerShape(10.dp))
+                .background(Color(0x4422252A))
+                .border(1.dp, Color(0x44FFFFFF), RoundedCornerShape(10.dp))
+                .padding(8.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
                 if (photos.isEmpty()) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text("Photo Stack", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text("Photo Stack", color = Color.White, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
                         Spacer(Modifier.height(6.dp))
-                        Text("Tap to choose photos", color = Color(0xFFDDDDDD), fontSize = 12.sp)
+                        Text("Tap to choose photos", color = Color(0xFFD6DADD), fontSize = 12.sp)
                         Spacer(Modifier.height(10.dp))
                         Box(
                             Modifier
+                                .height(34.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(SenseColors.SenseGreenDark)
+                                .background(Color(0xFF3A3F46))
+                                .border(1.dp, Color(0xFF7DBA2F), RoundedCornerShape(8.dp))
                                 .clickable { picker.launch(arrayOf("image/*")) }
-                                .padding(horizontal = 14.dp, vertical = 8.dp)
-                        ) { Text("Select photos", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                                .padding(horizontal = 14.dp),
+                            contentAlignment = Alignment.Center
+                        ) { Text("Select photos", color = Color(0xFFA6D84A), fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                     }
                 } else {
                     Box(
                         Modifier
-                            .fillMaxSize(0.86f)
-                            .rotate(-6f)
-                            .shadow(8.dp, RoundedCornerShape(4.dp))
-                            .background(Color(0xFFF2F2F2), RoundedCornerShape(4.dp))
+                            .fillMaxSize(0.84f)
+                            .rotate(-7f)
+                            .shadow(6.dp, RoundedCornerShape(3.dp))
+                            .background(Color(0xFFF1F1F1), RoundedCornerShape(3.dp))
+                            .border(1.dp, Color(0xFFD8D8D8), RoundedCornerShape(3.dp))
                     )
                     Box(
                         Modifier
-                            .fillMaxSize(0.88f)
-                            .rotate(4f)
-                            .shadow(8.dp, RoundedCornerShape(4.dp))
-                            .background(Color(0xFFFAFAFA), RoundedCornerShape(4.dp))
+                            .fillMaxSize(0.87f)
+                            .rotate(5f)
+                            .shadow(6.dp, RoundedCornerShape(3.dp))
+                            .background(Color(0xFFFAFAFA), RoundedCornerShape(3.dp))
+                            .border(1.dp, Color(0xFFD8D8D8), RoundedCornerShape(3.dp))
                     )
 
                     val safeIndex = if (photos.isEmpty()) 0 else index % photos.size
@@ -128,10 +131,10 @@ fun SenseAnalogPhotoStackWidget(modifier: Modifier = Modifier) {
                                 translationX = offsetX.value
                                 rotationZ = rotation.value
                             }
-                            .shadow(10.dp, RoundedCornerShape(4.dp))
-                            .background(Color.White, RoundedCornerShape(4.dp))
-                            .border(1.dp, Color(0xFFE0E0E0), RoundedCornerShape(4.dp))
-                            .padding(8.dp)
+                            .shadow(10.dp, RoundedCornerShape(3.dp))
+                            .background(Color.White, RoundedCornerShape(3.dp))
+                            .border(1.dp, Color(0xFFDDDDDD), RoundedCornerShape(3.dp))
+                            .padding(start = 8.dp, top = 8.dp, end = 8.dp, bottom = 18.dp)
                             .clickable {
                                 try {
                                     val uri = Uri.parse(photoUri)

@@ -1,9 +1,9 @@
-﻿{
-  "versionCode": 61,
-  "versionName": "1.8.42",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.42.apk",
-  "sha256": "d2fd3bbb83659f7241028f303500dc4b3be64c6aeba84090eb0e9779938662c9",
+{
+  "versionCode": 62,
+  "versionName": "1.8.43",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.43.apk",
+  "sha256": "95fb8c9545f8f6bd298ae3435a61930777ab27ef47b052249bac4b28ad0ad322",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.42\n\n- Quick Settings widget toggle control fidelity: 44dp x 44dp tiles (9dp radius) with Sense 2.1 idle/active gradients and 1dp highlight border. 20dp white icons, 24x3dp LED bar (off #2C3035, on #8BC34A with subtle glow), and 9sp labels with 4dp spacing. Row padding 6dp/8dp; tap actions/intents/flashlight behavior unchanged; no 4x1 clipping.\n- Music controller widget Sense 2.1 control/layout fidelity: smoked-glass 10dp frame (#D82A2E34 -> #EE14171B, 1dp #55FFFFFF border, 10dp padding), 60dp album art with 22sp note placeholder, 13sp/11sp title-artist hierarchy, and 34dp transport buttons (idle/highlighted gradients with #A6D84A play/pause symbol). Notification access prompt and media controls unchanged; no 4x1 overlap."
+  "notes": "AI Sense Launcher v1.8.43\n\n- Photo Stack widget Sense 2.1 polaroid frame parity: smoked-glass outer frame (10dp radius, #4422252A, 1dp #44FFFFFF border, 8dp padding), sharper polaroid back cards (3dp radius, #F1F1F1/#FAFAFA fills, 1dp #D8D8D8 border, 6dp shadow, -7/+5 deg, 84%/87% sizes), front photo card (white, 3dp radius, 1dp #DDDDDD border, 10dp shadow, 8dp top/side + 18dp bottom polaroid lip padding), and Sense-style empty-state Select photos action (#3A3F46 bg, 1dp #7DBA2F border, #A6D84A text, 34dp height, 8dp radius). Photo picker/persist/load/tap-open/Prev-Next-Replace-Remove and rotation/offset animation unchanged; no empty/missing-photo crash.\n- Headlines widget ticker strip Sense 2.1 chrome parity: outer frame 10dp radius #5522252A with 1dp #44FFFFFF border; 44dp ticker strip gradient #4A4F57 -> #23272D -> #14171B with top #88FFFFFF / bottom #33000000 borders and 8dp horizontal padding; 28dp arrow buttons (7dp radius, #2F343A bg, 1dp #55FFFFFF border, #A6D84A 14sp bold arrows); TOP STORIES 8sp bold #A6D84A letter-spaced label and 11sp #F2F2F2 single-line ellipsis headline. Fetch/rotate/click behavior and clock/weather area unchanged; loading/unavailable states safe; no animation."
 }
