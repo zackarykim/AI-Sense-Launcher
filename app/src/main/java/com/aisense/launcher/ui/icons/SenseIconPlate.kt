@@ -24,7 +24,7 @@ object SenseIconMetrics {
     val TouchSize: Dp = 64.dp
     val GlyphSize: Dp = 44.dp
     val LabelGap: Dp = 5.dp
-    val PlateRadius: Dp = 13.dp
+    val PlateRadius: Dp = 14.dp
 }
 
 /**
@@ -42,13 +42,17 @@ fun SenseIconPlate(
 ) {
     val bg = if (framed) {
         Brush.verticalGradient(
-            listOf(Color(0xFF6A6F76), Color(0xFF3D4248), Color(0xFF24282D))
+            0.0f to Color(0x78F4F6F8),
+            0.45f to Color(0x2E3A3F47),
+            1.0f to Color(0x6630343A)
         )
     } else {
         Brush.verticalGradient(listOf(Color(0x1AFFFFFF), Color(0x10FFFFFF)))
     }
     val borderBrush = if (framed) {
-        Brush.verticalGradient(listOf(Color(0x88FFFFFF), Color(0x28FFFFFF), Color(0x44000000)))
+        Brush.verticalGradient(
+            listOf(Color(0xCCFFFFFF), Color(0x55FFFFFF), Color(0x33000000))
+        )
     } else {
         Brush.verticalGradient(listOf(Color(0x14FFFFFF), Color(0x0AFFFFFF)))
     }
@@ -59,29 +63,28 @@ fun SenseIconPlate(
             .background(bg)
             .drawBehind {
                 if (framed) {
-                    // Soft top highlight
+                    // Top gloss overlay (top 42%)
                     drawRect(
                         brush = Brush.verticalGradient(
-                            colors = listOf(Color(0x55FFFFFF), Color(0x00FFFFFF)),
+                            colors = listOf(Color(0x66FFFFFF), Color(0x00FFFFFF)),
                             startY = 0f,
                             endY = this.size.height * 0.42f
                         )
                     )
-                    // Subtle inner gloss band
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(Color(0x14FFFFFF), Color(0x00FFFFFF)),
-                            startY = 0f,
-                            endY = this.size.height * 0.18f
-                        )
-                    )
-                    // Bottom shadow
+                    // Bottom inner shadow (65% -> 100%)
                     drawRect(
                         brush = Brush.verticalGradient(
                             colors = listOf(Color(0x00000000), Color(0x44000000)),
-                            startY = this.size.height * 0.62f,
+                            startY = this.size.height * 0.65f,
                             endY = this.size.height
                         )
+                    )
+                    // Subtle inner bottom edge rim for depth (1dp feel, no blur)
+                    val rimHeight = 1.dp.toPx()
+                    drawRect(
+                        color = Color(0x22000000),
+                        topLeft = Offset(0f, this.size.height - rimHeight),
+                        size = Size(this.size.width, rimHeight)
                     )
                 }
             }

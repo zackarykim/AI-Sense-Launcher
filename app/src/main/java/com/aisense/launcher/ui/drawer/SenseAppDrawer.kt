@@ -534,7 +534,7 @@ private fun DrawerAppIcon(
             SenseIconPlate(
                 framed = showIconFrames,
                 size = 56.dp,
-                shape = RoundedCornerShape(13.dp)
+                shape = RoundedCornerShape(14.dp)
             ) {
                 if (iconBitmap != null) {
                     Image(
@@ -558,13 +558,19 @@ private fun DrawerAppIcon(
             Spacer(Modifier.height(5.dp))
             Text(
                 text = entry.label,
-                color = Color(0xFFF5F5F5),
-                fontSize = 12.sp,
+                color = Color(0xFFFFFFFF),
+                fontSize = 11.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                lineHeight = 14.sp,
-                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f))
+                lineHeight = 13.sp,
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = androidx.compose.ui.graphics.Shadow(
+                        color = Color(0xCC000000),
+                        offset = Offset(1f, 1f),
+                        blurRadius = 3f
+                    )
+                )
             )
         }
     }

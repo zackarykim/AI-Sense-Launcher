@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.8.36 (2027-01-02) - versionCode 55
+
+- P1 SenseIconPlate framed material parity (drawer/home): framed plate gradient updated to #78F4F6F8 -> #2E3A3F47 (45%) -> #6630343A with 56dp default size and 14dp radius. Border updated to 1dp gradient #CCFFFFFF -> #55FFFFFF -> #33000000. Top gloss overlay is #66FFFFFF -> #00FFFFFF over the top 42%. Bottom inner shadow is #00000000 (65%) -> #44000000 (100%). Added subtle 1dp inner bottom rim (#22000000) for depth with no blur API. Unframed translucent backing remains unchanged. No icon size/alignment change and no animation.
+- P1 Drawer/home icon label shadow + typography consistency: drawer app labels use #FFFFFFFF, 11sp, 2 lines, ellipsis, centered, 13sp line height, and Shadow(#CC000000, 1f/1f, 3f blur). Home app/folder/shortcut labels use 11sp white single-line labels with the same shadow and 4dp label spacer. Label text content and launch/drag behavior unchanged.
+
 ## v1.8.35 (2027-01-02) - versionCode 54
 
 - P1 Personalize Settings tab Sense 2.1 chrome parity: grid size selector replaced with Sense-style segmented chips (40dp min height, 8dp radius). Selected state uses #3A3F46 fill, 1dp #7DBA2F border, #A6D84A semibold text; unselected uses #2A2E34 fill, 1dp #44FFFFFF border, white text. Options and grid-selection callback remain unchanged (4x5, 4x6, 5x5). Weather location actions restyled: "Use city" is a primary Sense-style action (44dp min height, 8dp radius, #3A3F46 bg, 1dp #7DBA2F border, #A6D84A semibold text); "Use device location" is secondary (44dp min height, 8dp radius, #2F343A bg, 1dp #44FFFFFF border, white text). Manual city OutlinedTextField keeps existing colors/behavior with 10dp outline radius. Hidden apps rows use 10dp radius cards (#262A30 fill, 1dp #22FFFFFF border, 44dp min height), 14sp white label, and right-aligned state text ("Hidden" #FFB74D / "Visible" #A6D84A, 12sp semibold). Tap-to-toggle hide/unhide behavior unchanged. No 360dp clipping and no animation.

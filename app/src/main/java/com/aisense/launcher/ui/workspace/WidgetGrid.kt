@@ -505,7 +505,7 @@ private fun ShortcutIcon(
     onLongClick: () -> Unit
 ) {
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxSize().defaultMinSize(minHeight = 64.dp)) {
-        val shape = if (squircle) RoundedCornerShape(13.dp) else CircleShape
+        val shape = if (squircle) RoundedCornerShape(14.dp) else CircleShape
         SenseIconPlate(
             framed = showFrame,
             size = 56.dp,
@@ -515,15 +515,21 @@ private fun ShortcutIcon(
             Text(item.title.take(1).ifBlank { "S" }, color = Color.White, fontWeight = FontWeight.Bold, fontSize = 20.sp)
         }
         if (showLabel) {
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 item.title,
-                color = Color(0xFFF5F5F5),
-                fontSize = 12.sp,
+                color = Color(0xFFFFFFFF),
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f))
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = androidx.compose.ui.graphics.Shadow(
+                        color = Color(0xCC000000),
+                        offset = Offset(1f, 1f),
+                        blurRadius = 3f
+                    )
+                )
             )
         }
     }
@@ -599,7 +605,7 @@ fun AppShortcut(
             SenseIconPlate(
                 framed = showIconFrames,
                 size = 56.dp,
-                shape = if (iconSquircle) RoundedCornerShape(13.dp) else RoundedCornerShape(10.dp)
+                shape = if (iconSquircle) RoundedCornerShape(14.dp) else RoundedCornerShape(10.dp)
             ) {
                 if (iconBitmap != null) {
                     Image(
@@ -620,15 +626,21 @@ fun AppShortcut(
             }
         }
         if (showLabel) {
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 item.title,
-                color = Color(0xFFF5F5F5),
-                fontSize = 12.sp,
+                color = Color(0xFFFFFFFF),
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f))
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = androidx.compose.ui.graphics.Shadow(
+                        color = Color(0xCC000000),
+                        offset = Offset(1f, 1f),
+                        blurRadius = 3f
+                    )
+                )
             )
         }
     }
@@ -667,7 +679,7 @@ private fun FolderShortcut(
         SenseIconPlate(
             framed = showIconFrames,
             size = 56.dp,
-            shape = RoundedCornerShape(13.dp)
+            shape = RoundedCornerShape(14.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 for (row in 0..1) {
@@ -703,15 +715,21 @@ private fun FolderShortcut(
             }
         }
         if (showLabel) {
-            Spacer(Modifier.height(5.dp))
+            Spacer(Modifier.height(4.dp))
             Text(
                 item.title.ifBlank { "Folder" },
-                color = Color(0xFFF5F5F5),
-                fontSize = 12.sp,
+                color = Color(0xFFFFFFFF),
+                fontSize = 11.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 textAlign = TextAlign.Center,
-                style = androidx.compose.ui.text.TextStyle(shadow = androidx.compose.ui.graphics.Shadow(Color.Black.copy(alpha = 0.85f), Offset(0f, 2f), 3f))
+                style = androidx.compose.ui.text.TextStyle(
+                    shadow = androidx.compose.ui.graphics.Shadow(
+                        color = Color(0xCC000000),
+                        offset = Offset(1f, 1f),
+                        blurRadius = 3f
+                    )
+                )
             )
         }
     }

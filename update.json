@@ -1,9 +1,9 @@
 ﻿{
-  "versionCode": 54,
-  "versionName": "1.8.35",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.35.apk",
-  "sha256": "1989739f1fe71ead1265d4f38a477daf87fd7c9a830913816c8e8c0feeee052d",
+  "versionCode": 55,
+  "versionName": "1.8.36",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.36.apk",
+  "sha256": "80d0b3fab54ef686dd1a7521f8a22ea12564aaf81bb1475dd622665a82e55fd7",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.35\n\n- Personalize Settings tab Sense 2.1 chrome parity: grid size selector uses Sense-style segmented chips (40dp min height, 8dp radius; selected #3A3F46 + 1dp #7DBA2F + #A6D84A semibold; unselected #2A2E34 + 1dp #44FFFFFF + white) with existing 4x5/4x6/5x5 callback unchanged. Weather location actions: \"Use city\" is primary Sense-style (44dp min, 8dp radius, #3A3F46 bg, 1dp #7DBA2F border, #A6D84A text); \"Use device location\" is secondary (#2F343A bg, 1dp #44FFFFFF border, white text). Manual city field keeps colors with 10dp radius. Hidden apps rows are 10dp radius cards (#262A30, 1dp #22FFFFFF, 44dp min height) with 14sp white label and right-aligned state text (Hidden #FFB74D / Visible #A6D84A, 12sp semibold); tap-to-toggle unchanged.\n- Personalize Updates tab Sense 2.1 chrome parity: status card uses 10dp radius #262A30 fill, 1dp #22FFFFFF border, 12dp padding with existing version/status/last-checked fields. \"Check now\" is primary Sense-style action (44dp min, 8dp radius, #3A3F46 bg, 1dp #7DBA2F border, #A6D84A text; disabled muted #666666). \"Download & install\" (when available) is secondary/positive (#2F3A2A bg, 1dp #7DBA2F border, #CFE8A8 text, same min height) with existing gating. Progress bar keeps 6dp rounded track #3A3F46 and #7DBA2F progress; percentage text remains. \"What's new\" notes box uses matching card chrome. Callbacks/gating/status behavior unchanged; no 360dp regressions; no animation."
+  "notes": "AI Sense Launcher v1.8.36\n\n- SenseIconPlate framed material parity (drawer/home): framed gradient #78F4F6F8 -> #2E3A3F47 (45%) -> #6630343A, 56dp default, 14dp radius. Border 1dp #CCFFFFFF -> #55FFFFFF -> #33000000. Top gloss #66FFFFFF -> #00FFFFFF over top 42%. Bottom inner shadow #00000000 (65%) -> #44000000 (100%). Subtle 1dp inner bottom rim #22000000 (no blur). Unframed backing unchanged; no icon size/alignment change.\n- Drawer/home icon label consistency: drawer labels #FFFFFFFF, 11sp, 2 lines, ellipsis, centered, 13sp lineHeight, Shadow(#CC000000,1,1,3). Home app/folder/shortcut labels 11sp white single-line with same shadow and 4dp spacer. No label text or launch/drag behavior changes."
 }
