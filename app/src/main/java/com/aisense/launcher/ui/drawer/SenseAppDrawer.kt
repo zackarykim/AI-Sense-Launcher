@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.graphics.drawable.Drawable
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -23,7 +24,10 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -113,7 +117,7 @@ fun SenseAppDrawer(
     Box(
         modifier = modifier
             .offset { IntOffset(0, dragOffsetY.roundToInt()) }
-            .background(Brush.verticalGradient(listOf(Color(0xF2111316), Color(0xF81A1D21), Color(0xFC111316))))
+            .background(Brush.verticalGradient(listOf(Color(0xF2111316), Color(0xF81A1D21), Color(0xFC0B0D10))))
             .statusBarsPadding()
             .navigationBarsPadding()
             .pointerInput(atTop) {
@@ -145,30 +149,104 @@ fun SenseAppDrawer(
     ) {
         Column(Modifier.fillMaxSize()) {
             // Header with search
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color(0xFF3A3E44), Color(0xFF25282D), Color(0xFF1A1D21))))
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text("All Apps", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(10.dp))
-                Box(
-                    Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(Color(0x33FFFFFF)).padding(horizontal = 10.dp, vertical = 8.dp)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp)
+                        .background(
+                            Brush.verticalGradient(
+                                listOf(Color(0xFF4A4F57), Color(0xFF2A2E34), Color(0xFF1A1D21))
+                            )
+                        )
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    if (query.isEmpty()) Text("Search apps", color = Color(0xAAFFFFFF), fontSize = 13.sp)
-                    BasicTextField(
-                        value = query,
-                        onValueChange = { query = it },
-                        singleLine = true,
-                        textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
-                        cursorBrush = SolidColor(SenseColors.SenseGreen),
-                        modifier = Modifier.fillMaxWidth()
+                    Text(
+                        text = "All apps",
+                        color = Color.White,
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Bold,
+                        style = TextStyle(
+                            shadow = androidx.compose.ui.graphics.Shadow(
+                                Color.Black.copy(alpha = 0.85f),
+                                Offset(0f, 2f),
+                                3f
+                            )
+                        )
                     )
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(34.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(Color(0x22FFFFFF))
+                            .border(1.dp, Color(0x55FFFFFF), RoundedCornerShape(18.dp))
+                            .padding(horizontal = 12.dp),
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        if (query.isEmpty()) {
+                            Text("Search", color = Color(0xBBDDE3E8), fontSize = 13.sp)
+                        }
+                        BasicTextField(
+                            value = query,
+                            onValueChange = { query = it },
+                            singleLine = true,
+                            textStyle = TextStyle(color = Color.White, fontSize = 13.sp),
+                            cursorBrush = SolidColor(Color.White),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    val toggleDesc = if (paginated) "Switch to list view" else "Switch to paged view"
+                    Box(
+                        modifier = Modifier
+                            .size(32.dp)
+                            .semantics { contentDescription = toggleDesc; role = Role.Button }
+                            .clickable(
+                                interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() },
+                                indication = null,
+                                onClick = onToggleLayout
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(Modifier.size(18.dp)) {
+                            val c = Color(0xFFE8ECEF)
+                            if (paginated) {
+                                // list glyph (three lines)
+                                val stroke = 1.8.dp.toPx()
+                                val left = 1.dp.toPx()
+                                val right = size.width - 1.dp.toPx()
+                                val ys = listOf(size.height * 0.25f, size.height * 0.5f, size.height * 0.75f)
+                                ys.forEach { y ->
+                                    drawLine(c, Offset(left, y), Offset(right, y), strokeWidth = stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                                }
+                            } else {
+                                // grid glyph (2x2)
+                                val gap = 2.5.dp.toPx()
+                                val cell = ((size.width - gap) / 2f)
+                                val r = 1.5.dp.toPx()
+                                for (row in 0..1) for (col in 0..1) {
+                                    val left = col * (cell + gap)
+                                    val top = row * (cell + gap)
+                                    drawRoundRect(
+                                        color = c,
+                                        topLeft = Offset(left, top),
+                                        size = androidx.compose.ui.geometry.Size(cell, cell),
+                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(r, r)
+                                    )
+                                }
+                            }
+                        }
+                    }
                 }
-                Spacer(Modifier.width(6.dp))
-                TextButton(onClick = onToggleLayout) { Text(if (paginated) "List" else "Pages", color = SenseColors.SenseGreen) }
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(1.dp)
+                        .background(Color(0x66000000))
+                )
             }
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
@@ -193,10 +271,23 @@ fun SenseAppDrawer(
                                 items(pageApps, key = { it.componentName }) { entry -> DrawerAppIcon(entry, showIconFrames, showIconLabels, badgeCounts[entry.packageName] ?: 0, onAppClick, onAppLongPress, onAppDragStart, onAppDrag, onAppDragEnd, onAppDragCancel) }
                             }
                         }
-                        Row(Modifier.fillMaxWidth().padding(8.dp), horizontalArrangement = Arrangement.Center) {
-                            repeat(pages.size) { i ->
-                                val active = pagerState.currentPage == i
-                                Box(Modifier.padding(3.dp).size(if (active) 8.dp else 6.dp).clip(RoundedCornerShape(50)).background(if (active) SenseColors.SenseGreen else Color(0x66FFFFFF)))
+                        Column(Modifier.fillMaxWidth()) {
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(Color(0x22FFFFFF)))
+                            Row(
+                                Modifier.fillMaxWidth().height(28.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                repeat(pages.size) { i ->
+                                    val active = pagerState.currentPage == i
+                                    Box(
+                                        Modifier
+                                            .padding(horizontal = 3.dp)
+                                            .size(if (active) 8.dp else 6.dp)
+                                            .clip(RoundedCornerShape(50))
+                                            .background(if (active) Color(0xFF7DBA2F) else Color(0x66FFFFFF))
+                                    )
+                                }
                             }
                         }
                     }
@@ -319,6 +410,22 @@ fun SenseAppDrawer(
                 }
             }
         }
+
+        // Drawer body backdrop overlays (no new assets)
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(2.dp)
+                .align(Alignment.TopCenter)
+                .background(Color(0x10FFFFFF))
+        )
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .height(96.dp)
+                .align(Alignment.BottomCenter)
+                .background(Brush.verticalGradient(listOf(Color.Transparent, Color(0x33000000))))
+        )
     }
 }
 

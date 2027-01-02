@@ -1,9 +1,9 @@
-﻿{
-  "versionCode": 44,
-  "versionName": "1.8.25",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.25.apk",
-  "sha256": "1d42d173f385615c3d25049c609e9652f649a9f3abb0577c31f3769999561462",
+{
+  "versionCode": 45,
+  "versionName": "1.8.26",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.26.apk",
+  "sha256": "7be6fe243a5d81a8fc15b591cae14d6f6572c8149e166ec00df91f5945499d68",
   "publishedAt": "2027-01-01",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.25\n\n- Dock visual parity (Evo 4G tray): darker brushed-metal dock with subtle texture, crisp top highlight, softer underside shadow, tighter crest, 3D Sense All Apps/Personalize plates, and green tactile gloss Phone pill with preserved tap targets/behavior.\n- Home icon + label parity: consistent 56dp icons/64dp touch areas, 5dp label gap, white 12sp shadowed labels, centered alignment, Sense rounded-square frames, and folder icon previews with unchanged drag/tap/long-press behavior.\n- Widget chrome parity: standardized Sense smoked-glass card chrome (gradient, border, header/divider, 12dp radius, header typography) across Sense widgets without breaking widget actions.\n- Wallpaper/readability polish: Sense Night dark blue/charcoal fresh-install default, tuned dim levels (Off/Low/Medium/High), and light top/bottom readability vignettes; wallpaper picker/parallax/cropping unchanged."
+  "notes": "AI Sense Launcher v1.8.26\n\n- Flip clock visual micro-parity: hour AM/PM badge anchored inside hour card top-left (8dp inset), hidden cleanly in 24-hour mode with no layout jump. Flip cards fixed to 92x88dp (10dp radius, 8dp gap, colon-less) with 56sp bold centered numerals. Weather row spacing/typography tuned (city/condition/date/temp/H-L baselines and sizes) and weather icon moved to a fixed 28dp box 10dp left of temp, vertically centered to temp; tap targets/callbacks unchanged.\n- App drawer Evo 4G chrome parity: 56dp header gradient with divider, \"All apps\" title styling, 34dp pill search field, icon-only grid/list toggle (32dp touch target, preserved behavior/accessibility), dark backdrop with top highlight/bottom vignette, and 28dp paginated dots footer strip (active #7DBA2F / inactive #66FFFFFF). Search/filter/layout behavior unchanged; no tabs added.\n- Dock indicator/label micro-parity: 7 diamond slots max on arch curve (8dp rotated, 14dp spacing, 10dp above apex). Active #A6D84A with #CCFFFFFF stroke; inactive #55FFFFFF with #22FFFFFF stroke. Dock labels styled/positioned (11sp medium white shadow, baseline 6dp above nav inset) with dock geometry/taps unchanged."
 }

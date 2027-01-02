@@ -1,4 +1,10 @@
-﻿# Changelog
+# Changelog
+
+## v1.8.26 (2027-01-01) - versionCode 45
+
+- P1 Flip clock visual micro-parity: hour AM/PM badge moved inside the hour card top-left corner (8dp inset), 10sp semi-bold #D8DDE3 at 70% alpha, and hidden cleanly in 24-hour mode with no layout jump. Flip cards fixed to 92dp x 88dp (10dp radius, 8dp gap, colon-less centered layout) with 56sp bold centered numerals. Weather row tuned: left block (city 15sp white shadow, condition 12sp #CFD4DC, 2dp gap) baseline 12dp from plate bottom; right block baseline-aligned with date 11sp #CFD4DC (4dp gap), temp 28sp white bold, H/L 11sp #D7DCE2 with 2dp spacing and right edge alignment. Weather icon fixed to 28dp box placed 10dp left of temp column and vertically centered to temp (tap target preserved). Existing clock/weather callbacks and refresh behavior unchanged; missing weather data keeps safe fallback.
+- P1 App drawer Evo 4G chrome parity: header fixed to 56dp with gradient #4A4F57 -> #2A2E34 -> #1A1D21 and 1dp #66000000 bottom divider. Title "All apps" 22sp bold white with shadow. Search field 34dp pill (18dp radius, #22FFFFFF fill, 1dp #55FFFFFF stroke) with "Search" hint 13sp #BBDDE3E8 and white text/cursor. Replaced visible Pages/List text button with icon-only grid/list toggle (32dp touch target, right-aligned, preserved toggle behavior and accessibility contentDescription). Drawer body backdrop uses dark vertical gradient plus top inner highlight #10FFFFFF and bottom vignette #33000000 (no new assets). Paginated dots footer is a 28dp strip with subtle #22FFFFFF top divider; active dot 8dp #7DBA2F, inactive 6dp #66FFFFFF. Search/filter and Pages/List behavior unchanged; no tabs added.
+- P2 Dock indicator/label micro-parity: page indicator uses 7 slots max as 8dp rotated-diamond slots centered on the arch curve (14dp center spacing, 10dp above apex curve point). Active diamond #A6D84A fill with #CCFFFFFF 1dp stroke; inactive #55FFFFFF fill with #22FFFFFF stroke. Dock side labels keep "All apps"/"Personalize" behavior with 11sp medium white shadow (#99000000, 1dp y, 2dp blur) and lowered baseline placement 6dp above nav inset/safe area; centered under hit targets. Dock geometry, slots, and tap behavior unchanged.
 
 ## v1.8.25 (2027-01-01) - versionCode 44
 

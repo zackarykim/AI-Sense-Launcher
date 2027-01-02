@@ -216,6 +216,7 @@ fun SenseFlipClock(
                 modifier = Modifier
                     .align(Alignment.BottomStart)
                     .padding(start = 14.dp, bottom = 12.dp)
+                    .widthIn(max = 170.dp)
                     .clickable(interactionSource = noRipple, indication = null) { onCityClick() }
             ) {
                 Text(
@@ -223,6 +224,8 @@ fun SenseFlipClock(
                     color = Color.White,
                     fontSize = 15.sp,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = androidx.compose.ui.text.TextStyle(
                         shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(1f, 1f), 3f)
                     )
@@ -232,19 +235,18 @@ fun SenseFlipClock(
                     text = weather.condition.ifBlank { "Partly Cloudy" },
                     color = Color(0xFFCFD4DC),
                     fontSize = 12.sp,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                     style = androidx.compose.ui.text.TextStyle(
                         shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                     )
                 )
                 Spacer(Modifier.height(2.dp))
-                                val statusText = when {
+                val statusText = when {
                     isRefreshing -> "Refreshing weather..."
                     weather.error != null && weather.isLoaded -> "Update failed - tap to retry"
                     weather.error != null && !weather.isLoaded -> "Weather unavailable - tap to retry"
-                    weather.lastUpdatedMillis > 0L -> {
-                        val fmt = java.text.DateFormat.getTimeInstance(java.text.DateFormat.SHORT, java.util.Locale.getDefault())
-                        "Updated  - tap to refresh"
-                    }
+                    weather.lastUpdatedMillis > 0L -> "Updated  - tap to refresh"
                     else -> "Tap to refresh"
                 }
                 Text(
@@ -259,11 +261,11 @@ fun SenseFlipClock(
                 )
             }
 
-            // Bottom-right weather text
+            // Bottom-right weather text (baseline-aligned to left block bottom padding)
             Column(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 14.dp, bottom = 10.dp),
+                    .padding(end = 14.dp, bottom = 12.dp),
                 horizontalAlignment = Alignment.End
             ) {
                 Text(
@@ -274,60 +276,67 @@ fun SenseFlipClock(
                         shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
                     )
                 )
-                Spacer(Modifier.height(2.dp))
+                Spacer(Modifier.height(4.dp))
                 Row(
-                    verticalAlignment = Alignment.Bottom,
-                    modifier = Modifier.clickable(interactionSource = noRipple, indication = null) { onTemperatureClick() }
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = tempText,
-                        color = Color.White,
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Normal,
-                        style = androidx.compose.ui.text.TextStyle(
-                            shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(1f, 1f), 3f)
-                        )
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(0.dp)) {
+                    // Weather icon: 28dp visual, fixed box 10dp left of temp column, centered to temp
+                    Box(
+                        modifier = Modifier
+                            .size(width = 28.dp, height = 48.dp)
+                            .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Canvas(Modifier.size(28.dp)) {
+                            drawWeatherIcon(
+                                code = weather.weatherCode,
+                                isDay = weather.isDay,
+                                size = size
+                            )
+                        }
+                    }
+                    Spacer(Modifier.width(10.dp))
+                    Row(
+                        verticalAlignment = Alignment.Bottom,
+                        modifier = Modifier.clickable(interactionSource = noRipple, indication = null) { onTemperatureClick() }
+                    ) {
                         Text(
-                            text = hiLoTextH,
-                            color = Color(0xFFB0B7C0),
-                            fontSize = 10.sp,
-                            lineHeight = 11.sp,
+                            text = tempText,
+                            color = Color.White,
+                            fontSize = 28.sp,
+                            fontWeight = FontWeight.Bold,
                             style = androidx.compose.ui.text.TextStyle(
-                                shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                                shadow = Shadow(Color.Black.copy(alpha = 0.75f), Offset(1f, 1f), 3f)
                             )
                         )
-                        Text(
-                            text = hiLoTextL,
-                            color = Color(0xFFB0B7C0),
-                            fontSize = 10.sp,
-                            lineHeight = 11.sp,
-                            style = androidx.compose.ui.text.TextStyle(
-                                shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                        Spacer(Modifier.width(6.dp))
+                        Column(
+                            verticalArrangement = Arrangement.spacedBy(2.dp),
+                            horizontalAlignment = Alignment.End
+                        ) {
+                            Text(
+                                text = hiLoTextH,
+                                color = Color(0xFFD7DCE2),
+                                fontSize = 11.sp,
+                                lineHeight = 12.sp,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                                )
                             )
-                        )
+                            Text(
+                                text = hiLoTextL,
+                                color = Color(0xFFD7DCE2),
+                                fontSize = 11.sp,
+                                lineHeight = 12.sp,
+                                style = androidx.compose.ui.text.TextStyle(
+                                    shadow = Shadow(Color.Black.copy(alpha = 0.7f), Offset(1f, 1f), 2f)
+                                )
+                            )
+                        }
                     }
                 }
             }
 
-            // Weather artwork anchored to bottom-right quadrant of minutes tile area
-            Box(
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .offset(x = (-64).dp, y = (-22).dp)
-                    .size(width = 104.dp, height = 76.dp)
-                    .clickable(interactionSource = noRipple, indication = null, onClick = onWeatherIconClick)
-            ) {
-                Canvas(Modifier.fillMaxSize()) {
-                    drawWeatherIcon(
-                        code = weather.weatherCode,
-                        isDay = weather.isDay,
-                        size = size
-                    )
-                }
-            }
         }
 
         // Layer 2 - Two stepped white split-flap tiles (TopCenter, protrude 36dp above base)
@@ -335,7 +344,7 @@ fun SenseFlipClock(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = 0.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalAlignment = Alignment.Top
         ) {
             FlipCard(
@@ -345,8 +354,8 @@ fun SenseFlipClock(
                 amPm = amPm,
                 reduceMotion = reduceMotion,
                 modifier = Modifier
-                    .width(136.dp)
-                    .height(112.dp)
+                    .width(92.dp)
+                    .height(88.dp)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         launchAlarmClock(context)
                     }
@@ -358,8 +367,8 @@ fun SenseFlipClock(
                 amPm = null,
                 reduceMotion = reduceMotion,
                 modifier = Modifier
-                    .width(136.dp)
-                    .height(112.dp)
+                    .width(92.dp)
+                    .height(88.dp)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                         launchAlarmClock(context)
                     }
@@ -422,7 +431,6 @@ private fun FlipCard(
 
     Box(
         modifier = modifier
-            .heightIn(min = 100.dp, max = 126.dp)
             .shadow(10.dp, cardShape, clip = false)
             .clip(cardShape)
             .background(Color(0xFF26292E))
@@ -435,16 +443,16 @@ private fun FlipCard(
             modifier = Modifier.fillMaxSize()
         )
 
-        // AM/PM label (hour tile only)
+        // AM/PM label (hour tile only) - anchored inside top-left corner
         if (!amPm.isNullOrBlank()) {
             Text(
                 text = amPm,
-                color = Color(0xFF4A4F55),
-                fontSize = 11.sp,
-                fontWeight = FontWeight.Bold,
+                color = Color(0xFFD8DDE3).copy(alpha = 0.70f),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .align(Alignment.BottomStart)
-                    .padding(start = 10.dp, bottom = 8.dp)
+                    .align(Alignment.TopStart)
+                    .padding(start = 8.dp, top = 8.dp)
             )
         }
 
@@ -563,13 +571,13 @@ private fun FlipHalf(
             Text(
                 text = text,
                 color = Color(0xFF181A1D),
-                fontSize = 68.sp,
-                fontWeight = FontWeight.Black,
-                letterSpacing = (-1.5).sp,
+                fontSize = 56.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-1).sp,
                 textAlign = TextAlign.Center,
                 modifier = Modifier
                     .wrapContentHeight(unbounded = true)
-                    .offset(y = if (isTop) 28.dp else (-28).dp)
+                    .offset(y = if (isTop) 22.dp else (-22).dp)
             )
         }
 

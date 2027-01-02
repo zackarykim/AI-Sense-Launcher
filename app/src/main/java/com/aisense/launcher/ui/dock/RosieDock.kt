@@ -231,7 +231,7 @@ fun RosieDock(
             )
         }
 
-        // Page indicator riding along the dock's top arch curve
+        // Page indicator: 7 slots max as diamonds centered on arch curve
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
@@ -266,55 +266,44 @@ fun RosieDock(
                 }
             }
 
-            val total = pageCount.coerceAtLeast(1)
-            val arcSpanFraction = (1f / total).coerceIn(0.10f, 0.28f)
-            val travelStart = w * 0.04f
-            val travelEnd = w * 0.96f
-            val travelSpan = (travelEnd - travelStart).coerceAtLeast(1f)
-            val indicatorSpan = travelSpan * arcSpanFraction
-            val pageProgress = if (total <= 1) 0f else {
-                ((pagerState.currentPage + pagerState.currentPageOffsetFraction) / (total - 1).toFloat()).coerceIn(0f, 1f)
-            }
-            val centerX = travelStart + travelSpan * pageProgress
-            val startX = (centerX - indicatorSpan / 2f).coerceIn(travelStart, travelEnd - indicatorSpan)
-            val endX = (startX + indicatorSpan).coerceAtMost(travelEnd)
+            val slots = pageCount.coerceIn(1, 7)
+            val activeIndex = pagerState.currentPage.coerceIn(0, (slots - 1).coerceAtLeast(0))
+            val spacingPx = 14.dp.toPx()
+            val diamondSize = 8.dp.toPx()
+            val halfDiamond = diamondSize / 2f
+            val centerX = w / 2f
+            val totalWidth = spacingPx * (slots - 1)
+            val startX = centerX - totalWidth / 2f
+            // 10dp above apex curve point (apex is at center curve y)
+            val apexY = bottom - apexH
+            val baseLift = 10.dp.toPx()
 
-            val indicatorPath = Path()
-            val step = 2f
-            var x = startX
-            var first = true
-            val yOffset = 7.dp.toPx()
-            while (x <= endX) {
-                val y = dockCurveY(x) - yOffset
-                if (first) {
-                    indicatorPath.moveTo(x, y)
-                    first = false
-                } else {
-                    indicatorPath.lineTo(x, y)
+            for (i in 0 until slots) {
+                val x = startX + spacingPx * i
+                val curveY = dockCurveY(x.coerceIn(0f, w))
+                // keep centered on arch curve while honoring 10dp above apex at center
+                val y = curveY - baseLift
+                val active = i == activeIndex
+                val fill = if (active) Color(0xFFA6D84A) else Color(0x55FFFFFF)
+                val stroke = if (active) Color(0xCCFFFFFF) else Color(0x22FFFFFF)
+
+                drawIntoCanvas { canvas ->
+                    canvas.save()
+                    canvas.translate(x, y)
+                    canvas.rotate(45f)
+                    val rect = androidx.compose.ui.geometry.Rect(
+                        -halfDiamond, -halfDiamond, halfDiamond, halfDiamond
+                    )
+                    drawRect(color = fill, topLeft = rect.topLeft, size = rect.size)
+                    drawRect(
+                        color = stroke,
+                        topLeft = rect.topLeft,
+                        size = rect.size,
+                        style = Stroke(width = 1.dp.toPx())
+                    )
+                    canvas.restore()
                 }
-                x += step
             }
-            val endY = dockCurveY(endX) - yOffset
-            if (first) {
-                indicatorPath.moveTo(endX, endY)
-            } else {
-                indicatorPath.lineTo(endX, endY)
-            }
-
-            drawPath(
-                path = indicatorPath,
-                color = Color(0x55FFFFFF),
-                style = Stroke(width = 9.dp.toPx(), cap = StrokeCap.Round)
-            )
-            drawPath(
-                path = indicatorPath,
-                brush = Brush.horizontalGradient(
-                    colors = listOf(Color(0xE6F2F4F6), Color(0xFFFFFFFF), Color(0xE6F2F4F6)),
-                    startX = startX,
-                    endX = endX
-                ),
-                style = Stroke(width = 5.dp.toPx(), cap = StrokeCap.Round)
-            )
         }
 
         // Buttons row (positioned above nav bar, fully inside dock body)
@@ -322,7 +311,7 @@ fun RosieDock(
             modifier = Modifier
                 .fillMaxWidth()
                 .align(Alignment.BottomCenter)
-                .padding(start = 18.dp, end = 18.dp, bottom = bottomInset + 16.dp)
+                .padding(start = 18.dp, end = 18.dp, bottom = bottomInset + 6.dp)
                 .height(72.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -514,7 +503,7 @@ private fun DockSideButton(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = androidx.compose.ui.text.TextStyle(
-                shadow = Shadow(Color.Black.copy(alpha = 0.85f), offset = Offset(0f, 2f), blurRadius = 2f)
+                shadow = Shadow(Color(0x99000000), offset = Offset(0f, 1f), blurRadius = 2f)
             )
         )
     }
