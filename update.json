@@ -1,9 +1,9 @@
-{
-  "versionCode": 65,
-  "versionName": "1.8.46",
-  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.46.apk",
-  "sha256": "3e54e75353b3f63b91457cf15e280f4ef269c75172ebc141398c688bedb7ab26",
+﻿{
+  "versionCode": 66,
+  "versionName": "1.8.47",
+  "apkUrl": "https://raw.githubusercontent.com/zackarykim/AI-Sense-Launcher/main/releases/AI-Sense-Launcher-v1.8.47.apk",
+  "sha256": "8a41d5207b3efc9f8eb81a8a9b45959929305cdbfe487262bd0ec1b4493084c0",
   "publishedAt": "2027-01-02",
   "minSupportedVersionCode": 1,
-  "notes": "AI Sense Launcher v1.8.46\n\n- Settings ToggleRow parity: 10dp radius Sense row (52dp min height, #262A30 fill, 1dp #22FFFFFF border, 12dp/10dp padding), 14sp #F0F2F5 medium label, and Sense-tuned switch colors (green checked track, neutral unchecked track/thumb/border). Toggle behavior unchanged.\n- Settings Default Home / Home panel card parity: 10dp Sense chrome cards with 14sp semibold titles, 12sp status/subtitle styling, active default-home check state, and Sense-style small action buttons (\"Set\" / \"Set current\") with green accent border. Existing callbacks unchanged; no clipping at 360dp width."
+  "notes": "AI Sense Launcher v1.8.47\n\n- Crimson Streaks wallpaper micro-parity: deeper #060607 base, tuned center glow (#44E53935 -> #14000000 -> Transparent, radius w*0.9 at w*0.56f/h*0.44f), and richer ribbon palette (deep #7A0000, mid #EF3A36, highlight #FF9A90, core #FFFFFF with tuned alphas). Ribbon positions/thicknesses/paths/blend unchanged.\n- Sense Grass wallpaper micro-parity: brighter sunbeam (#22FFF6B8 -> Transparent, radius w*0.58f at w*0.68f/h*0.12f), tuned bokeh alphas (0.18/0.13/0.11/0.10/0.11/0.07), and brighter blade palette (#8FD14A, #AEE06A, #D2EE8A). Hill shapes/blade counts/layers unchanged."
 }

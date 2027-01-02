@@ -1,5 +1,16 @@
 # Changelog
 
+## v1.8.47 (2027-01-02) - versionCode 66
+
+- P2 Crimson Streaks default wallpaper palette micro-parity (`ui/personalize/ProceduralWallpapers.kt`, `CrimsonStreaksWallpaper` only): base background set to #060607. Center glow radial set to #44E53935 -> #14000000 -> Transparent, radius w*0.9 at (w*0.56f, h*0.44f). Ribbon color tuning: deep base #7A0000 (alpha 0.85/0.75), mid #EF3A36 (0.80/0.72/0.50), highlight #FF9A90 (0.72/0.62), core #FFFFFF (0.36/0.30). Existing ribbon positions/thicknesses/paths and blend mode unchanged. No change to Carbon Fiber/Sense Grass/System wallpaper handling. No performance regression. No animation.
+- P2 Sense Grass wallpaper highlight/bokeh micro-parity (`ui/personalize/ProceduralWallpapers.kt`, `SenseGrassWallpaper` only): sunbeam radial center at (w*0.68f, h*0.12f) set to #22FFF6B8 -> Transparent, radius w*0.58f. Bokeh alpha values set to 0.18/0.13/0.11/0.10/0.11/0.07 (same positions/sizes). Bright blade palette set to #8FD14A, #AEE06A, #D2EE8A (dark/mid layers unchanged). Hill shapes/blade counts/layers unchanged. No performance regression. No animation.
+
+
+## v1.8.47 (2027-01-02) - versionCode 66
+
+- P2 Crimson Streaks wallpaper palette micro-parity (`ui/personalize/ProceduralWallpapers.kt`, `CrimsonStreaksWallpaper`): base background deepened to #060607. Center glow radial tuned to #44E53935 -> #14000000 -> Transparent, radius w*0.9 at (w*0.56f, h*0.44f). Ribbon palette tuned: deep base #7A0000 (alpha 0.85/0.75), mid #EF3A36 (0.80/0.72/0.50), highlight #FF9A90 (0.72/0.62), core #FFFFFF (0.36/0.30); extra depth ribbons follow same base/mid palette. Ribbon positions, thicknesses, paths, and blend mode unchanged; no behavior/animation change.
+- P2 Sense Grass wallpaper highlight/bokeh micro-parity (`ui/personalize/ProceduralWallpapers.kt`, `SenseGrassWallpaper`): sunbeam radial tuned to #22FFF6B8 -> Transparent, radius w*0.58f at (w*0.68f, h*0.12f). Bokeh alpha values tuned to 0.18/0.13/0.11/0.10/0.11/0.07 (positions/sizes unchanged). Bright blade palette tuned to #8FD14A, #AEE06A, #D2EE8A (dark/mid layers unchanged). Hill shapes, blade counts, and layers unchanged; no behavior/animation change.
+
 ## v1.8.46 (2027-01-02) - versionCode 65
 
 - P2 Settings ToggleRow Sense 2.1 row/switch parity (`ui/personalize/PersonalizeSheet.kt`, `ToggleRow`): row container set to 10dp radius, #262A30 fill, 1dp #22FFFFFF border, 52dp min height, and 12dp horizontal / 10dp vertical padding (click-to-toggle preserved). Label set to 14sp #F0F2F5 Medium with weight(1f). Switch colors set to checkedThumb #F2F2F2, checkedTrack #7DBA2F, uncheckedThumb #D0D4DA, uncheckedTrack #4A4F57, uncheckedBorder #777D86, checkedBorder transparent. onToggle/onCheckedChange behavior unchanged; no behavior regression; no animation.

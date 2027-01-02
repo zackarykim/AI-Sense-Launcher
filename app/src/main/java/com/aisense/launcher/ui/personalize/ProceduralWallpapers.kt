@@ -42,15 +42,15 @@ fun ProceduralWallpaper(name: String, modifier: Modifier = Modifier, systemUri: 
 @Composable
 fun CrimsonStreaksWallpaper(modifier: Modifier = Modifier) {
     Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(Color(0xFF070709))
+        drawRect(Color(0xFF060607))
         val w = size.width
         val h = size.height
         // Deep obsidian base glow
         drawRect(
             brush = Brush.radialGradient(
-                listOf(Color(0x33E53935), Color(0x11000000), Color.Transparent),
-                center = Offset(w * 0.55f, h * 0.45f),
-                radius = w * 0.95f
+                listOf(Color(0x44E53935), Color(0x14000000), Color.Transparent),
+                center = Offset(w * 0.56f, h * 0.44f),
+                radius = w * 0.9f
             )
         )
 
@@ -65,20 +65,20 @@ fun CrimsonStreaksWallpaper(modifier: Modifier = Modifier) {
         }
 
         // Deep crimson base ribbons
-        ribbon(Color(0xFF8E0000), h * 0.30f, h * 0.10f, 14f, 0.85f)
-        ribbon(Color(0xFF8E0000), h * 0.62f, h * 0.13f, 16f, 0.75f)
+        ribbon(Color(0xFF7A0000), h * 0.30f, h * 0.10f, 14f, 0.85f)
+        ribbon(Color(0xFF7A0000), h * 0.62f, h * 0.13f, 16f, 0.75f)
         // Bright ruby mid ribbons
-        ribbon(Color(0xFFE53935), h * 0.38f, h * 0.12f, 8f, 0.80f)
-        ribbon(Color(0xFFE53935), h * 0.54f, h * 0.10f, 7f, 0.72f)
-        ribbon(Color(0xFFE53935), h * 0.20f, h * 0.08f, 6f, 0.50f)
+        ribbon(Color(0xFFEF3A36), h * 0.38f, h * 0.12f, 8f, 0.80f)
+        ribbon(Color(0xFFEF3A36), h * 0.54f, h * 0.10f, 7f, 0.72f)
+        ribbon(Color(0xFFEF3A36), h * 0.20f, h * 0.08f, 6f, 0.50f)
         // Hot pink / white core highlights
-        ribbon(Color(0xFFFF8A80), h * 0.36f, h * 0.11f, 3.5f, 0.70f)
-        ribbon(Color(0xFFFF8A80), h * 0.56f, h * 0.09f, 3f, 0.60f)
-        ribbon(Color(0xFFFFFFFF), h * 0.35f, h * 0.10f, 1.5f, 0.35f)
-        ribbon(Color(0xFFFFFFFF), h * 0.55f, h * 0.08f, 1.2f, 0.28f)
+        ribbon(Color(0xFFFF9A90), h * 0.36f, h * 0.11f, 3.5f, 0.72f)
+        ribbon(Color(0xFFFF9A90), h * 0.56f, h * 0.09f, 3f, 0.62f)
+        ribbon(Color(0xFFFFFFFF), h * 0.35f, h * 0.10f, 1.5f, 0.36f)
+        ribbon(Color(0xFFFFFFFF), h * 0.55f, h * 0.08f, 1.2f, 0.30f)
         // Extra depth
-        ribbon(Color(0xFF8E0000), h * 0.76f, h * 0.12f, 12f, 0.50f)
-        ribbon(Color(0xFFE53935), h * 0.72f, h * 0.09f, 4f, 0.45f)
+        ribbon(Color(0xFF7A0000), h * 0.76f, h * 0.12f, 12f, 0.50f)
+        ribbon(Color(0xFFEF3A36), h * 0.72f, h * 0.09f, 4f, 0.45f)
     }
 }
 
@@ -128,12 +128,12 @@ fun SenseGrassWallpaper(modifier: Modifier = Modifier) {
 
         // Soft golden sunbeams / bokeh orbs at top
         val bokeh = listOf(
-            Triple(Offset(w * 0.72f, h * 0.18f), w * 0.18f, 0.16f),
-            Triple(Offset(w * 0.58f, h * 0.26f), w * 0.11f, 0.12f),
-            Triple(Offset(w * 0.82f, h * 0.32f), w * 0.13f, 0.10f),
-            Triple(Offset(w * 0.35f, h * 0.16f), w * 0.09f, 0.09f),
-            Triple(Offset(w * 0.64f, h * 0.14f), w * 0.07f, 0.10f),
-            Triple(Offset(w * 0.48f, h * 0.10f), w * 0.20f, 0.06f)
+            Triple(Offset(w * 0.72f, h * 0.18f), w * 0.18f, 0.18f),
+            Triple(Offset(w * 0.58f, h * 0.26f), w * 0.11f, 0.13f),
+            Triple(Offset(w * 0.82f, h * 0.32f), w * 0.13f, 0.11f),
+            Triple(Offset(w * 0.35f, h * 0.16f), w * 0.09f, 0.10f),
+            Triple(Offset(w * 0.64f, h * 0.14f), w * 0.07f, 0.11f),
+            Triple(Offset(w * 0.48f, h * 0.10f), w * 0.20f, 0.07f)
         )
         bokeh.forEach { (center, radius, alpha) ->
             drawCircle(
@@ -148,9 +148,9 @@ fun SenseGrassWallpaper(modifier: Modifier = Modifier) {
         // subtle sunbeam shafts
         drawRect(
             brush = Brush.radialGradient(
-                listOf(Color(0x18FFF8C0), Color.Transparent),
+                listOf(Color(0x22FFF6B8), Color.Transparent),
                 center = Offset(w * 0.68f, h * 0.12f),
-                radius = w * 0.55f
+                radius = w * 0.58f
             )
         )
 
@@ -172,7 +172,7 @@ fun SenseGrassWallpaper(modifier: Modifier = Modifier) {
         val rnd = Random(7)
         val darkBlades = listOf(Color(0xFF1E4A14), Color(0xFF2A5C1A), Color(0xFF244F18))
         val midBlades = listOf(Color(0xFF4E8F2A), Color(0xFF5FA334), Color(0xFF6FAF3A))
-        val brightBlades = listOf(Color(0xFF8BC34A), Color(0xFFA5D66A), Color(0xFFC5E87A))
+        val brightBlades = listOf(Color(0xFF8FD14A), Color(0xFFAEE06A), Color(0xFFD2EE8A))
         val layers = listOf(
             Triple(0.58f, 0.95f, darkBlades) to 60,
             Triple(0.64f, 0.98f, midBlades) to 60,
